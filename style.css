@@ -115,6 +115,7 @@ button.buy:not(:disabled):hover{background:#8fe0c0}
 .next{color:var(--violet);font-size:.8rem;font-weight:700}
 
 h2{font-size:1.05rem;margin:4px 0 10px}
+.difficulty{color:var(--accent);font-weight:800}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .type{text-align:left;background:#fff;border:2px solid var(--line);border-radius:20px}
 .type:not(:disabled):hover{border-color:var(--accent);transform:translateY(-2px)}

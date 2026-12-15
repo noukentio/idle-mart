@@ -118,3 +118,15 @@ Ce document extrait les règles d'origine et signale où la v2.1.1 divergeait.
   boucle de gameplay existante, ce serait limite un nouveau jeu. Ne pas
   l'implémenter sans
   qu'il la relance lui-même.
+
+## Courbes de revenus par type (v3.5, demande d'Alexandre 2026-12-15)
+
+Chaque type a sa courbe : production de l'article i multipliée par
+`level × curve^(i−4,5)`. Boulangerie plate et facile (0,90 / ×1,25,
+difficulté 1), épicerie douce (0,96 / ×1,10, diff. 2), maison équilibrée
+(1,00 / ×1,00, diff. 3), quincaillerie raide (1,06 / ×0,92, diff. 4),
+hypermarché exponentiel (1,14 / ×0,80, diff. 5). Difficulté et profil
+affichés sur les cartes de choix, triées de la plus facile à la plus dure.
+Simulation (joueur optimal, idle pur, type frais) : première Signature de
+~49 s (boulangerie) à ~3,7 min (hypermarché), maîtrise d'un type entre
+2,1 h et 2,4 h pour tous — la difficulté change le profil, pas un mur.

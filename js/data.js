@@ -9,20 +9,25 @@
 
 "use strict";
 
+// Courbe de revenus par type : production de l'article i multipliée par
+// level * curve^(i-4,5). Courbe < 1 : croissance plate, démarrage doux,
+// fin lente (boulangerie). Courbe > 1 : croissance exponentielle,
+// démarrage rude, fin explosive (hypermarché). difficulty (1-5) est
+// affichée au joueur lors du choix du type.
 const TYPES = {
-  quincaillerie:{label:"Quincaillerie",icon:"🔧",items:[
+  quincaillerie:{label:"Quincaillerie",icon:"🔧",curve:1.06,level:0.92,difficulty:4,items:[
     ["Clous","🔩"],["Marteau","🔨"],["Tournevis","🪛"],["Seau","🪣"],["Règle","📏"],
     ["Clé à molette","🔧"],["Lunettes de protection","🥽"],["Boîte à outils","🧰"],["Échelle","🪜"],["Scie électrique","⚙️"]]},
-  epicerie:{label:"Épicerie",icon:"🥬",items:[
+  epicerie:{label:"Épicerie",icon:"🥬",curve:0.96,level:1.1,difficulty:2,items:[
     ["Pommes du marché","🍎"],["Lait frais","🥛"],["Fromage affiné","🧀"],["Café en grains","☕"],["Miel local","🍯"],
     ["Confiture maison","🍓"],["Huile d'olive","🫒"],["Chocolat fin","🍫"],["Épices rares","🌶️"],["Truffe noire","🍄"]]},
-  boulangerie:{label:"Boulangerie",icon:"🥐",items:[
+  boulangerie:{label:"Boulangerie",icon:"🥐",curve:0.9,level:1.25,difficulty:1,items:[
     ["Baguette","🥖"],["Croissant","🥐"],["Pain au chocolat","🍫"],["Brioche","🍞"],["Tarte au citron","🍋"],
     ["Éclair","🧁"],["Macarons","🍬"],["Gâteau maison","🍰"],["Pièce montée","🎂"],["Croissant doré","👑"]]},
-  maison:{label:"Maison",icon:"🏠",items:[
+  maison:{label:"Maison",icon:"🏠",curve:1.0,level:1.0,difficulty:3,items:[
     ["Bougie parfumée","🕯️"],["Plante verte","🪴"],["Coussin moelleux","🛋️"],["Lampe douce","💡"],["Chaise design","🪑"],
     ["Table en chêne","🪵"],["Canapé cosy","🛏️"],["Bibliothèque","📚"],["Piano droit","🎹"],["Véranda","🌿"]]},
-  hypermarche:{label:"Hypermarché",icon:"🛒",items:[
+  hypermarche:{label:"Hypermarché",icon:"🛒",curve:1.14,level:0.8,difficulty:5,items:[
     ["Caddie","🛒"],["Promo du jour","🏷️"],["Rayon frais","🥩"],["Électroménager","🔌"],["Jouets","🧸"],
     ["Textile","👕"],["Drive","🚗"],["Galerie marchande","🏬"],["Entrepôt géant","🏭"],["Hyper-drive","🚀"]]}
 };

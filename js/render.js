@@ -63,9 +63,13 @@ function renderChoices(){
     $("chooseTitle").textContent = S.stats.relances||S.sacrifices
       ? t("chooseNew") : t("chooseFirst");
     $("chooseDesc").innerHTML = t("chooseTypeDesc");
-    $("typeGrid").innerHTML = Object.entries(TYPES).map(([k,ty])=>
-      '<button class="type" data-type="'+k+'"><b>'+ty.icon+" "+typeLabel(k)+"</b><span>⭐ "+
-      signatureCount(k)+"/10 "+t("signatureProducts")+
+    $("typeGrid").innerHTML = Object.entries(TYPES)
+      .sort((a,b)=>a[1].difficulty-b[1].difficulty).map(([k,ty])=>
+      '<button class="type" data-type="'+k+'"><b>'+ty.icon+" "+typeLabel(k)+"</b>"+
+      '<span class="difficulty">'+t("difficulty")+" "+"★".repeat(ty.difficulty)+"☆".repeat(5-ty.difficulty)+
+      " · "+t("diff_"+ty.difficulty)+"</span>"+
+      "<span>"+t("profile_"+k)+"</span>"+
+      "<span>⭐ "+signatureCount(k)+"/10 "+t("signatureProducts")+
       (mastered(k)?' · <span class="done">'+t("mastered")+'</span>':"")+"</span></button>").join("");
     document.querySelectorAll("[data-type]").forEach(b=>
       b.addEventListener("click",()=>{ choicesSig=""; openShop(b.dataset.type); }));

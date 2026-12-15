@@ -67,8 +67,13 @@ function globalMult(){
   if(hasNode("rev_global")) m*=1+0.25*treeFactor();
   return m;
 }
+// Multiplicateur de courbe du type courant pour l'article i.
+function typeCurveMult(i){
+  const ty=TYPES[S.type]; if(!ty) return 1;
+  return ty.level*Math.pow(ty.curve,i-4.5);
+}
 function itemPps(i){
-  return S.owned[i]*PRODS[i]*milestoneMult(i)*(signed(i)?signatureMult():1)*specFactor(i)*globalMult();
+  return S.owned[i]*PRODS[i]*typeCurveMult(i)*milestoneMult(i)*(signed(i)?signatureMult():1)*specFactor(i)*globalMult();
 }
 function shopPps(){ return S.type ? COSTS.reduce((sum,_,i)=>sum+itemPps(i),0) : 0; }
 function franchisePps(){
