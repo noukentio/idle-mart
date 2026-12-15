@@ -16,7 +16,7 @@ idle-mart/
 ├── ARCHITECTURE.md     ce document
 └── js/
     ├── config.js       constantes d'équilibrage (prix, productions, bonus…)
-    ├── data.js         types de boutique, leurs 10 articles, objectifs permanents
+    ├── data.js         types de boutique, leurs 10 articles, objectifs, arbre de compétences
     ├── state.js        forme de l'état de partie S et valeurs de départ
     ├── save.js         chargement/migration de la sauvegarde, écriture, hors-ligne
     ├── calculations.js formules pures : production, prix, paliers, signatures

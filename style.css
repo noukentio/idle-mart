@@ -51,3 +51,7 @@ input{font:inherit;padding:11px 14px;border-radius:14px;border:1px solid var(--l
 .stack{display:grid;gap:10px}
 .hint{color:var(--muted);font-size:.9rem}
 footer{text-align:center;color:var(--muted);font-size:.85rem}
+
+.progress{height:14px;background:#f6e7d2;border-radius:8px;overflow:hidden;margin:10px 0}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:8px;transition:width .3s}
+button.type:disabled{opacity:.55}

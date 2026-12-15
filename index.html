@@ -6,6 +6,7 @@
 <title>Idle Mart — Empire de quartier</title>
 <link rel="stylesheet" href="style.css">
 </head>
+<body>
 <main>
   <div id="offline" class="banner" hidden></div>
 
@@ -20,7 +21,7 @@
 
   <section class="card" id="chooseCard" hidden>
     <h2 id="chooseTitle">Ouvrir ta première boutique</h2>
-    <p class="hint">Le type se choisit à l'ouverture. Chaque relance dans un type augmente sa <b>maîtrise permanente</b> : +15&nbsp;% pour ce type, et +3&nbsp;% global par niveau de maîtrise total, tous types confondus. Roter les boutiques paie, comme des classes qui laissent un bonus derrière elles.</p>
+    <p class="hint" id="chooseDesc"></p>
     <div class="grid" id="typeGrid"></div>
   </section>
 
@@ -37,15 +38,26 @@
       <button class="primary" id="relaunchBtn">Relancer la boutique</button>
     </section>
     <section class="card">
-      <h2>⭐ Articles signature</h2>
-      <p class="hint" id="signatureInfo"></p>
-      <div class="grid" id="signatureChoices"></div>
+      <h2>🎯 Spécialisation &amp; Signature</h2>
+      <p class="hint" id="specInfo"></p>
+      <div class="progress" id="specBar" hidden><div></div></div>
+      <button class="primary" id="validateBtn" hidden></button>
     </section>
   </section>
 
   <section class="card">
-    <h2>Maîtrises permanentes</h2>
+    <h2>Maîtrises</h2>
+    <p class="hint">Maîtriser un type = débloquer ses 10 produits Signature. Terminer le jeu = les 50 produits premium.</p>
     <div id="masteries"></div>
+  </section>
+
+  <section class="card" id="skillCard" hidden>
+    <h2>🌳 Arbre de compétences</h2>
+    <p class="hint" id="skillInfo"></p>
+    <div class="grid" id="skillGrid"></div>
+    <div class="stack" style="margin-top:12px">
+      <button class="danger" id="sacrificeBtn" hidden></button>
+    </div>
   </section>
 
   <section class="card">
@@ -59,14 +71,14 @@
     <input id="renameInput" maxlength="32" aria-label="Nom de la boutique" placeholder="Nom de la boutique">
     <div class="stack">
       <button id="renameBtn">Renommer la boutique</button>
-      <button id="softResetBtn">Reset doux (garde franchise, vibe et maîtrises)</button>
-      <button id="hardResetBtn">Reset dur (garde maîtrises, objectifs et signatures)</button>
+      <button id="softResetBtn">Reset doux (garde franchise, vibe, signatures et arbre)</button>
+      <button id="hardResetBtn">Reset dur (garde signatures, objectifs et arbre)</button>
       <button class="danger" id="wipeBtn">Supprimer la sauvegarde</button>
-      <p class="hint">Le reset doux recommence le run sans bonus de relance. Le reset dur recommence le magasin mais garde les maîtrises, les objectifs et les articles signature. Supprimer efface tout.</p>
+      <p class="hint">Le reset doux recommence la franchise sans bonus. Le reset dur recommence le magasin mais garde les signatures, les objectifs et l'arbre de compétences. Supprimer efface tout.</p>
     </div>
   </section>
 
-  <footer>Idle Mart v2.1.1 (modules) — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h, 12&nbsp;h si la spécialisation Maison est active).</footer>
+  <footer>Idle Mart v3 — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h).</footer>
 </main>
 <div class="toast" id="toast"></div>
 

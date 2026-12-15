@@ -1,14 +1,14 @@
 /* ============================================================
    Idle Mart — js/calculations.js
-   Rôle : toutes les formules : production, prix, paliers, signatures, relance. Aucun DOM, aucun effet de bord.
-   Dépend de : js/config.js, js/data.js, l'état S (js/state.js + js/save.js).
-   Modifier ici si : une règle de calcul change. Les chiffres eux-mêmes vivent dans js/config.js.
-   Script classique (pas de module ES) : les déclarations
-   top-level sont partagées entre fichiers, chargés dans
-   l'ordre indiqué par index.html. Voir ARCHITECTURE.md.
+   Rôle : toutes les formules : production, prix, paliers, spécialisation, arbre. Aucun DOM, aucun effet de bord.
+   Dépend de : js/config.js, js/data.js, l'état S.
+   Modifier ici si : une règle de calcul change. Les chiffres vivent dans js/config.js.
+   Script classique (pas de module ES) : déclarations partagées
+   entre fichiers, chargés dans l'ordre d'index.html. Voir ARCHITECTURE.md.
    ============================================================ */
 
 "use strict";
+
 
 function fmt(n){
   if(!isFinite(n)) return "∞";
@@ -19,53 +19,66 @@ function fmt(n){
 function trim(n){ return n>=100 ? Math.round(n).toString() : (Math.round(n*10)/10).toString().replace(".",","); }
 function eur(n){ return fmt(n)+" €"; }
 
-function milestoneThresholds(){
-  const base = (S.type==="hypermarche" && specializationActive(S.type)) ? 5 : 10;
-  return MILESTONES.map((_,k)=>base*Math.pow(10,k));
-}
+// --- Signatures et maîtrises -------------------------------------
+function signed(i,type){ return !!(type||S.type) && !!(S.signatures[type||S.type]||[])[i]; }
+function signatureCount(type){ return (S.signatures[type]||[]).filter(Boolean).length; }
+// Maîtriser un type = tous ses produits Signature débloqués (10/10).
+function mastered(type){ return !!type && signatureCount(type)>=10; }
+function allMastered(){ return Object.keys(TYPES).every(mastered); }
+function totalSignatures(){ return Object.keys(TYPES).reduce((a,k)=>a+signatureCount(k),0); }
+
+// --- Arbre de compétences ------------------------------------------
+// Chaque point non dépensé majore les bonus d'arbre débloqués de +10 %.
+function treeFactor(){ return Math.pow(1+UNSPENT_POINT_BONUS, S.skillPoints); }
+function hasNode(id){ return !!S.skillTree[id]; }
+// Multiplicateur effectif d'un nœud « xN » : 1 + (N-1) x facteur de thésaurisation.
+function nodeMult(base){ return 1+(base-1)*treeFactor(); }
+function treeVisible(){ return allMastered() || S.skillPoints>0 || Object.keys(S.skillTree).length>0; }
+
+// --- Production -----------------------------------------------------
 function milestoneMult(i){
+  const per = hasNode("rev_paliers") ? nodeMult(3) : 2;
   let m = 1;
-  for(const th of milestoneThresholds()) if(S.owned[i]>=th) m*=2;
+  for(const th of MILESTONES) if(S.owned[i]>=th) m*=per;
   return m;
 }
 function nextMilestone(i){
-  for(const th of milestoneThresholds()) if(S.owned[i]<th) return th;
+  for(const th of MILESTONES) if(S.owned[i]<th) return th;
   return null;
 }
-function signed(i,type){ return !!(type||S.type) && !!(S.signatures[type||S.type]||[])[i]; }
-function signatureCount(type){ return (S.signatures[type]||[]).filter(Boolean).length; }
-function specializationActive(type){ return !!type && signatureCount(type)>=10; }
-function totalMastery(){ return Object.values(S.masteries).reduce((a,b)=>a+b,0); }
+function signatureMult(){ return hasNode("sig_prix") ? nodeMult(6) : SIGNATURE_PRICE_MULT; }
+function specMalus(){ return hasNode("sig_malus") ? SPEC_MALUS_TREE : SPEC_MALUS; }
+// Facteur de spécialisation de la franchise en cours.
+function specFactor(i){
+  if(S.specialization===null) return 1;
+  return i===S.specialization ? SPEC_BONUS : specMalus();
+}
 function globalMult(){
-  let m = (1+S.vibe) * (1+MASTERY_GLOBAL_BONUS*totalMastery());
-  if(S.type) m *= 1+MASTERY_IN_TYPE_BONUS*(S.masteries[S.type]||0);
+  let m = 1+S.vibe;
   if(S.goals.rayon25) m*=1.10;
   if(S.goals.complete) m*=1.10;
   if(S.goals.types3) m*=1.15;
   if(S.goals.signature1) m*=1.10;
   if(S.goals.spec1) m*=1.15;
-  if(S.type==="boulangerie" && specializationActive(S.type) && Date.now()-S.runStartedAt < 10*60*1000) m*=1.25;
+  if(hasNode("rev_global")) m*=1+0.25*treeFactor();
   return m;
 }
-function itemPps(i){ return S.owned[i]*PRODS[i]*milestoneMult(i)*(signed(i)?SIGNATURE_PRICE_MULT:1)*globalMult(); }
+function itemPps(i){
+  return S.owned[i]*PRODS[i]*milestoneMult(i)*(signed(i)?signatureMult():1)*specFactor(i)*globalMult();
+}
 function shopPps(){ return S.type ? COSTS.reduce((sum,_,i)=>sum+itemPps(i),0) : 0; }
 function franchisePps(){
   const rate = S.goals.franchise5 ? FRANCHISE_RATE_GOAL : FRANCHISE_RATE;
-  return S.franchise * rate * S.peakPps;
+  return S.franchise * rate * S.peakPps * (hasNode("fr_revenu") ? nodeMult(2) : 1);
 }
 function pps(){ return shopPps()+franchisePps(); }
 function clickValue(){
   const share = S.goals.relaunch1 ? 0.15 : 0.10;
-  let v = Math.max(1, pps()*share);
-  if(S.type==="epicerie" && specializationActive(S.type)) v*=2;
-  return v;
+  return Math.max(1, pps()*share) * (hasNode("rev_click") ? nodeMult(3) : 1);
 }
-function costMult(){
-  let m = 1;
-  if(S.type==="quincaillerie" && specializationActive(S.type)) m*=0.95;
-  if(S.goals.stock100) m*=0.95;
-  return m;
-}
+
+// --- Prix ------------------------------------------------------------
+function costMult(){ return S.goals.stock100 ? 0.95 : 1; }
 function bulkCost(i, count){
   const first = COSTS[i]*Math.pow(GROWTH,S.owned[i])*costMult();
   return first*(Math.pow(GROWTH,count)-1)/(GROWTH-1);
@@ -79,6 +92,17 @@ function buyCount(i){
   if(S.buyMode==="max") return Math.max(0,maxAffordable(i));
   return parseInt(S.buyMode,10);
 }
+function startMoney(){ return hasNode("fr_depart") ? 1000 : START_MONEY; }
 
-function relaunchGain(){ return VIBE_PER_TOP_ARTICLE*S.owned[9]; }
-function canRelaunch(){ return !!S.type && S.owned[9]>=1; }
+// --- Relance et objectif de spécialisation ---------------------------
+function relaunchGain(){
+  return VIBE_PER_TOP_ARTICLE*S.owned[9]*(hasNode("fr_vibe") ? 1+0.5*treeFactor() : 1);
+}
+function canRelaunch(){ return !!S.type && !S.awaitingSpecialization && S.owned[9]>=1; }
+function objectiveTarget(){
+  if(S.specialization===null) return null;
+  return OBJECTIVE_COST_MULT*COSTS[S.specialization]*(hasNode("sig_objectif") ? 0.7 : 1);
+}
+function objectiveReached(){
+  return S.specialization!==null && S.specRevenue>=objectiveTarget();
+}

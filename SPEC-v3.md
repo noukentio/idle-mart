@@ -1,0 +1,103 @@
+# Idle Mart — spécification v3 (d'après les prompts Rezona d'Alexandre)
+
+Source : captures de l'historique de prompts Rezona transmises le 2026-12-15.
+Ce document extrait les règles d'origine et signale où la v2.1.1 divergeait.
+**Implémenté en v3 le 2026-12-15** avec les chiffres proposés ci-dessous,
+à confirmer en playtest.
+
+## Les règles d'origine
+
+### Franchise et spécialisation
+
+- La spécialisation se choisit **après la création d'une nouvelle franchise**
+  (donc au début du run, pas en cours de route).
+- Le joueur peut choisir de **ne pas se spécialiser** : il ne gagnera
+  simplement pas de variante à la fin de la franchise actuelle.
+- Se spécialiser, c'est sacrifier sa progression pour un produit (ex. le
+  jambon) : **sa valeur augmente légèrement, celle des autres produits chute
+  fortement** pendant la franchise.
+- Une fois un **objectif de revenus** atteint, le joueur **valide le
+  prestige** et obtient définitivement la version **Signature** du produit
+  spécialisé, variante améliorée permanente.
+- Les prochaines spécialisations débloquent d'autres produits Signature.
+  Chaque acquisition reste disponible lors des franchises et des futurs
+  resets.
+- Bonus de revenus **×2 à 10 unités, un autre à 100, puis 1000**, etc.
+- La relance pour gagner le multiplicateur de prix de vente est possible dès
+  **1 unité du dernier article**, mais le gain est alors trop faible pour
+  être rentable.
+
+### Maîtrises et fin de partie
+
+- **Maîtriser un type de magasin = tous ses produits Signature débloqués**
+  (10/10). Pas de menu d'achat de produits : la maîtrise est un état, pas
+  une monnaie.
+- « Terminer le jeu » = débloquer **tous les produits premium** (les
+  50 versions Signature).
+- L'**arbre de compétences est caché** jusqu'à ce que le joueur maîtrise
+  tous les types de magasin.
+- Une fois toutes les maîtrises obtenues, le joueur peut **sacrifier ses
+  boutiques** : repartir de zéro avec **1 point de compétence** à dépenser
+  dans l'arbre.
+- Le sacrifice **réinitialise les maîtrises** (donc les collections
+  Signature), et le joueur **choisit l'ordre** dans lequel il dépense ses
+  points.
+- Chaque point de compétence **non dépensé** octroie **+10 % dans les bonus
+  d'arbre déjà débloqués** : thésauriser ou dépenser est un vrai choix.
+
+### Interface
+
+- Afficher les **bonus réels** (effectifs) sur l'arbre de compétences et
+  l'interface principale, au lieu des valeurs de base.
+- Interface propre pour un joueur lambda, **aucune fonctionnalité admin**.
+
+## Divergences de la v2.1.1 en ligne
+
+| Sujet | v2.1.1 actuelle | Règle d'origine |
+|---|---|---|
+| Signature | sacrifier le multiplicateur vibe ×2, choisir un article | spécialiser un produit en début de franchise, atteindre un objectif de revenus, valider le prestige |
+| Spécialisation | avantage de type actif à 10/10 signatures | choix de produit par franchise, bonus léger / malus fort sur les autres, refus possible |
+| Maîtrises | niveaux permanents +15 %/+3 % gagnés par relance | état binaire : type maîtrisé à 10/10 Signature |
+| Arbre de compétences | absent | caché jusqu'aux 5 maîtrises, sacrifice des boutiques contre 1 point, points non dépensés +10 % |
+| Avantages de type | inventés (coûts −5 %, clic ×2…) | absents des prompts d'origine |
+
+## Implémentation v3 (chiffres retenus, à confirmer en playtest)
+
+### Boucle franchise
+
+1. Nouvelle franchise : choix du type de magasin, puis choix de la
+   spécialisation parmi les produits **non encore Signature** du type, ou
+   « aucune spécialisation ».
+2. Pendant la franchise : produit spécialisé **+25 %** de valeur, autres
+   produits **×0,2**. (À valider : « légèrement » / « fortement ».)
+3. Objectif de revenus : revenus cumulés du produit spécialisé pendant la
+   franchise ≥ **100 × son prix de base** (de 1 000 € pour le premier
+   article à 85 Md€ pour le SKU du haut). Barre de progression affichée.
+   (À valider : assiette et coefficient.)
+4. Objectif atteint : bouton « Valider le prestige » → le produit devient
+   Signature définitivement (**prix de vente ×4**, comme en v2), la
+   franchise se termine et une nouvelle commence. Le multiplicateur vibe
+   gagné à la relance suit la règle actuelle (+0,07 par article du haut).
+5. Sans spécialisation, la franchise se termine par une relance classique,
+   sans variante gagnée.
+
+### Maîtrises et arbre
+
+- Type maîtrisé à 10/10 Signature ; les niveaux de maîtrise et les
+  avantages de type de la v2 disparaissent.
+- Les 5 types maîtrisés révèlent l'arbre de compétences et le bouton
+  « Sacrifier ses boutiques » : reset des signatures, du vibe et de la
+  franchise, **+1 point de compétence**, arbre et points conservés.
+- Arbre proposé (9 nœuds, 1 point chacun, ordre libre) :
+  - Revenus : +25 % global · clic ×3 · paliers de revenus ×3 au lieu de ×2
+  - Franchise : gain de vibe +50 % · revenu de franchise ×2 · départ de run à 1 000 €
+  - Signature : versions Signature ×6 au lieu de ×4 · malus de spécialisation adouci (×0,4) · objectif de revenus −30 %
+- Points non dépensés : bonus d'arbre effectifs = bonus de base ×
+  1,1^(points non dépensés), affichés en valeurs réelles partout.
+
+### Sauvegarde
+
+- Même clé `idle-mart-save-v1`, migration : signatures conservées,
+  maîtrises recalculées depuis les collections, spécialisation en cours
+  nulle, arbre vide. Les niveaux de maîtrise v2 sont abandonnés (ou
+  convertis en vibe, à valider).

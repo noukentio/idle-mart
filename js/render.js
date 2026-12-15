@@ -1,23 +1,20 @@
 /* ============================================================
    Idle Mart — js/render.js
-   Rôle : tout l'affichage : en-tête, rayons, articles, relance, signatures, maîtrises, objectifs, choix du type.
-   Dépend de : js/calculations.js pour les chiffres, l'état S. Les boutons créés ici
-   appellent js/actions.js (buy, sacrificeForSignature, openShop) au clic.
-   Modifier ici si : l'interface change. Attention : ne reconstruire une liste de boutons que
-   si son contenu visible change (signatures itemsSig/signatureSig), sinon
-   les boutons sont recréés sous le doigt et le clic se perd.
-   Script classique (pas de module ES) : les déclarations
-   top-level sont partagées entre fichiers, chargés dans
-   l'ordre indiqué par index.html. Voir ARCHITECTURE.md.
+   Rôle : tout l'affichage, en bonus RÉELS (effectifs) partout, jamais en valeurs de base.
+   Dépend de : js/calculations.js pour les chiffres, l'état S. Les boutons créés ici appellent js/actions.js au clic.
+   Modifier ici si : l'interface change. Ne reconstruire une liste de boutons que si son contenu visible change, sinon les clics se perdent.
+   Script classique (pas de module ES) : déclarations partagées
+   entre fichiers, chargés dans l'ordre d'index.html. Voir ARCHITECTURE.md.
    ============================================================ */
 
 "use strict";
+
 
 const $ = id => document.getElementById(id);
 let toastTimer=null;
 function toast(msg){
   const t=$("toast"); t.textContent=msg; t.classList.add("show");
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3200);
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3600);
 }
 
 function render(){
@@ -26,33 +23,75 @@ function render(){
   $("pps").textContent = "+"+fmt(pps())+"/s";
   $("breakdown").textContent =
     "rayons +"+fmt(shopPps())+"/s · franchise +"+fmt(franchisePps())+"/s · "+
-    S.franchise+" boutique"+(S.franchise>1?"s":"")+" · ×"+trim(1+S.vibe)+" vibe";
+    S.franchise+" boutique"+(S.franchise>1?"s":"")+" · x"+trim(1+S.vibe)+" vibe"+
+    (S.specialization!==null && S.type ? " · 🎯 "+TYPES[S.type].items[S.specialization][0] : "");
   $("clickBtn").textContent = "Toucher le magasin (+"+eur(clickValue())+")";
-  $("chooseCard").hidden = !!S.type;
-  $("shopSection").hidden = !S.type;
-  renderShelves(); renderItems(); renderRelaunch(); renderSignatures(); renderMasteries(); renderGoals(); renderModes();
+  const choosing = !S.type || S.awaitingSpecialization;
+  $("chooseCard").hidden = !choosing;
+  $("shopSection").hidden = choosing;
+  if(choosing) renderChoices();
+  renderShelves(); renderItems(); renderRelaunch(); renderSpecialization();
+  renderMasteries(); renderSkillTree(); renderGoals(); renderModes();
 }
+
+// --- Choix de franchise : type, puis spécialisation -------------------
+let choicesSig="";
+function renderChoices(){
+  const sig = !S.type ? "type|"+Object.keys(TYPES).map(signatureCount).join(",")
+                      : "spec|"+S.type+"|"+signatureCount(S.type);
+  if(sig===choicesSig) return;
+  choicesSig=sig;
+  if(!S.type){
+    $("chooseTitle").textContent = S.stats.relances||S.sacrifices
+      ? "Créer une nouvelle franchise" : "Ouvrir ta première boutique";
+    $("chooseDesc").innerHTML = "Choisis le type de magasin. Ensuite, tu pourras te <b>spécialiser</b> dans un produit pour gagner sa version <b>Signature</b> permanente — ou refuser, et ne rien gagner de plus cette franchise.";
+    $("typeGrid").innerHTML = Object.entries(TYPES).map(([k,t])=>
+      '<button class="type" data-type="'+k+'"><b>'+t.icon+" "+t.label+"</b><span>⭐ "+
+      signatureCount(k)+"/10 produits Signature"+
+      (mastered(k)?' · <span class="done">maîtrisée</span>':"")+"</span></button>").join("");
+    document.querySelectorAll("[data-type]").forEach(b=>
+      b.addEventListener("click",()=>{ choicesSig=""; openShop(b.dataset.type); }));
+  }else{
+    const t=TYPES[S.type];
+    $("chooseTitle").textContent = "Spécialisation — "+t.label;
+    $("chooseDesc").innerHTML = "Spécialise-toi dans un produit : il vaudra <b>+"+
+      Math.round((SPEC_BONUS-1)*100)+" %</b>, mais les autres chuteront à <b>x"+trim(specMalus())+
+      "</b> pendant cette franchise. Atteins l'objectif de revenus du produit pour valider le prestige et débloquer sa version <b>Signature x"+trim(signatureMult())+" permanente</b>. Ou pars sans spécialisation : aucune variante à gagner cette fois.";
+    $("typeGrid").innerHTML =
+      '<button class="type" data-spec="none"><b>🚫 Aucune spécialisation</b><span>Franchise classique, pas de variante à la fin</span></button>'+
+      t.items.map((it,i)=>signed(i)?"":
+        '<button class="type" data-spec="'+i+'"><b>'+it[1]+" "+it[0]+'</b><span>Objectif : '+
+        eur(OBJECTIVE_COST_MULT*COSTS[i]*(hasNode("sig_objectif")?0.7:1))+" de revenus sur ce produit</span></button>").join("");
+    document.querySelectorAll("[data-spec]").forEach(b=>
+      b.addEventListener("click",()=>{ choicesSig="";
+        chooseSpecialization(b.dataset.spec==="none"?null:+b.dataset.spec); }));
+  }
+}
+
 function renderShelves(){
   const items = S.type ? TYPES[S.type].items : TYPES.quincaillerie.items;
   let html="";
   for(let row=0;row<2;row++){
     html+='<div class="shelf">';
     for(let col=0;col<5;col++){
-      const i=row*5+col;
-      const owned=S.owned[i];
-      html+='<div class="slot'+(owned?"":" empty")+'" title="'+items[i][0]+(signed(i)?" Signature":"")+'">'+items[i][1]+
-            "<small>"+(signed(i)?"⭐":"")+(owned?fmt(owned):"—")+"</small></div>";
+      const i=row*5+col, owned=S.owned[i];
+      html+='<div class="slot'+(owned?"":" empty")+'" title="'+items[i][0]+(signed(i)?" Signature":"")+
+            (S.specialization===i?" (spécialisation)":"")+'">'+items[i][1]+
+            "<small>"+(S.specialization===i?"🎯":signed(i)?"⭐":"")+(owned?fmt(owned):"—")+"</small></div>";
     }
     html+="</div>";
   }
   $("shelves").innerHTML=html;
 }
+
 let itemsSig="";
 function renderItems(){
-  if(!S.type){ if(itemsSig!=="none"){itemsSig="none";$("items").innerHTML="";} return; }
-  // Ne reconstruire la liste que si quelque chose de visible change,
-  // sinon les boutons seraient recréés sous le doigt/curseur.
-  const sig=S.type+"|"+S.buyMode+"|"+S.owned.join(",")+"|"+(S.signatures[S.type]||[]).join("")+"|"+
+  if(!S.type || S.awaitingSpecialization){
+    if(itemsSig!=="none"){ itemsSig="none"; $("items").innerHTML=""; }
+    return;
+  }
+  const sig=S.type+"|"+S.buyMode+"|"+S.owned.join(",")+"|"+S.specialization+"|"+
+    (S.signatures[S.type]||[]).join("")+"|"+
     COSTS.map((_,i)=>S.money>=bulkCost(i,S.buyMode==="max"?Math.max(1,buyCount(i)):buyCount(i))?1:0).join("");
   if(sig===itemsSig) return;
   itemsSig=sig;
@@ -63,25 +102,30 @@ function renderItems(){
     const cost=bulkCost(i,shown);
     const can=S.money>=cost && count>0;
     const next=nextMilestone(i);
+    const tags=(signed(i)?" · ⭐ prix x"+trim(signatureMult()):"")+
+      (S.specialization===i?" · 🎯 +"+Math.round((SPEC_BONUS-1)*100)+" %":
+       S.specialization!==null?" · x"+trim(specMalus()):"");
     return '<div class="item"><div class="icon">'+it[1]+'</div><div class="grow">'+
-      '<div class="name">'+it[0]+(signed(i)?" ⭐ Signature":"")+'</div>'+
-      '<div class="meta">Possédé '+fmt(S.owned[i])+" · +"+fmt(itemPps(i))+"/s · ×"+fmt(milestoneMult(i))+(signed(i)?" · prix de vente ×4":"")+"</div>"+
-      (next?'<div class="next">Bonus de revenus ×2 à '+fmt(next)+" exemplaires</div>":"")+
-      '</div><button class="buy" data-buy="'+i+'" '+(can?"":"disabled")+">Buy ×"+shown+"<br>"+eur(cost)+"</button></div>";
+      '<div class="name">'+it[0]+(signed(i)?" ⭐ Signature":"")+(S.specialization===i?" 🎯":"")+'</div>'+
+      '<div class="meta">Possédé '+fmt(S.owned[i])+" · +"+fmt(itemPps(i))+"/s réels · paliers x"+fmt(milestoneMult(i))+tags+"</div>"+
+      (next?'<div class="next">Bonus de revenus x'+trim(hasNode("rev_paliers")?nodeMult(3):2)+" à "+fmt(next)+" exemplaires</div>":"")+
+      '</div><button class="buy" data-buy="'+i+'" '+(can?"":"disabled")+">Buy x"+shown+"<br>"+eur(cost)+"</button></div>";
   }).join("");
   document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(+b.dataset.buy)));
 }
 
 function renderRelaunch(){
+  if(!S.type || S.awaitingSpecialization) return;
   const info=$("relaunchInfo"), btn=$("relaunchBtn");
-  if(!S.type) return;
   if(canRelaunch()){
-    info.innerHTML="Le rebrand remet les stocks à zéro, ajoute <b>+"+
-      trim(relaunchGain())+" de vibe</b> (×"+trim(1+S.vibe+relaunchGain())+" au total, soit +0,07 par "+
-      TYPES[S.type].items[9][0]+" possédé : "+S.owned[9]+"), <b>+1 boutique en franchise</b> et <b>+1 maîtrise "+
-      TYPES[S.type].label+"</b>."+
-      (S.owned[9]<5 ? " <b>Peu rentable pour l'instant</b> : vise 5 articles du haut ou plus avant de relancer." :
-                      " Stocke plus du SKU du haut pour un plus gros bonus.");
+    info.innerHTML="La relance remet les stocks à zéro, ajoute <b>+"+trim(relaunchGain())+
+      " de vibe</b> (x"+trim(1+S.vibe+relaunchGain())+" au total, soit +0,07"+
+      (hasNode("fr_vibe")?" majoré par l'arbre":"")+" par "+TYPES[S.type].items[9][0]+
+      " possédé : "+S.owned[9]+") et <b>+1 boutique en franchise</b>."+
+      (S.specialization!==null && !objectiveReached()
+        ? " <b>Attention</b> : relancer maintenant abandonne la spécialisation en cours, sans variante."
+        : S.owned[9]<5 ? " <b>Peu rentable pour l'instant</b> : vise 5 articles du haut ou plus."
+        : " Stocke plus du SKU du haut pour un plus gros bonus.");
     btn.disabled=false;
   }else{
     info.textContent="Condition concrète : posséder au moins 1 exemplaire du dernier article ("+
@@ -90,42 +134,79 @@ function renderRelaunch(){
   }
 }
 
-let signatureSig="";
-function renderSignatures(){
-  if(!S.type) return;
-  const count=signatureCount(S.type), canSacrifice=(1+S.vibe)>=SACRIFICE_MIN_MULTIPLIER;
-  const sig=S.type+"|"+count+"|"+(canSacrifice?1:0)+"|"+trim(1+S.vibe);
-  if(sig===signatureSig) return;
-  signatureSig=sig;
-  const t=TYPES[S.type];
-  let info="Collection "+t.label+" : <b>"+count+"/10</b> articles signature. "+
-    (specializationActive(S.type)
-      ? "Spécialisation <b>active</b> : "+t.perk+"."
-      : "Spécialisation verrouillée ("+t.perk+") — active dès les 10 articles signature débloqués.")+" ";
-  if(count>=10){
-    info+="Collection complète, plus rien à signer dans ce type.";
-    $("signatureChoices").innerHTML="";
-  }else if(canSacrifice){
-    info+="Ton multiplicateur est à <b>×"+trim(1+S.vibe)+"</b> : tu peux le <b>sacrifier</b> (retour à ×1) pour définir un article signature, qui se vendra <b>×4</b> pour toujours. Choisis lequel :";
-    $("signatureChoices").innerHTML=t.items.map((it,i)=>signed(i)?"":
-      '<button class="type" data-sign="'+i+'"><b>'+it[1]+" "+it[0]+"</b><span>Devenir Signature · prix de vente ×4 permanent</span></button>").join("");
-    document.querySelectorAll("[data-sign]").forEach(b=>
-      b.addEventListener("click",()=>sacrificeForSignature(+b.dataset.sign)));
-  }else{
-    info+="À partir d'un multiplicateur <b>×2</b> (actuellement ×"+trim(1+S.vibe)+
-      "), tu pourras le sacrifier pour définir un article signature vendu ×4 pour toujours.";
-    $("signatureChoices").innerHTML="";
+function renderSpecialization(){
+  if(!S.type || S.awaitingSpecialization) return;
+  const t=TYPES[S.type], count=signatureCount(S.type);
+  const bar=$("specBar"), btn=$("validateBtn");
+  if(S.specialization===null){
+    $("specInfo").innerHTML="Franchise <b>sans spécialisation</b> : aucune variante à gagner cette fois. "+
+      "Collection "+t.label+" : <b>"+count+"/10</b> produits Signature"+
+      (mastered(S.type)?' · <span class="done">type maîtrisé</span>':"")+".";
+    bar.hidden=true; btn.hidden=true;
+    return;
   }
-  $("signatureInfo").innerHTML=info;
+  const name=t.items[S.specialization][0], target=objectiveTarget();
+  const pct=Math.min(100,100*S.specRevenue/target);
+  $("specInfo").innerHTML="🎯 Spécialisation <b>"+name+"</b> : +"+Math.round((SPEC_BONUS-1)*100)+
+    " % sur ce produit, x"+trim(specMalus())+" sur les autres. Objectif de revenus : <b>"+
+    eur(S.specRevenue)+" / "+eur(target)+"</b> ("+trim(pct)+" %). Collection "+t.label+
+    " : <b>"+count+"/10</b> Signature.";
+  bar.hidden=false;
+  bar.firstElementChild.style.width=pct+"%";
+  btn.hidden=false;
+  btn.disabled=!objectiveReached();
+  btn.textContent=objectiveReached()
+    ? "⭐ Valider le prestige : "+name+" Signature définitif"
+    : "Objectif de revenus non atteint";
 }
 
 function renderMasteries(){
   $("masteries").innerHTML = Object.entries(TYPES).map(([k,t])=>
-    '<div class="row"><span>'+t.icon+" "+t.label+'</span><span>maîtrise <b>'+(S.masteries[k]||0)+
-    "</b> · +"+(15*(S.masteries[k]||0))+" % · ⭐ "+signatureCount(k)+"/10"+
-    (specializationActive(k)?' · <span class="done">spécialisation active</span>':"")+"</span></div>").join("")+
-    '<div class="row"><span>Bonus croisé (tous types)</span><b>+'+(3*totalMastery())+" % global</b></div>";
+    '<div class="row"><span>'+t.icon+" "+t.label+'</span><span>⭐ '+signatureCount(k)+"/10"+
+    (mastered(k)?' · <span class="done">maîtrisée</span>':"")+"</span></div>").join("")+
+    '<div class="row"><span>Produits premium débloqués</span><b>'+totalSignatures()+"/50</b></div>";
 }
+
+// Valeur RÉELLE d'un nœud, majorée par les points non dépensés.
+function nodeRealDesc(id){
+  const f=treeFactor();
+  switch(id){
+    case "rev_global": return "+"+trim(25*f)+" % de production globale";
+    case "rev_click": return "clic x"+trim(nodeMult(3));
+    case "rev_paliers": return "paliers de revenus x"+trim(nodeMult(3))+" au lieu de x2";
+    case "fr_vibe": return "gain de vibe à la relance +"+trim(50*f)+" %";
+    case "fr_revenu": return "revenu de franchise x"+trim(nodeMult(2));
+    case "fr_depart": return "départ de franchise à 1 000 €";
+    case "sig_prix": return "versions Signature x"+trim(nodeMult(6))+" au lieu de x4";
+    case "sig_malus": return "autres produits x"+trim(SPEC_MALUS_TREE)+" au lieu de x"+trim(SPEC_MALUS)+" en spécialisation";
+    case "sig_objectif": return "objectif de revenus de spécialisation -30 %";
+  }
+  return "";
+}
+let skillSig="";
+function renderSkillTree(){
+  const card=$("skillCard");
+  if(!treeVisible()){ card.hidden=true; return; }
+  card.hidden=false;
+  const sig=S.skillPoints+"|"+Object.keys(S.skillTree).sort().join(",")+"|"+(allMastered()?1:0);
+  if(sig===skillSig) return;
+  skillSig=sig;
+  $("skillInfo").innerHTML="<b>"+S.skillPoints+" point"+(S.skillPoints>1?"s":"")+" de compétence</b> en réserve. "+
+    "Chaque point non dépensé majore les bonus d'arbre débloqués : actuellement <b>x"+trim(treeFactor())+
+    "</b>. Les valeurs ci-dessous sont les bonus <b>réels</b>. Ordre de dépense libre, 1 point par nœud.";
+  $("skillGrid").innerHTML=SKILL_TREE.map(n=>{
+    const owned=hasNode(n.id);
+    return '<button class="type" data-node="'+n.id+'" '+((owned||S.skillPoints<1)?"disabled":"")+"><b>"+
+      (owned?"✅ ":"🌳 ")+n.label+'</b><span>'+n.branch+" · "+nodeRealDesc(n.id)+
+      (owned?" · débloqué":"")+"</span></button>";
+  }).join("");
+  document.querySelectorAll("[data-node]").forEach(b=>
+    b.addEventListener("click",()=>{ skillSig=""; buySkillNode(b.dataset.node); }));
+  const btn=$("sacrificeBtn");
+  btn.hidden=!allMastered();
+  btn.textContent="Sacrifier ses boutiques (+1 point de compétence, maîtrises réinitialisées)";
+}
+
 function renderGoals(){
   $("goals").innerHTML = GOALS.map(g=>
     '<div class="row"><span>'+(S.goals[g.id]?"✅":"⬜")+" "+g.label+"<br><small>"+g.bonus+"</small></span>"+
@@ -134,12 +215,4 @@ function renderGoals(){
 function renderModes(){
   document.querySelectorAll("[data-mode]").forEach(b=>
     b.classList.toggle("on", b.dataset.mode===S.buyMode));
-}
-function renderTypeChoices(){
-  $("typeGrid").innerHTML = Object.entries(TYPES).map(([k,t])=>
-    '<button class="type" data-type="'+k+'"><b>'+t.icon+" "+t.label+"</b><span>"+
-    (specializationActive(k)?"Spécialisation active : ":"Spécialisation (⭐ "+signatureCount(k)+"/10) : ")+t.perk+
-    "<br>Maîtrise actuelle : "+(S.masteries[k]||0)+"</span></button>").join("");
-  document.querySelectorAll("[data-type]").forEach(b=>
-    b.addEventListener("click",()=>openShop(b.dataset.type)));
 }

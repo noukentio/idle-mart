@@ -1,35 +1,36 @@
 /* ============================================================
    Idle Mart — js/data.js
-   Rôle : les données du jeu : types de boutique, leurs 10 articles, objectifs permanents.
-   Dépend de : js/config.js (constantes).
-   Modifier ici si : tu ajoutes un type de boutique, un article ou un objectif.
-   Script classique (pas de module ES) : les déclarations
-   top-level sont partagées entre fichiers, chargés dans
-   l'ordre indiqué par index.html. Voir ARCHITECTURE.md.
+   Rôle : les données du jeu : types de boutique, objectifs, arbre de compétences.
+   Dépend de : js/config.js.
+   Modifier ici si : tu ajoutes un type, un objectif ou un nœud d'arbre.
+   Script classique (pas de module ES) : déclarations partagées
+   entre fichiers, chargés dans l'ordre d'index.html. Voir ARCHITECTURE.md.
    ============================================================ */
 
 "use strict";
 
 const TYPES = {
-  quincaillerie:{label:"Quincaillerie",icon:"🔧",perk:"Robuste : coûts −5 %",items:[
+  quincaillerie:{label:"Quincaillerie",icon:"🔧",items:[
     ["Clous","🔩"],["Marteau","🔨"],["Tournevis","🪛"],["Seau","🪣"],["Règle","📏"],
     ["Clé à molette","🔧"],["Lunettes de protection","🥽"],["Boîte à outils","🧰"],["Échelle","🪜"],["Scie électrique","⚙️"]]},
-  epicerie:{label:"Épicerie",icon:"🥬",perk:"Fraîcheur : clic ×2",items:[
+  epicerie:{label:"Épicerie",icon:"🥬",items:[
     ["Pommes du marché","🍎"],["Lait frais","🥛"],["Fromage affiné","🧀"],["Café en grains","☕"],["Miel local","🍯"],
     ["Confiture maison","🍓"],["Huile d'olive","🫒"],["Chocolat fin","🍫"],["Épices rares","🌶️"],["Truffe noire","🍄"]]},
-  boulangerie:{label:"Boulangerie",icon:"🥐",perk:"Fournée du matin : +25 % les 10 premières minutes du run",items:[
+  boulangerie:{label:"Boulangerie",icon:"🥐",items:[
     ["Baguette","🥖"],["Croissant","🥐"],["Pain au chocolat","🍫"],["Brioche","🍞"],["Tarte au citron","🍋"],
     ["Éclair","🧁"],["Macarons","🍬"],["Gâteau maison","🍰"],["Pièce montée","🎂"],["Croissant doré","👑"]]},
-  maison:{label:"Maison",icon:"🏠",perk:"Cocon : gains hors-ligne plafonnés à 12 h au lieu de 8 h",items:[
+  maison:{label:"Maison",icon:"🏠",items:[
     ["Bougie parfumée","🕯️"],["Plante verte","🪴"],["Coussin moelleux","🛋️"],["Lampe douce","💡"],["Chaise design","🪑"],
     ["Table en chêne","🪵"],["Canapé cosy","🛏️"],["Bibliothèque","📚"],["Piano droit","🎹"],["Véranda","🌿"]]},
-  hypermarche:{label:"Hypermarché",icon:"🛒",perk:"Volume : paliers de revenus ×2 à 5/50/500 exemplaires au lieu de 10/100/1000",items:[
+  hypermarche:{label:"Hypermarché",icon:"🛒",items:[
     ["Caddie","🛒"],["Promo du jour","🏷️"],["Rayon frais","🥩"],["Électroménager","🔌"],["Jouets","🧸"],
     ["Textile","👕"],["Drive","🚗"],["Galerie marchande","🏬"],["Entrepôt géant","🏭"],["Hyper-drive","🚀"]]}
 };
 
+// Objectifs permanents : conditions concrètes, bonus définitifs.
+// Leurs effets sont appliqués dans js/calculations.js.
 const GOALS = [
-  {id:"rayon25", label:"Posséder 10 exemplaires du premier article (premier palier ×2)", bonus:"+10 % de production globale",
+  {id:"rayon25", label:"Posséder 10 exemplaires du premier article (premier palier x2)", bonus:"+10 % de production globale",
    test:s=>s.owned[0]>=10},
   {id:"complete", label:"Stocker au moins 1 exemplaire de chaque article", bonus:"+10 % de production globale",
    test:s=>s.stats.everComplete},
@@ -37,12 +38,29 @@ const GOALS = [
    test:s=>s.stats.relances>=1},
   {id:"types3", label:"Relancer dans 3 types de boutique différents", bonus:"+15 % de production globale",
    test:s=>Object.keys(s.stats.typesRelaunched).length>=3},
-  {id:"stock100", label:"Posséder 100 exemplaires d'un même article", bonus:"coûts −5 %",
+  {id:"stock100", label:"Posséder 100 exemplaires d'un même article", bonus:"coûts -5 %",
    test:s=>s.stats.maxOwnedSingle>=100},
   {id:"franchise5", label:"Ouvrir 5 boutiques en franchise", bonus:"franchise : 1,5 % du pic/s par boutique au lieu de 1 %",
    test:s=>s.franchise>=5},
-  {id:"signature1", label:"Débloquer un premier article signature", bonus:"+10 % de production globale",
+  {id:"signature1", label:"Débloquer un premier produit Signature", bonus:"+10 % de production globale",
    test:s=>Object.values(s.signatures||{}).flat().filter(Boolean).length>=1},
-  {id:"spec1", label:"Compléter les 10 articles signature d'un type de boutique", bonus:"+15 % de production globale, spécialisation du type active",
-   test:s=>Object.values(s.signatures||{}).some(a=>a.length===10 && a.every(Boolean))}
+  {id:"spec1", label:"Maîtriser un type de boutique (10/10 produits Signature)", bonus:"+15 % de production globale",
+   test:s=>Object.values(s.signatures||{}).some(a=>a.length===10 && a.every(Boolean))},
+  {id:"allMastered", label:"Maîtriser les 5 types de boutique (50 produits Signature)", bonus:"révèle l'arbre de compétences",
+   test:s=>Object.values(s.signatures||{}).every(a=>a.length===10 && a.every(Boolean))}
+];
+
+// Arbre de compétences : caché jusqu'aux 5 maîtrises, 1 point par nœud,
+// ordre de dépense libre. Les valeurs affichées sont les bonus RÉELS,
+// majorés de +10 % par point non dépensé (voir treeFactor()).
+const SKILL_TREE = [
+  {id:"rev_global",  branch:"Revenus",   label:"Enseigne lumineuse", desc:"+25 % de production globale"},
+  {id:"rev_click",   branch:"Revenus",   label:"Vitrine attractive", desc:"clic x3"},
+  {id:"rev_paliers", branch:"Revenus",   label:"Rayons pleins",      desc:"paliers de revenus x3 au lieu de x2"},
+  {id:"fr_vibe",     branch:"Franchise", label:"Réputation",         desc:"gain de vibe à la relance +50 %"},
+  {id:"fr_revenu",   branch:"Franchise", label:"Réseau dense",       desc:"revenu de franchise x2"},
+  {id:"fr_depart",   branch:"Franchise", label:"Apport initial",     desc:"départ de franchise à 1 000 €"},
+  {id:"sig_prix",    branch:"Signature", label:"Édition limitée",    desc:"versions Signature x6 au lieu de x4"},
+  {id:"sig_malus",   branch:"Signature", label:"Malus adouci",       desc:"autres produits x0,4 au lieu de x0,2 en spécialisation"},
+  {id:"sig_objectif",branch:"Signature", label:"Clientèle fidèle",   desc:"objectif de revenus de spécialisation -30 %"}
 ];
