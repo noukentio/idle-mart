@@ -38,7 +38,7 @@ function renderFacade(){
 }
 
 function render(){
-  $("news310").textContent=t("news310");
+  $("news311").textContent=t("news311");
   renderFacade();
   $("money").textContent = eur(S.money);
   $("pps").textContent = "+"+fmt(pps())+"/s";
@@ -258,21 +258,33 @@ function renderMasteries(){
     '<div class="row"><span>'+t("goldUnlocked")+'</span><b>'+totalGold()+"/50</b></div>";
 }
 
-// --- Défis de franchise (v3.8) ------------------------------------------
-// Liste reconstruite seulement si l'état des défis change ; la ligne
+// --- Défis de franchise (v3.8, déblocage progressif v3.11) -------------
+// Section entièrement masquée tant qu'aucun défi n'est débloqué (aucun
+// teaser) ; elle apparaît à la première maîtrise. Liste reconstruite
+// seulement si l'état des défis change (palier inclus) ; la ligne
 // « en cours » (chrono express) est mise à jour sur place.
 let challengesSig="";
 function renderChallenges(){
-  const sig=lang()+"|"+(S.activeChallenge||"")+"|"+
+  const card=$("challengesCard");
+  if(!challengesVisible()){
+    card.hidden=true;
+    $("challengeActiveInfo").hidden=true;
+    return;
+  }
+  card.hidden=false;
+  const sig=lang()+"|"+challengeMasteryLevel()+"|"+(S.activeChallenge||"")+"|"+
     CHALLENGES.map(c=>S.challengesDone[c.id]?1:0).join("");
   if(sig!==challengesSig){
     challengesSig=sig;
     $("challengesList").innerHTML=CHALLENGES.map(c=>{
       const done=!!S.challengesDone[c.id], active=S.activeChallenge===c.id;
-      const state=done?t("challengeDone"):active?t("challengeDoing"):t("challengeTodo");
-      return '<div class="row"><span>'+(done?"✅":active?"🏅":"⬜")+" <b>"+challengeText(c)[0]+"</b><br><small>"+
+      const locked=!challengeUnlocked(c);
+      const state=done?t("challengeDone"):active?t("challengeDoing")
+        :locked?"🔒 "+t("challengeLocked",{n:c.unlockMasteries})
+        :t("challengeTodo");
+      return '<div class="row"><span>'+(done?"✅":active?"🏅":locked?"🔒":"⬜")+" <b>"+challengeText(c)[0]+"</b><br><small>"+
         challengeText(c)[1]+" · "+t("challengeReward")+" · "+state+"</small></span>"+
-        (done?"":active
+        (done||locked?"":active
           ? '<button data-abandon-challenge="1">'+t("challengeAbandon")+"</button>"
           : '<button data-start-challenge="'+c.id+'" '+(S.activeChallenge?"disabled":"")+">"+t("challengeStart")+"</button>")+
         "</div>";

@@ -22,7 +22,11 @@ function freshState(){
     gold:Object.fromEntries(Object.keys(TYPES).map(k=>[k,Array(10).fill(false)])),
     goldPointAwarded:{}, // +1 point d'arbre, une seule fois par type 10/10 Or
     // Défis de franchise (v3.8) : contrainte active et défis réussis.
-    challengesDone:{}, activeChallenge:null, challengeStartedAt:0,
+    // maxMasteries (v3.11) : plus grand nombre de types maîtrisés jamais
+    // atteint ; pilote le déblocage progressif des défis. Permanent :
+    // un sacrifice remet les maîtrises à zéro mais ne re-verrouille
+    // aucun défi déjà débloqué.
+    challengesDone:{}, activeChallenge:null, challengeStartedAt:0, maxMasteries:0,
     // Contrat quotidien (v3.9) : généré par date locale, voir calculations.js.
     contract:null,
     // Arbre de compétences (points multi-sources depuis v3.8).

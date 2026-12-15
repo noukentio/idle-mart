@@ -42,6 +42,30 @@ function activeChallengeDef(){
   return CHALLENGES.find(c=>c.id===S.activeChallenge) || null;
 }
 function challengeFlag(flag){ const c=activeChallengeDef(); return !!(c && c[flag]); }
+// Déblocage progressif des défis (v3.11) : paliers de types maîtrisés
+// (1/3/5, voir js/data.js). Le niveau retenu est le maximum jamais
+// atteint (maxMasteries) : après un sacrifice, les maîtrises repartent
+// de zéro mais les défis débloqués le restent. Un défi déjà réussi ou
+// en cours (sauvegarde d'avant la v3.11) n'est jamais re-verrouillé.
+function challengeMasteryLevel(){
+  return Math.max(S.maxMasteries||0, masteredCount());
+}
+function challengeUnlocked(c){
+  return !!S.challengesDone[c.id] || S.activeChallenge===c.id
+    || (c.unlockMasteries||0)<=challengeMasteryLevel();
+}
+// La section défis n'existe pour le joueur qu'au premier déblocage.
+function challengesVisible(){ return CHALLENGES.some(challengeUnlocked); }
+// Fige le niveau atteint ; renvoie les défis nouvellement débloqués
+// (pour le toast), hors défis déjà réussis ou en cours.
+function syncChallengeUnlocks(){
+  const before=S.maxMasteries||0, now=masteredCount();
+  if(now<=before) return [];
+  S.maxMasteries=now;
+  return CHALLENGES.filter(c=>(c.unlockMasteries||0)>before
+    && (c.unlockMasteries||0)<=now
+    && !S.challengesDone[c.id] && S.activeChallenge!==c.id);
+}
 
 // --- Arbre de compétences ------------------------------------------
 // Chaque point non dépensé majore les bonus d'arbre débloqués de +10 %.

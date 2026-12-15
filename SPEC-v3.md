@@ -210,3 +210,43 @@ maîtrisé (10/10 Signature). Migration : une franchise Or déjà en cours
 d'un type non maîtrisé (possible en v3.9) reste terminable — le verrou
 ne porte que sur le choix d'une nouvelle spécialisation Or, l'objectif
 en cours suit la nouvelle calibration.
+
+## Déblocage progressif des défis (v3.11, décision d'Alexandre 2026-12-15)
+
+« Les défis se débloquent sous conditions, les points de compétences
+sont réservés au milieu/fin de jeu » + « la liste n'apparaît qu'au
+déblocage du premier ». Avant, les 10 défis étaient ouverts dès la
+première franchise : des points d'arbre (et la révélation de l'arbre)
+étaient accessibles bien avant le milieu de partie.
+
+Paliers, en types maîtrisés (10/10 Signature), champ
+`unlockMasteries` dans `js/data.js` :
+
+- **1 type maîtrisé** : Sans clic (`no_click`), Mono-produit (`mono`),
+  Sans paliers (`no_milestones`) — les défis « doux », milieu de jeu.
+- **3 types maîtrisés** : Malus extrême (`malus_extreme`), Sans
+  Signature (`no_signature`), Petits articles (`no_top`), Objectif
+  doublé (`double_objective`).
+- **5 types maîtrisés** : Hypermarché sans franchise
+  (`hyper_no_franchise`), Boulangerie express (`bakery_express`),
+  Sans vibe (`no_vibe`) — fin de jeu, avec la révélation de l'arbre.
+
+Règles :
+
+- Section défis **entièrement masquée** tant qu'aucun défi n'est
+  débloqué (0 maîtrise) : ni titre, ni teaser. Elle apparaît dès la
+  première maîtrise.
+- Une fois la section visible, les défis encore verrouillés sont
+  affichés avec leur condition (« 🔒 Débloqué à 3 types maîtrisés »,
+  FR/EN), sans bouton de démarrage ; garde-fou dans `startChallenge`.
+- **Déblocage permanent** : `maxMasteries` (plus grand nombre de
+  types maîtrisés jamais atteint, dans la sauvegarde) pilote les
+  paliers. Un sacrifice remet les maîtrises à zéro mais ne
+  re-verrouille aucun défi débloqué, réussi ou en cours, et les
+  points déjà gagnés sont conservés — le sacrifice n'est pas puni.
+- Toast FR/EN quand une maîtrise franchit un palier (« Nouveaux
+  défis débloqués : … ») ; au palier 5, le toast de révélation de
+  l'arbre suit au lieu de l'écraser.
+- Migration v3.10 : `maxMasteries` reconstruit au chargement
+  (maîtrises actuelles, palier des défis déjà réussis ou en cours,
+  5 si un sacrifice a déjà eu lieu), SAVE_KEY inchangée, rien perdu.

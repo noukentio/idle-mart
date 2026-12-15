@@ -59,17 +59,26 @@ const GOALS = [
 // une seule fois. Réussi en validant un prestige sous la contrainte
 // (express : en plus, dans le temps imparti). Les drapeaux sont appliqués
 // dans js/calculations.js et js/actions.js. Textes EN dans js/i18n.js.
+// Déblocage progressif (v3.11, décision d'Alexandre) : les points de
+// compétence sont réservés au milieu/fin de jeu. unlockMasteries = nombre
+// de types maîtrisés (10/10 Signature) requis ; la liste des défis
+// n'apparaît qu'au premier déblocage. Le déblocage est permanent une
+// fois atteint (voir maxMasteries, js/state.js) : un sacrifice ne
+// re-verrouille rien.
 const CHALLENGES = [
-  {id:"no_click", label:"Sans clic", desc:"La façade ne rapporte rien : que les rayons.", noClick:true},
-  {id:"mono", label:"Mono-produit", desc:"Achats limités au produit spécialisé.", mono:true},
-  {id:"malus_extreme", label:"Malus extrême", desc:"Les autres produits chutent à x0,05 en spécialisation.", malus:0.05},
-  {id:"hyper_no_franchise", label:"Hypermarché sans franchise", desc:"Type imposé, revenu de franchise à zéro.", type:"hypermarche", noFranchise:true},
-  {id:"bakery_express", label:"Boulangerie express", desc:"Type imposé : valider le prestige en moins de 10 minutes.", type:"boulangerie", timeLimit:600},
-  {id:"no_signature", label:"Sans Signature", desc:"Les bonus Signature et Or sont désactivés.", noSignature:true},
-  {id:"no_milestones", label:"Sans paliers", desc:"Les bonus de palier x2 sont désactivés.", noMilestones:true},
-  {id:"no_vibe", label:"Sans vibe", desc:"La vibe accumulée ne compte pas pendant ce run.", noVibe:true},
-  {id:"no_top", label:"Petits articles", desc:"Interdit d'acheter le dernier article du rayon.", noTop:true},
-  {id:"double_objective", label:"Objectif doublé", desc:"L'objectif de revenus de spécialisation est doublé.", objectiveMult:2}
+  // Palier 1 type maîtrisé : les défis « doux », milieu de jeu.
+  {id:"no_click", label:"Sans clic", desc:"La façade ne rapporte rien : que les rayons.", noClick:true, unlockMasteries:1},
+  {id:"mono", label:"Mono-produit", desc:"Achats limités au produit spécialisé.", mono:true, unlockMasteries:1},
+  {id:"no_milestones", label:"Sans paliers", desc:"Les bonus de palier x2 sont désactivés.", noMilestones:true, unlockMasteries:1},
+  // Palier 3 types maîtrisés.
+  {id:"malus_extreme", label:"Malus extrême", desc:"Les autres produits chutent à x0,05 en spécialisation.", malus:0.05, unlockMasteries:3},
+  {id:"no_signature", label:"Sans Signature", desc:"Les bonus Signature et Or sont désactivés.", noSignature:true, unlockMasteries:3},
+  {id:"no_top", label:"Petits articles", desc:"Interdit d'acheter le dernier article du rayon.", noTop:true, unlockMasteries:3},
+  {id:"double_objective", label:"Objectif doublé", desc:"L'objectif de revenus de spécialisation est doublé.", objectiveMult:2, unlockMasteries:3},
+  // Palier 5 types maîtrisés : fin de jeu, avec la révélation de l'arbre.
+  {id:"hyper_no_franchise", label:"Hypermarché sans franchise", desc:"Type imposé, revenu de franchise à zéro.", type:"hypermarche", noFranchise:true, unlockMasteries:5},
+  {id:"bakery_express", label:"Boulangerie express", desc:"Type imposé : valider le prestige en moins de 10 minutes.", type:"boulangerie", timeLimit:600, unlockMasteries:5},
+  {id:"no_vibe", label:"Sans vibe", desc:"La vibe accumulée ne compte pas pendant ce run.", noVibe:true, unlockMasteries:5}
 ];
 
 // Arbre de compétences : points multi-sources (sacrifice +3, défis +1,

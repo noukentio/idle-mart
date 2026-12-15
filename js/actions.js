@@ -105,6 +105,8 @@ function endFranchise(unlockSignature){
     }
     S.activeChallenge=null; S.challengeStartedAt=0;
   }
+  // Palier de défis franchi par cette maîtrise (v3.11) ?
+  const newlyUnlocked=syncChallengeUnlocks();
   S.type=null; resetRun(false);
   $("chooseTitle").textContent = unlockSignature
     ? t(goldRun?"newFranchiseAfterGold":"newFranchiseAfterSignature",{name:itemName(oldType,spec)})
@@ -114,10 +116,17 @@ function endFranchise(unlockSignature){
   if(goldPoint)
     toast(t("goldTypeToast",{type:typeLabel(oldType),n:S.skillPoints}));
   else if(challengeToast) toast(challengeToast);
+  else if(newlyUnlocked.length)
+    toast(t("challengesUnlockedToast",
+      {names:newlyUnlocked.map(c=>challengeText(c)[0]).join(", ")}));
   else if(unlockSignature && mastered(oldType) && !goldRun)
     toast(t("typeMasteredToast",{type:typeLabel(oldType)}));
-  if(allMastered() && !Object.keys(S.skillTree).length && S.skillPoints===0)
-    toast(t("treeRevealedToast"));
+  if(allMastered() && !Object.keys(S.skillTree).length && S.skillPoints===0){
+    // Ne pas écraser le toast des défis du palier 5 : l'arbre suit.
+    if(newlyUnlocked.length && !goldPoint && !challengeToast)
+      setTimeout(()=>toast(t("treeRevealedToast")),3800);
+    else toast(t("treeRevealedToast"));
+  }
 }
 
 // --- Défis de franchise (v3.8) ------------------------------------------
@@ -126,6 +135,9 @@ function endFranchise(unlockSignature){
 function startChallenge(id){
   const ch=CHALLENGES.find(c=>c.id===id);
   if(!ch || S.challengesDone[id] || S.activeChallenge) return;
+  // Garde-fou v3.11 : palier de maîtrises non atteint, pas de démarrage
+  // (l'UI masque aussi le bouton, mais l'action refuse d'elle-même).
+  if(!challengeUnlocked(ch)) return;
   if(S.type && !confirm(t("challengeStartConfirm",{label:challengeText(ch)[0]}))) return;
   S.activeChallenge=id; S.challengeStartedAt=Date.now();
   S.type=null; resetRun(false);
@@ -167,6 +179,8 @@ function buySkillNode(id){
         factor:trim(treeFactor())}));
 }
 // Sacrifier ses boutiques : maîtrises et Or réinitialisés, +3 points.
+// maxMasteries n'est PAS réinitialisé (v3.11) : les défis débloqués et
+// réussis, et leurs points, survivent au sacrifice.
 function sacrificeShops(){
   if(!allMastered()) return;
   if(!confirm(t("sacrificeConfirm"))) return;

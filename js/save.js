@@ -36,6 +36,18 @@ function load(){
       contract:(parsed.contract && typeof parsed.contract==="object")?parsed.contract:null,
       skillTree:{...(parsed.skillTree||{})},
       stats:{...base.stats, ...(parsed.stats||{})}};
+    // Migration v3.10 -> v3.11 : déblocage progressif des défis par
+    // maîtrises. maxMasteries est reconstruit sans rien re-verrouiller :
+    // maîtrises actuelles, palier des défis déjà réussis ou en cours
+    // (ouverts à tous avant la v3.11), et 5 si un sacrifice a déjà eu
+    // lieu (il suppose les 5 maîtrises). Points déjà gagnés conservés.
+    const masteredNow=Object.keys(TYPES)
+      .filter(k=>signatures[k].every(Boolean)).length;
+    const challengeTier=Math.max(0,...CHALLENGES
+      .filter(c=>state.challengesDone[c.id] || state.activeChallenge===c.id)
+      .map(c=>c.unlockMasteries||0));
+    state.maxMasteries=Math.max(parsed.maxMasteries||0, masteredNow,
+      challengeTier, (parsed.sacrifices||0)>0?5:0);
     // Migration v2 -> v3 : les niveaux de maîtrise disparaissent
     // (maîtrise = 10/10 Signature). Leur valeur est convertie en vibe
     // (+0,03 par niveau, l'ancien bonus global) pour ne rien perdre.
