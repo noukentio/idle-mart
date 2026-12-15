@@ -45,6 +45,14 @@ Ce document extrait les règles d'origine et signale où la v2.1.1 divergeait.
 - Chaque point de compétence **non dépensé** octroie **+10 % dans les bonus
   d'arbre déjà débloqués** : thésauriser ou dépenser est un vrai choix.
 
+### Principe de progression
+
+- La progression ne doit pas être trop frustrante pour quelqu'un qui
+  découvre le jeu (contrairement à Faucon Idle, volontairement dur).
+  Simulation du 2026-12-15 : première Signature en ~1 min 30, maîtrise
+  d'un type en ~2,6 h en enchaînant les articles dans l'ordre. Le
+  coefficient d'objectif est donc gardé à 100x le prix de base.
+
 ### Interface
 
 - Afficher les **bonus réels** (effectifs) sur l'arbre de compétences et
@@ -101,3 +109,12 @@ Ce document extrait les règles d'origine et signale où la v2.1.1 divergeait.
   maîtrises recalculées depuis les collections, spécialisation en cours
   nulle, arbre vide. Les niveaux de maîtrise v2 sont abandonnés (ou
   convertis en vibe, à valider).
+
+## Idées écartées
+
+- Gestion de ville : placer les boutiques maîtrisées sur une carte pour
+  obtenir des passifs selon leur placement. Idée envisagée puis
+  abandonnée par Alexandre (2026-12-15) : elle ne s'intègre pas à la
+  boucle de gameplay existante, ce serait limite un nouveau jeu. Ne pas
+  l'implémenter sans
+  qu'il la relance lui-même.

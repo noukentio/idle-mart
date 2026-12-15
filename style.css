@@ -1,57 +1,115 @@
 /* Idle Mart — style.css
-   Toute la présentation : cartes pastel, rayons, boutons, toast.
-   Aucune logique de jeu ici. Les variables --* en tête pilotent la palette. */
+   Toute la presentation : cartes pastel, rayons animes, client qui se
+   promene, boutons, toast. Aucune logique de jeu ici.
+   Les variables --* en tete pilotent la palette. */
 
 :root{
   --bg:#fff4e3; --card:#fffaf1; --ink:#4a3428; --muted:#8a7163;
   --accent:#39b98a; --accent2:#f2a7c3; --violet:#8b6fd8; --line:#f0ddc4;
-  --shadow:0 10px 30px rgba(122,84,50,.14);
+  --mint:#a8e6cf; --shadow:0 10px 30px rgba(122,84,50,.14);
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(180deg,#ffeeda,var(--bg));color:var(--ink)}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+  background:linear-gradient(160deg,#ffeeda,#fff4e3 45%,#ffe9f2);background-attachment:fixed}
 main{max-width:760px;margin:0 auto;padding:16px 14px 48px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:18px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);padding:18px;margin-bottom:14px}
+#headerCard{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff,#fff7ea)}
 h1{font-size:1rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0;text-align:center}
-.money{font-size:2.6rem;font-weight:800;text-align:center;line-height:1.1}
-.pps{text-align:center;color:var(--accent);font-weight:700}
-.sub{text-align:center;color:var(--violet);font-weight:600;font-size:.92rem;margin-top:2px}
-.shelves{margin:16px 0 4px}
-.shelf{display:flex;justify-content:space-around;align-items:flex-end;min-height:56px;border-bottom:10px solid #eebd8d;border-radius:6px;padding:0 6px}
-.slot{text-align:center;font-size:1.9rem;position:relative;line-height:1}
-.slot small{display:block;font-size:.68rem;color:var(--muted);font-weight:700;margin-top:2px}
-.slot.empty{opacity:.18;filter:grayscale(1)}
-button{font:inherit;border:0;border-radius:16px;padding:12px 16px;font-weight:700;cursor:pointer;background:#f6e7d2;color:var(--ink)}
+.money{font-size:2.9rem;font-weight:800;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums}
+.money.pop{animation:moneyPop .25s ease}
+@keyframes moneyPop{40%{transform:scale(1.06)}}
+.pps{text-align:center;color:var(--accent);font-weight:800;font-size:1.05rem}
+.sub{text-align:center;color:var(--violet);font-weight:700;font-size:.92rem;margin-top:2px}
+
+/* --- Rayons et client --- */
+.shelves{margin:18px 0 6px;position:relative}
+.shelf{display:flex;justify-content:space-around;align-items:flex-end;min-height:62px;
+  border-bottom:10px solid #eebd8d;border-radius:8px;padding:0 6px;margin-bottom:10px;
+  background:linear-gradient(180deg,transparent 55%,rgba(238,189,141,.18))}
+.shelf:nth-child(2){background:linear-gradient(180deg,rgba(242,167,195,.16),rgba(242,167,195,.30));border-radius:16px}
+.slot{text-align:center;font-size:2.1rem;position:relative;line-height:1;animation:slotPop .35s ease both}
+.slot .bob{display:inline-block;animation:bob 2.6s ease-in-out infinite}
+.slot small{display:block;font-size:.68rem;color:var(--muted);font-weight:800;margin-top:3px}
+.slot.empty{opacity:.16;filter:grayscale(1)}
+.slot.empty .bob{animation:none}
+@keyframes slotPop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.shopScene{position:relative}
+.customerLayer{position:absolute;inset:0;pointer-events:none;z-index:2}
+.shopper{position:absolute;font-size:1.9rem;line-height:1;transform:translate(-50%,-50%);
+  transition:left 1.6s ease-in-out,top 1.6s ease-in-out,opacity .4s ease}
+.shopper .walker{display:inline-block;animation:bob .42s ease-in-out infinite}
+.shopper .bubble{position:absolute;left:50%;bottom:105%;transform:translateX(-50%) scale(.6);
+  background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 8px;
+  font-size:.95rem;white-space:nowrap;opacity:0;transition:opacity .2s,transform .2s;box-shadow:var(--shadow)}
+.shopper.buying .bubble{opacity:1;transform:translateX(-50%) scale(1)}
+.shopper.buying .walker{animation:none}
+
+/* --- Boutons --- */
+button{font:inherit;border:0;border-radius:18px;padding:12px 16px;font-weight:800;cursor:pointer;
+  background:#f6e7d2;color:var(--ink);transition:transform .08s ease,background .15s ease,box-shadow .15s ease}
+button:not(:disabled):active{transform:scale(.96)}
 button:disabled{opacity:.45;cursor:not-allowed}
-button.primary{background:linear-gradient(90deg,#b79ced,var(--accent2));color:#3d2b52;width:100%;font-size:1.05rem}
-button.buy{background:#bfe9d6;min-width:118px}
-button.buy:not(:disabled):hover{background:#a5dec4}
+button.primary{position:relative;overflow:hidden;width:100%;font-size:1.08rem;color:#3d2b52;
+  background:linear-gradient(90deg,#b79ced,var(--accent2),#b79ced);background-size:200% 100%;
+  animation:shine 4s linear infinite;box-shadow:0 6px 18px rgba(183,156,237,.35)}
+@keyframes shine{to{background-position:200% 0}}
+#clickBtn{background:linear-gradient(90deg,var(--mint),#7fd8be);color:#14532d;animation:none;
+  box-shadow:0 6px 18px rgba(57,185,138,.30)}
+button.buy{background:var(--mint);min-width:118px;border-radius:16px}
+button.buy:not(:disabled){animation:buyGlow 1.8s ease-in-out infinite}
+button.buy:not(:disabled):hover{background:#8fe0c0}
+@keyframes buyGlow{0%,100%{box-shadow:0 0 0 0 rgba(57,185,138,.0)}50%{box-shadow:0 0 0 5px rgba(57,185,138,.18)}}
+.floater{position:absolute;font-weight:900;color:var(--accent);pointer-events:none;z-index:3;
+  animation:floatUp 1s ease-out forwards;text-shadow:0 1px 0 #fff}
+@keyframes floatUp{to{transform:translateY(-64px) rotate(-4deg);opacity:0}}
+
+/* --- Modes d'achat --- */
 .modes{display:flex;gap:10px;margin:12px 0}
-.modes button{flex:1}
-.modes button.on{background:var(--accent2)}
-.item{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px 12px;margin-bottom:8px}
-.item .icon{font-size:1.8rem;width:48px;height:48px;display:grid;place-items:center;background:#fdf0dc;border-radius:14px}
+.modes button{flex:1;border-radius:999px;background:#fdf0dc}
+.modes button.on{background:var(--mint);color:#14532d;box-shadow:0 4px 12px rgba(57,185,138,.3)}
+
+/* --- Articles --- */
+.item{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);
+  border-radius:22px;padding:10px 12px;margin-bottom:8px;box-shadow:0 4px 14px rgba(122,84,50,.07);
+  animation:itemIn .3s ease both}
+@keyframes itemIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.item .icon{font-size:1.9rem;width:52px;height:52px;display:grid;place-items:center;background:#fdf0dc;border-radius:16px}
+.item.signed{border-color:#f5c542;background:linear-gradient(90deg,#fffbe8,#fff)}
+.item.spec{border-color:var(--accent);box-shadow:0 0 0 2px rgba(57,185,138,.25)}
 .item .grow{flex:1;min-width:0}
 .item .name{font-weight:800}
 .item .meta{color:var(--muted);font-size:.88rem}
 .next{color:var(--violet);font-size:.8rem;font-weight:700}
+
 h2{font-size:1.05rem;margin:4px 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.type{text-align:left;background:#fff;border:2px solid var(--line)}
-.type:hover{border-color:var(--accent)}
+.type{text-align:left;background:#fff;border:2px solid var(--line);border-radius:20px}
+.type:not(:disabled):hover{border-color:var(--accent);transform:translateY(-2px)}
 .type b{display:block;font-size:1.05rem;margin-bottom:4px}
 .type span{color:var(--muted);font-size:.88rem;font-weight:500}
+button.type:disabled{opacity:.55}
 .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
 .row:last-child{border-bottom:0}
 .done{color:var(--accent);font-weight:800}
 .banner{background:#e7f7ef;border:1px solid #bfe9d6;border-radius:16px;padding:12px 14px;margin-bottom:14px;font-weight:600}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#3d2b52;color:#fff;padding:12px 18px;border-radius:16px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center;z-index:5}
-.toast.show{opacity:1}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);background:#3d2b52;color:#fff;
+  padding:12px 18px;border-radius:16px;box-shadow:var(--shadow);opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .25s;max-width:92vw;text-align:center;z-index:5}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 input{font:inherit;padding:11px 14px;border-radius:14px;border:1px solid var(--line);width:100%;margin-bottom:10px;background:#fff;color:var(--ink)}
 .danger{background:#e5484d;color:#fff;width:100%}
 .stack{display:grid;gap:10px}
 .hint{color:var(--muted);font-size:.9rem}
 footer{text-align:center;color:var(--muted);font-size:.85rem}
 
-.progress{height:14px;background:#f6e7d2;border-radius:8px;overflow:hidden;margin:10px 0}
-.progress>div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:8px;transition:width .3s}
-button.type:disabled{opacity:.55}
+/* --- Barre d'objectif --- */
+.progress{height:16px;background:#f6e7d2;border-radius:999px;overflow:hidden;margin:10px 0}
+.progress>div{height:100%;border-radius:999px;transition:width .3s;
+  background:repeating-linear-gradient(45deg,var(--accent) 0 14px,#2ea87c 14px 28px);
+  animation:stripes 1.2s linear infinite}
+@keyframes stripes{to{background-position:40px 0}}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}

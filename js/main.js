@@ -10,8 +10,16 @@
 "use strict";
 
 
-$("clickBtn").addEventListener("click",()=>{
+$("clickBtn").addEventListener("click",e=>{
   const v=clickValue(); S.money+=v; S.stats.totalEarned+=v;
+  const card=$("headerCard"), rect=card.getBoundingClientRect();
+  const f=document.createElement("span");
+  f.className="floater"; f.textContent="+"+eur(v);
+  f.style.left=((e.clientX||rect.left+rect.width/2)-rect.left-14)+"px";
+  f.style.top=((e.clientY||rect.top+rect.height-40)-rect.top-10)+"px";
+  card.appendChild(f); setTimeout(()=>f.remove(),1000);
+  const moneyEl=$("money");
+  moneyEl.classList.remove("pop"); void moneyEl.offsetWidth; moneyEl.classList.add("pop");
   if(S.specialization!==null && pps()>0)
     S.specRevenue+=v*(itemPps(S.specialization)/pps());
   render();
@@ -45,7 +53,7 @@ $("wipeBtn").addEventListener("click",()=>{
   if(!confirm("Supprimer définitivement la sauvegarde Idle Mart ?")) return;
   if(!confirm("Vraiment tout effacer, signatures et arbre de compétences compris ?")) return;
   localStorage.removeItem(SAVE_KEY); S=freshState();
-  choicesSig=""; itemsSig=""; skillSig=""; save(); render();
+  choicesSig=""; itemsSig=""; skillSig=""; shelvesSig=""; save(); render();
 });
 
 let last=performance.now(), saveTimer=0, lastRender=0;
@@ -63,6 +71,42 @@ function tick(now){
   if(now-lastRender>100){ lastRender=now; render(); }
   requestAnimationFrame(tick);
 }
+
+// --- Petits clients qui achètent dans les rayons (purement visuel) ---
+const SHOPPER_FACES=["🧍","🚶","🧑","👩","👨","🧕","👵","👴"];
+let activeShoppers=0;
+function spawnShopper(){
+  if(!S.type || S.awaitingSpecialization || activeShoppers>=3) return;
+  if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const stocked=COSTS.map((_,i)=>i).filter(i=>S.owned[i]>0);
+  if(!stocked.length) return;
+  // Les articles qui rapportent le plus attirent le plus de clients.
+  const weights=stocked.map(i=>Math.sqrt(itemPps(i))+0.01);
+  let pick=stocked[0], roll=Math.random()*weights.reduce((a,b)=>a+b,0);
+  for(let k=0;k<stocked.length;k++){ roll-=weights[k]; if(roll<=0){ pick=stocked[k]; break; } }
+  const col=pick%5, row=Math.floor(pick/5);
+  const fromLeft=Math.random()<0.5;
+  const el=document.createElement("div");
+  el.className="shopper";
+  el.innerHTML='<span class="bubble">'+TYPES[S.type].items[pick][1]+" 🪙</span>"+
+    '<span class="walker">'+SHOPPER_FACES[Math.floor(Math.random()*SHOPPER_FACES.length)]+"</span>";
+  el.style.left=(fromLeft?-4:104)+"%";
+  el.style.top=(row===0?34:78)+"%";
+  $("customerLayer").appendChild(el);
+  activeShoppers++;
+  requestAnimationFrame(()=>{ el.style.left=(10+col*20)+"%"; });
+  setTimeout(()=>{ // arrivé devant l'article : il achète
+    el.classList.add("buying");
+    setTimeout(()=>{ // puis repart, article en main
+      el.classList.remove("buying");
+      el.style.left=(fromLeft?104:-4)+"%";
+      setTimeout(()=>{ el.remove(); activeShoppers--; },1700);
+    },950);
+  },1650);
+}
+setInterval(spawnShopper,2600);
+setTimeout(spawnShopper,700);
+
 // Gains hors-ligne : une seule fois au démarrage, avant le premier rendu
 // (et avant tout save(), qui écraserait S.lastSeen).
 applyOfflineGains();

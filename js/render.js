@@ -68,7 +68,12 @@ function renderChoices(){
   }
 }
 
+let shelvesSig="";
 function renderShelves(){
+  const sig=(S.type||"")+"|"+S.owned.join(",")+"|"+S.specialization+"|"+
+    (S.type?(S.signatures[S.type]||[]).join(""):"");
+  if(sig===shelvesSig) return;
+  shelvesSig=sig;
   const items = S.type ? TYPES[S.type].items : TYPES.quincaillerie.items;
   let html="";
   for(let row=0;row<2;row++){
@@ -76,7 +81,8 @@ function renderShelves(){
     for(let col=0;col<5;col++){
       const i=row*5+col, owned=S.owned[i];
       html+='<div class="slot'+(owned?"":" empty")+'" title="'+items[i][0]+(signed(i)?" Signature":"")+
-            (S.specialization===i?" (spécialisation)":"")+'">'+items[i][1]+
+            (S.specialization===i?" (spécialisation)":"")+
+            '"><span class="bob" style="animation-delay:'+(i*0.23)+'s">'+items[i][1]+"</span>"+
             "<small>"+(S.specialization===i?"🎯":signed(i)?"⭐":"")+(owned?fmt(owned):"—")+"</small></div>";
     }
     html+="</div>";
@@ -105,8 +111,8 @@ function renderItems(){
     const tags=(signed(i)?" · ⭐ prix x"+trim(signatureMult()):"")+
       (S.specialization===i?" · 🎯 +"+Math.round((SPEC_BONUS-1)*100)+" %":
        S.specialization!==null?" · x"+trim(specMalus()):"");
-    return '<div class="item"><div class="icon">'+it[1]+'</div><div class="grow">'+
-      '<div class="name">'+it[0]+(signed(i)?" ⭐ Signature":"")+(S.specialization===i?" 🎯":"")+'</div>'+
+    return '<div class="item'+(signed(i)?" signed":"")+(S.specialization===i?" spec":"")+'"><div class="icon">'+it[1]+'</div><div class="grow">'+
+      '<div class="name">'+it[0]+(signed(i)?" Signature ⭐":"")+(S.specialization===i?" 🎯":"")+'</div>'+
       '<div class="meta">Possédé '+fmt(S.owned[i])+" · +"+fmt(itemPps(i))+"/s réels · paliers x"+fmt(milestoneMult(i))+tags+"</div>"+
       (next?'<div class="next">Bonus de revenus x'+trim(hasNode("rev_paliers")?nodeMult(3):2)+" à "+fmt(next)+" exemplaires</div>":"")+
       '</div><button class="buy" data-buy="'+i+'" '+(can?"":"disabled")+">Buy x"+shown+"<br>"+eur(cost)+"</button></div>";
