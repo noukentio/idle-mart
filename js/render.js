@@ -95,14 +95,15 @@ function renderItems(){
     if(itemsSig!=="none"){ itemsSig="none"; $("items").innerHTML=""; }
     return;
   }
-  // En mode MAX, la quantité achetable change avec l'argent : elle fait
-  // partie de la signature, sinon le bouton reste figé sur son premier xN.
+  // La liste n'est reconstruite que si sa STRUCTURE change (type, stocks,
+  // paliers réclamés, spécialisation, langue). Les valeurs qui bougent
+  // avec l'argent (quantité MAX, prix, bouton actif ou non) sont mises à
+  // jour sur place ci-dessous : reconstruire relançait l'animation
+  // d'entrée des cartes en boucle, d'où le clignotement.
   const counts=COSTS.map((_,i)=>buyCount(i));
   const sig=lang()+"|"+S.type+"|"+S.buyMode+"|"+S.owned.join(",")+"|"+S.claimedMilestones.join(",")+"|"+S.specialization+"|"+
-    (S.signatures[S.type]||[]).join("")+"|"+
-    (S.buyMode==="max" ? counts.join(",")
-      : COSTS.map((_,i)=>S.money>=bulkCost(i,counts[i])?1:0).join(""));
-  if(sig===itemsSig) return;
+    (S.signatures[S.type]||[]).join("");
+  if(sig===itemsSig){ updateBuyButtons(counts); return; }
   itemsSig=sig;
   const items=TYPES[S.type].items;
   $("items").innerHTML = items.map((it,i)=>{
@@ -125,6 +126,16 @@ function renderItems(){
   }).join("");
   document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(+b.dataset.buy)));
   document.querySelectorAll("[data-claim]").forEach(b=>b.addEventListener("click",()=>claimMilestone(+b.dataset.claim)));
+}
+// Mise à jour sur place des boutons d'achat, sans toucher au DOM des cartes.
+function updateBuyButtons(counts){
+  document.querySelectorAll("[data-buy]").forEach(b=>{
+    const i=+b.dataset.buy, count=counts[i];
+    const cost=bulkCost(i,Math.max(1,count));
+    const label="Buy x"+count+"<br>"+eur(cost);
+    if(b.innerHTML!==label) b.innerHTML=label;
+    b.disabled=!(S.money>=cost && count>0);
+  });
 }
 
 function renderRelaunch(){
