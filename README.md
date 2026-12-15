@@ -2,7 +2,10 @@
 
 Petit idle game de boutique, né d'un prototype vibe-codé avec Rezona, reconstruit en
 HTML/JavaScript pur : aucun build, on ouvre `index.html` ou on publie tel quel sur
-GitHub Pages.
+GitHub Pages. Le code est éclaté en modules (`style.css`, `js/config.js`,
+`js/data.js`, `js/state.js`, `js/save.js`, `js/calculations.js`, `js/render.js`,
+`js/actions.js`, `js/main.js`) : voir [ARCHITECTURE.md](ARCHITECTURE.md) pour le
+rôle de chaque fichier, l'ordre de chargement et où modifier quoi.
 
 ## Le concept
 
