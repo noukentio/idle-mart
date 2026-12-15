@@ -54,8 +54,37 @@ button.primary{position:relative;overflow:hidden;width:100%;font-size:1.08rem;co
   background:linear-gradient(90deg,#b79ced,var(--accent2),#b79ced);background-size:200% 100%;
   animation:shine 4s linear infinite;box-shadow:0 6px 18px rgba(183,156,237,.35)}
 @keyframes shine{to{background-position:200% 0}}
-#clickBtn{background:linear-gradient(90deg,var(--mint),#7fd8be);color:#14532d;animation:none;
-  box-shadow:0 6px 18px rgba(57,185,138,.30)}
+/* --- Façade de la boutique (bouton des 10 % de revenus) --- */
+.facade{--facade:#e8a13d;--facade-dark:#b97a24;display:block;width:100%;margin-top:14px;
+  padding:0;overflow:hidden;border-radius:22px;text-align:center;color:var(--ink);
+  background:linear-gradient(180deg,#fffdf8,#fff3df);
+  border:3px solid var(--facade);box-shadow:0 8px 22px rgba(0,0,0,.10)}
+.facade[data-type="quincaillerie"]{--facade:#e8a13d;--facade-dark:#b97a24}
+.facade[data-type="epicerie"]{--facade:#57b96a;--facade-dark:#3c8a4c}
+.facade[data-type="boulangerie"]{--facade:#f2a7c3;--facade-dark:#d97ba1}
+.facade[data-type="maison"]{--facade:#6aa9e8;--facade-dark:#4a82c4}
+.facade[data-type="hypermarche"]{--facade:#a678e8;--facade-dark:#7f54c9}
+.facadeSign{display:flex;align-items:center;justify-content:center;gap:12px;
+  padding:12px 14px 10px;background:linear-gradient(180deg,#ffffff,#fff8ec)}
+.facadeLogo{font-size:2.2rem;line-height:1;animation:bob 2.6s ease-in-out infinite}
+.facadeTexts{display:flex;flex-direction:column;min-width:0}
+.facadeName{font-size:1.45rem;font-weight:900;letter-spacing:.02em;color:var(--facade-dark);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.facadeType{font-size:.78rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.facadeAwning{display:block;height:22px;
+  background:repeating-linear-gradient(90deg,var(--facade) 0 26px,#ffffff 26px 52px);
+  border-top:2px solid var(--facade-dark);border-bottom:3px solid var(--facade-dark);
+  border-radius:0 0 12px 12px}
+.facadeFront{display:flex;align-items:stretch;justify-content:center;gap:10px;padding:12px 16px 4px}
+.facadeWindow{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:1.7rem;padding:10px 4px;border-radius:12px;
+  background:linear-gradient(160deg,#eaf6ff,#d7ecff);border:2px solid #bcd9f5}
+.facadeDoor{display:flex;align-items:flex-end;justify-content:center;font-size:2.6rem;
+  padding:2px 10px 0;border-radius:12px 12px 0 0;
+  background:linear-gradient(180deg,#ffe9c9,#ffd9a0);border:2px solid var(--facade);border-bottom:0}
+.facadeCaption{display:block;padding:8px 10px 12px;font-weight:900;color:#14532d}
+.facade:not(:disabled):hover{box-shadow:0 10px 26px rgba(0,0,0,.14)}
+.facade:not(:disabled):active{transform:scale(.985)}
 button.buy{background:var(--mint);min-width:118px;border-radius:16px}
 button.claim{background:linear-gradient(135deg,#c9a7eb,#a678e8);color:#fff;min-width:104px;border-radius:16px;animation:claimPulse 1.2s ease-in-out infinite}
 button.claim small{font-weight:600;opacity:.9}

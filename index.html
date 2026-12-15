@@ -11,12 +11,27 @@
   <div id="offline" class="banner" hidden></div>
 
   <section class="card" id="headerCard">
-    <h1 id="shopName">Idle Mart</h1>
     <div class="money" id="money">0 €</div>
     <div class="pps" id="pps"></div>
     <div class="sub" id="breakdown"></div>
+    <button class="facade" id="clickBtn" aria-label="Toucher le magasin">
+      <span class="facadeSign">
+        <span class="facadeLogo" id="facadeLogo">🏪</span>
+        <span class="facadeTexts">
+          <span class="facadeName" id="facadeName">Idle Mart</span>
+          <small class="facadeType" id="facadeType"></small>
+        </span>
+        <span class="facadeLogo" id="facadeLogo2">🏪</span>
+      </span>
+      <span class="facadeAwning" aria-hidden="true"></span>
+      <span class="facadeFront" aria-hidden="true">
+        <span class="facadeWindow" id="facadeWindow1"></span>
+        <span class="facadeDoor">🚪</span>
+        <span class="facadeWindow" id="facadeWindow2"></span>
+      </span>
+      <span class="facadeCaption" id="facadeCaption"></span>
+    </button>
     <div class="shopScene"><div class="shelves" id="shelves"></div><div class="customerLayer" id="customerLayer" aria-hidden="true"></div></div>
-    <button class="primary" id="clickBtn"></button>
   </section>
 
   <section class="card" id="chooseCard" hidden>
@@ -83,7 +98,7 @@
     </div>
   </section>
 
-  <footer id="footer">Idle Mart v3.3.2 — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h).</footer>
+  <footer id="footer">Idle Mart v3.4 — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h).</footer>
 </main>
 <div class="toast" id="toast"></div>
 

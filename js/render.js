@@ -17,15 +17,33 @@ function toast(msg){
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),3600);
 }
 
+// Façade de la boutique : enseigne au nom choisi, logo et couleur selon
+// le type, vitrines aux couleurs des articles. Toute la façade est le
+// bouton des 10 % de revenus (clic branché dans js/main.js).
+function renderFacade(){
+  const btn=$("clickBtn");
+  btn.dataset.type=S.type||"";
+  const logo=S.type?TYPES[S.type].icon:"🏪";
+  $("facadeLogo").textContent=logo;
+  $("facadeLogo2").textContent=logo;
+  $("facadeName").textContent=S.shopName;
+  $("facadeType").textContent=S.type?typeLabel(S.type):"";
+  const items=S.type?TYPES[S.type].items:TYPES.quincaillerie.items;
+  $("facadeWindow1").textContent=items[0][1]+" "+items[4][1];
+  $("facadeWindow2").textContent=items[5][1]+" "+items[9][1];
+  $("facadeCaption").textContent=t("clickShop",{v:eur(clickValue())});
+  btn.setAttribute("aria-label",t("clickShop",{v:eur(clickValue())}));
+}
+
 function render(){
-  $("shopName").textContent = S.shopName + (S.type ? " · "+typeLabel(S.type) : "");
+  renderFacade();
   $("money").textContent = eur(S.money);
   $("pps").textContent = "+"+fmt(pps())+"/s";
   $("breakdown").textContent =
     t("shelves")+" +"+fmt(shopPps())+"/s · "+t("franchise")+" +"+fmt(franchisePps())+"/s · "+
     S.franchise+" "+(S.franchise>1?t("shops"):t("shop"))+" · x"+trim(1+S.vibe)+" vibe"+
     (S.specialization!==null && S.type ? " · 🎯 "+itemName(S.type,S.specialization) : "");
-  $("clickBtn").textContent = t("clickShop",{v:eur(clickValue())});
+
   const choosing = !S.type || S.awaitingSpecialization;
   $("chooseCard").hidden = !choosing;
   $("shopSection").hidden = choosing;
