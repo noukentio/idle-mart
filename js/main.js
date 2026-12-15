@@ -19,7 +19,7 @@ function applyStaticTexts(){
   $("relaunchBtn").textContent=t("relaunchBtn");
   $("specTitle").textContent=t("specTitle");
   $("masteriesTitle").textContent=t("masteriesTitle");
-  $("masteriesHint").textContent=t("masteriesHint");
+  $("masteriesHint").textContent=t(goldRevealed()?"masteriesHint":"masteriesHintEarly"); // anti-spoil Or v3.12
   $("skillTitle").textContent=t("skillTitle");
   $("contractTitle").textContent=t("contractTitle");
   $("contractHint").textContent=t("contractHint",{vibe:trim(CONTRACT_VIBE)});
@@ -31,8 +31,8 @@ function applyStaticTexts(){
   $("renameInput").placeholder=t("shopNamePlaceholder");
   $("renameInput").setAttribute("aria-label",t("shopNamePlaceholder"));
   $("renameBtn").textContent=t("renameBtn");
-  $("softResetBtn").textContent=t("softResetBtn");
-  $("hardResetBtn").textContent=t("hardResetBtn");
+  $("softResetBtn").textContent=t(goldRevealed()?"softResetBtn":"softResetBtnEarly");
+  $("hardResetBtn").textContent=t(goldRevealed()?"hardResetBtn":"hardResetBtnEarly");
   $("wipeBtn").textContent=t("wipeBtn");
   $("settingsHint").textContent=t("settingsHint");
   $("languageLabel").textContent=t("language");

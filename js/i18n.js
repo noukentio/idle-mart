@@ -18,17 +18,20 @@ const STRINGS = {
     specTitle:"🎯 Spécialisation & Signature",
     masteriesTitle:"Maîtrises",
     masteriesHint:"Maîtriser un type = débloquer ses 10 produits Signature. Ensuite seulement, re-spécialise chaque produit pour sa version Signature Or (prix x12). Terminer le jeu = 50 Signature + 50 Or + défis + arbre complet.",
+    masteriesHintEarly:"Maîtriser un type = débloquer ses 10 produits Signature. Terminer le jeu = maîtriser les 5 types, soit les 50 produits Signature.",
     skillTitle:"🌳 Arbre de compétences",
     goalsTitle:"Objectifs — bonus permanents",
     goalsHint:"Conditions concrètes, bonus définitifs. Une fois débloqués, ils survivent à toutes les relances et aux resets.",
     settingsTitle:"Réglages boutique", shopNamePlaceholder:"Nom de la boutique",
     renameBtn:"Renommer la boutique",
     softResetBtn:"Reset doux (garde franchise, vibe, signatures, Or, défis et arbre)",
+    softResetBtnEarly:"Reset doux (garde franchise, vibe, signatures, défis et arbre)",
     hardResetBtn:"Reset dur (garde signatures, Or, défis, objectifs et arbre)",
+    hardResetBtnEarly:"Reset dur (garde signatures, défis, objectifs et arbre)",
     wipeBtn:"Supprimer la sauvegarde",
     settingsHint:"Le reset doux recommence la franchise sans bonus. Le reset dur recommence le magasin mais garde les signatures, les objectifs et l'arbre de compétences. Supprimer efface tout.",
     language:"Langue",
-    footer:"Idle Mart v3.11 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
+    footer:"Idle Mart v3.12 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
     offline:"🌙 Pendant ton absence ({min} min comptées), la boutique a rapporté {gain} (50 % du rythme normal).",
     difficulty:"Difficulté",
     diff_1:"Facile", diff_2:"Douce", diff_3:"Normale", diff_4:"Exigeante", diff_5:"Expert",
@@ -37,13 +40,14 @@ const STRINGS = {
     profile_maison:"Courbe équilibrée : ni cadeau, ni mur.",
     profile_quincaillerie:"Courbe raide : début lent, gros articles très rentables.",
     profile_hypermarche:"Courbe exponentielle : démarrage rude, fin explosive.",
-    news311:"Nouveautés v3.11 — les défis de franchise se débloquent progressivement : premiers défis à 1 type maîtrisé, d'autres à 3, les derniers à 5. Les points de compétence sont réservés au milieu et à la fin de jeu. Un défi débloqué ou réussi le reste, même après un sacrifice.",
+    news312:"Nouveautés v3.12 — ajustements d'affichage de la progression : chaque palier se découvre au moment où il se débloque.",
     chooseFirst:"Ouvrir ta première boutique",
     chooseNew:"Créer une nouvelle franchise",
     chooseTypeDesc:"Choisis le type de magasin. Ensuite, tu pourras te <b>spécialiser</b> dans un produit pour gagner sa version <b>Signature</b> permanente — ou refuser, et ne rien gagner de plus cette franchise.",
     signatureProducts:"produits Signature", mastered:"maîtrisée",
     specChoiceTitle:"Spécialisation — {type}",
     specChoiceDesc:"Spécialise-toi dans un produit : il vaudra <b>+{bonus} %</b>, mais les autres chuteront à <b>x{malus}</b> pendant cette franchise. Atteins l'objectif de revenus du produit pour valider le prestige et débloquer sa version <b>Signature x{mult} permanente</b>. Une fois le type <b>maîtrisé</b> (10/10 Signature), chaque produit peut être re-spécialisé pour sa version <b>Signature Or</b> (prix x12). Ou pars sans spécialisation : aucune variante à gagner cette fois.",
+    specChoiceDescEarly:"Spécialise-toi dans un produit : il vaudra <b>+{bonus} %</b>, mais les autres chuteront à <b>x{malus}</b> pendant cette franchise. Atteins l'objectif de revenus du produit pour valider le prestige et débloquer sa version <b>Signature x{mult} permanente</b>. Ou pars sans spécialisation : aucune variante à gagner cette fois.",
     noSpec:"🚫 Aucune spécialisation",
     noSpecDesc:"Franchise classique, pas de variante à la fin",
     objectiveOf:"Objectif : {v} de revenus sur ce produit",
@@ -87,7 +91,7 @@ const STRINGS = {
     wipeConfirm1:"Supprimer définitivement la sauvegarde Idle Mart ?",
     wipeConfirm2:"Vraiment tout effacer, signatures et arbre de compétences compris ?",
     goldProducts:"produits Signature Or", goldSuffix:" Signature Or", signatureSuffix:" Signature",
-    goldLocked:"Signature Or débloquée à la maîtrise du type (10/10 Signature)",
+    goldRevealToast:"🏆 {type} maîtrisée (10/10 Signature) ! Ses versions Signature Or sont débloquées : re-spécialise chaque produit pour un prix x12.",
     goldObjectiveOf:"Objectif Or : {v} de revenus sur ce produit (Signature Or x{g})",
     specActiveGold:"🎯 Spécialisation Or <b>{name}</b> : +{bonus} % sur ce produit, x{malus} sur les autres. Objectif de revenus : <b>{rev} / {target}</b> ({pct} %). Collection {type} : <b>{n}/10</b> Signature, <b>{g}/10</b> Or.",
     validateBtnGold:"🏆 Valider le prestige : {name} Signature Or définitif",
@@ -122,6 +126,7 @@ const STRINGS = {
     node_fr_revenu:"revenu de franchise x{v}",
     node_fr_depart:"départ de franchise à 1 000 €",
     node_sig_prix:"versions Signature x{v} au lieu de x4, Signature Or x{g} au lieu de x12",
+    node_sig_prixEarly:"versions Signature x{v} au lieu de x4",
     node_sig_malus:"autres produits x{v} au lieu de x{base} en spécialisation",
     node_sig_objectif:"objectif de revenus de spécialisation -30 %"
   },
@@ -134,17 +139,20 @@ const STRINGS = {
     specTitle:"🎯 Specialization & Signature",
     masteriesTitle:"Masteries",
     masteriesHint:"Mastering a type means unlocking its 10 Signature products. Only then, re-specialize each product for its Gold Signature version (price x12). Finishing the game means 50 Signature + 50 Gold + challenges + full tree.",
+    masteriesHintEarly:"Mastering a type means unlocking its 10 Signature products. Finishing the game means mastering all 5 types, i.e. all 50 Signature products.",
     skillTitle:"🌳 Skill tree",
     goalsTitle:"Goals — permanent bonuses",
     goalsHint:"Concrete conditions, permanent bonuses. Once unlocked, they survive every relaunch and reset.",
     settingsTitle:"Shop settings", shopNamePlaceholder:"Shop name",
     renameBtn:"Rename the shop",
     softResetBtn:"Soft reset (keeps franchise, vibe, signatures, Gold, challenges and tree)",
+    softResetBtnEarly:"Soft reset (keeps franchise, vibe, signatures, challenges and tree)",
     hardResetBtn:"Hard reset (keeps signatures, Gold, challenges, goals and tree)",
+    hardResetBtnEarly:"Hard reset (keeps signatures, challenges, goals and tree)",
     wipeBtn:"Delete the save",
     settingsHint:"A soft reset restarts the franchise with no bonus. A hard reset restarts the shop but keeps signatures, goals and the skill tree. Deleting erases everything.",
     language:"Language",
-    footer:"Idle Mart v3.11 — automatic local save, offline gains at 50% (8 h cap).",
+    footer:"Idle Mart v3.12 — automatic local save, offline gains at 50% (8 h cap).",
     offline:"🌙 While you were away ({min} min counted), the shop earned {gain} (50% of the normal rate).",
     difficulty:"Difficulty",
     diff_1:"Easy", diff_2:"Gentle", diff_3:"Normal", diff_4:"Demanding", diff_5:"Expert",
@@ -153,13 +161,14 @@ const STRINGS = {
     profile_maison:"Balanced curve: no gift, no wall.",
     profile_quincaillerie:"Steep curve: slow start, top items pay off big.",
     profile_hypermarche:"Exponential curve: rough start, explosive finish.",
-    news311:"What's new in v3.11 — franchise challenges now unlock progressively: the first at 1 mastered type, more at 3, the last at 5. Skill points are reserved for the mid and late game. An unlocked or completed challenge stays that way, even after a sacrifice.",
+    news312:"What's new in v3.12 — progression display tweaks: each tier is discovered when it unlocks.",
     chooseFirst:"Open your first shop",
     chooseNew:"Create a new franchise",
     chooseTypeDesc:"Choose the shop type. Then you can <b>specialize</b> in one product to earn its permanent <b>Signature</b> version — or refuse, and earn nothing extra this franchise.",
     signatureProducts:"Signature products", mastered:"mastered",
     specChoiceTitle:"Specialization — {type}",
     specChoiceDesc:"Specialize in one product: it will be worth <b>+{bonus}%</b>, but the others will drop to <b>x{malus}</b> during this franchise. Reach the product's revenue goal to validate the prestige and unlock its <b>permanent Signature x{mult}</b> version. Once the type is <b>mastered</b> (10/10 Signature), each product can be re-specialized for its <b>Gold Signature</b> version (price x12). Or go without specialization: no variant to earn this time.",
+    specChoiceDescEarly:"Specialize in one product: it will be worth <b>+{bonus}%</b>, but the others will drop to <b>x{malus}</b> during this franchise. Reach the product's revenue goal to validate the prestige and unlock its <b>permanent Signature x{mult}</b> version. Or go without specialization: no variant to earn this time.",
     noSpec:"🚫 No specialization",
     noSpecDesc:"Classic franchise, no variant at the end",
     objectiveOf:"Goal: {v} of revenue on this product",
@@ -203,7 +212,7 @@ const STRINGS = {
     wipeConfirm1:"Permanently delete the Idle Mart save?",
     wipeConfirm2:"Really erase everything, signatures and skill tree included?",
     goldProducts:"Gold Signature products", goldSuffix:" Gold Signature", signatureSuffix:" Signature",
-    goldLocked:"Gold Signature unlocks when the type is mastered (10/10 Signature)",
+    goldRevealToast:"🏆 {type} mastered (10/10 Signature)! Its Gold Signature versions are unlocked: re-specialize each product for a x12 price.",
     goldObjectiveOf:"Gold goal: {v} of revenue on this product (Gold Signature x{g})",
     specActiveGold:"🎯 Gold specialization <b>{name}</b>: +{bonus}% on this product, x{malus} on the others. Revenue goal: <b>{rev} / {target}</b> ({pct}%). {type} collection: <b>{n}/10</b> Signature, <b>{g}/10</b> Gold.",
     validateBtnGold:"🏆 Validate prestige: {name} Gold Signature forever",
@@ -238,6 +247,7 @@ const STRINGS = {
     node_fr_revenu:"franchise income x{v}",
     node_fr_depart:"franchise starts with €1,000",
     node_sig_prix:"Signature versions x{v} instead of x4, Gold Signature x{g} instead of x12",
+    node_sig_prixEarly:"Signature versions x{v} instead of x4",
     node_sig_malus:"other products x{v} instead of x{base} while specialized",
     node_sig_objectif:"specialization revenue goal -30%"
   }
@@ -299,4 +309,12 @@ const CHALLENGES_EN = {
   no_top:["Small items","Buying the last shelf item is forbidden."],
   double_objective:["Doubled goal","The specialization revenue goal is doubled."]
 };
-function challengeText(c){ return lang()==="en" ? CHALLENGES_EN[c.id] : [c.label,c.desc]; }
+function challengeText(c){
+  const txt = lang()==="en" ? CHALLENGES_EN[c.id] : [c.label,c.desc];
+  // Anti-spoil Or (v3.12) : « Sans Signature » ne mentionne l'Or qu'une
+  // fois la mécanique révélée (première maîtrise).
+  if(c.id==="no_signature" && typeof goldRevealed==="function" && !goldRevealed())
+    return [txt[0], lang()==="en" ? "Signature bonuses are disabled."
+                                   : "Les bonus Signature sont désactivés."];
+  return txt;
+}

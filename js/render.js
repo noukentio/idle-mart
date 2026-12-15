@@ -38,7 +38,12 @@ function renderFacade(){
 }
 
 function render(){
-  $("news311").textContent=t("news311");
+  $("news312").textContent=t("news312");
+  // Textes statiques sensibles au spoil Or (v3.12) : variantes neutres
+  // tant que l'Or n'est pas révélé, mises à jour à la révélation.
+  $("masteriesHint").textContent=t(goldRevealed()?"masteriesHint":"masteriesHintEarly");
+  $("softResetBtn").textContent=t(goldRevealed()?"softResetBtn":"softResetBtnEarly");
+  $("hardResetBtn").textContent=t(goldRevealed()?"hardResetBtn":"hardResetBtnEarly");
   renderFacade();
   $("money").textContent = eur(S.money);
   $("pps").textContent = "+"+fmt(pps())+"/s";
@@ -58,8 +63,8 @@ function render(){
 // --- Choix de franchise : type, puis spécialisation -------------------
 let choicesSig="";
 function renderChoices(){
-  const sig = lang()+"|"+(!S.type ? "type|"+Object.keys(TYPES).map(k=>signatureCount(k)+"/"+goldCount(k)).join(",")
-                      : "spec|"+S.type+"|"+signatureCount(S.type)+"|"+goldCount(S.type));
+  const sig = lang()+"|"+(!S.type ? "type|"+Object.keys(TYPES).map(k=>signatureCount(k)+"/"+(goldVisibleFor(k)?goldCount(k):"-")).join(",")
+                      : "spec|"+S.type+"|"+signatureCount(S.type)+"|"+goldCount(S.type)+"|"+(goldVisibleFor(S.type)?1:0));
   if(sig===choicesSig) return;
   choicesSig=sig;
   if(!S.type){
@@ -72,24 +77,25 @@ function renderChoices(){
       '<span class="difficulty">'+t("difficulty")+" "+"★".repeat(ty.difficulty)+"☆".repeat(5-ty.difficulty)+
       " · "+t("diff_"+ty.difficulty)+"</span>"+
       "<span>"+t("profile_"+k)+"</span>"+
-      "<span>⭐ "+signatureCount(k)+"/10 "+t("signatureProducts")+" · 🏆 "+goldCount(k)+"/10 "+t("goldProducts")+
+      "<span>⭐ "+signatureCount(k)+"/10 "+t("signatureProducts")+
+      (goldVisibleFor(k)?" · 🏆 "+goldCount(k)+"/10 "+t("goldProducts"):"")+
       (mastered(k)?' · <span class="done">'+t("mastered")+'</span>':"")+"</span></button>").join("");
     document.querySelectorAll("[data-type]").forEach(b=>
       b.addEventListener("click",()=>{ choicesSig=""; openShop(b.dataset.type); }));
   }else{
     const ty=TYPES[S.type];
     $("chooseTitle").textContent = t("specChoiceTitle",{type:typeLabel(S.type)});
-    $("chooseDesc").innerHTML = t("specChoiceDesc",{
+    $("chooseDesc").innerHTML = t(goldVisibleFor(S.type)?"specChoiceDesc":"specChoiceDescEarly",{
       bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()), mult:trim(signatureMult())});
     $("typeGrid").innerHTML =
       '<button class="type" data-spec="none"><b>'+t("noSpec")+'</b><span>'+t("noSpecDesc")+'</span></button>'+
       ty.items.map((it,i)=>{
         if(goldSigned(i)) return "";
-        // Verrou v3.10 : produit déjà Signature mais type non maîtrisé,
-        // la Signature Or n'est pas encore ouverte (carte désactivée).
-        if(signed(i) && !goldUnlocked(S.type))
-          return '<button class="type" disabled><b>'+it[1]+" "+itemName(S.type,i)+
-            ' ⭐</b><span>🔒 '+t("goldLocked")+"</span></button>";
+        // Anti-spoil v3.12 : avant la maîtrise du type, un produit déjà
+        // Signature n'apparaît simplement pas comme choix (la version
+        // Or n'existe pas encore pour le joueur). Garde-fou d'action
+        // inchangé dans chooseSpecialization.
+        if(signed(i) && !goldUnlocked(S.type)) return "";
         return '<button class="type" data-spec="'+i+'"><b>'+it[1]+" "+itemName(S.type,i)+
           (signed(i)?" ⭐":"")+'</b><span>'+
           (signed(i) ? t("goldObjectiveOf",{v:eur(objectiveTargetFor(i)),g:trim(goldMult())})
@@ -252,10 +258,12 @@ function renderSpecialization(){
 function renderMasteries(){
   $("masteries").innerHTML = Object.entries(TYPES).map(([k,ty])=>
     '<div class="row"><span>'+ty.icon+" "+typeLabel(k)+'</span><span>⭐ '+signatureCount(k)+"/10"+
-    " · 🏆 "+goldCount(k)+"/10"+
+    (goldVisibleFor(k)?" · 🏆 "+goldCount(k)+"/10":"")+
     (mastered(k)?' · <span class="done">'+t("mastered")+'</span>':"")+"</span></div>").join("")+
     '<div class="row"><span>'+t("premiumUnlocked")+'</span><b>'+totalSignatures()+"/50</b></div>"+
-    '<div class="row"><span>'+t("goldUnlocked")+'</span><b>'+totalGold()+"/50</b></div>";
+    (goldRevealed()
+      ? '<div class="row"><span>'+t("goldUnlocked")+'</span><b>'+totalGold()+"/50</b></div>"
+      : "");
 }
 
 // --- Défis de franchise (v3.8, déblocage progressif v3.11) -------------
@@ -329,7 +337,9 @@ function nodeRealDesc(id){
     case "fr_vibe": return t("node_fr_vibe",{v:trim(50*f)});
     case "fr_revenu": return t("node_fr_revenu",{v:trim(nodeMult(2))});
     case "fr_depart": return t("node_fr_depart");
-    case "sig_prix": return t("node_sig_prix",{v:trim(nodeMult(6)),g:trim(nodeMult(GOLD_PRICE_MULT_TREE))});
+    case "sig_prix": return goldRevealed()
+      ? t("node_sig_prix",{v:trim(nodeMult(6)),g:trim(nodeMult(GOLD_PRICE_MULT_TREE))})
+      : t("node_sig_prixEarly",{v:trim(nodeMult(6))});
     case "sig_malus": return t("node_sig_malus",{v:trim(SPEC_MALUS_TREE),base:trim(SPEC_MALUS)});
     case "sig_objectif": return t("node_sig_objectif");
   }

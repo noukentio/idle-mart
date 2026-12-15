@@ -204,7 +204,8 @@ réel, cible semaine ~25 h actives), route A 34,5 h : plus longue mais
 pas absurde. La phase Or n'est pas gratuite (l'essentiel des 19,5 h).
 
 Verrou : la re-spécialisation Or n'est proposée (carte désactivée
-« 🔒 Signature Or débloquée à la maîtrise du type ») et autorisée
+« 🔒 Signature Or débloquée à la maîtrise du type », retirée en
+v3.12 pour ne pas spoiler) et autorisée
 (garde-fou dans `chooseSpecialization`) que si le type courant est
 maîtrisé (10/10 Signature). Migration : une franchise Or déjà en cours
 d'un type non maîtrisé (possible en v3.9) reste terminable — le verrou
@@ -250,3 +251,31 @@ Règles :
 - Migration v3.10 : `maxMasteries` reconstruit au chargement
   (maîtrises actuelles, palier des défis déjà réussis ou en cours,
   5 si un sacrifice a déjà eu lieu), SAVE_KEY inchangée, rien perdu.
+
+## Anti-spoil Or (v3.12, décision d'Alexandre 2026-12-15)
+
+« Ne spoile pas les versions Or tant qu'il reste des produits
+Signature non débloqués » — portée **par type** : l'Or d'un type
+n'apparaît qu'à sa maîtrise (10/10 Signature).
+
+- Choix de spécialisation : avant la maîtrise, un produit déjà
+  Signature n'apparaît simplement pas comme choix (plus de carte
+  verrouillée) ; le garde-fou d'action v3.10 reste.
+- Compteurs Or /10 : affichés seulement pour un type maîtrisé (ou
+  ayant déjà des Or, ou franchise Or héritée en cours). Compteur
+  global /50 et mentions Or des textes d'aide (maîtrises, boutons
+  reset, nœud « Édition limitée », défi « Sans Signature ») :
+  seulement après la première maîtrise — révélation **permanente**
+  (`maxMasteries >= 1`), y compris après un sacrifice ; mais les
+  compteurs par type ne reviennent qu'à la re-maîtrise de chaque
+  type. La description du choix de spécialisation ne mentionne
+  l'Or que pour le type courant maîtrisé.
+- Révélation : toast à la validation de la 10ᵉ Signature d'un type
+  (« 🏆 … Ses versions Signature Or sont débloquées »), en file avec
+  les toasts défis/arbre (succession toutes les 3,8 s, aucun
+  écrasement).
+- Note de version v3.12 neutre (« ajustements d'affichage de la
+  progression ») ; l'ancienne note v3.11 ne mentionnait pas l'Or
+  mais est remplacée. Objectifs : aucun ne mentionnait l'Or.
+- Migration inchangée (SAVE_KEY, champs existants) : un joueur ayant
+  déjà maîtrises/Or ne voit rien disparaître.

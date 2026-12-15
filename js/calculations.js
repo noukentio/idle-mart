@@ -36,6 +36,25 @@ function totalGold(){ return Object.keys(TYPES).reduce((a,k)=>a+goldCount(k),0);
 // la v3.10 (type non maîtrisé) reste terminable : le verrou ne porte
 // que sur le choix d'une nouvelle spécialisation Or.
 function goldUnlocked(type){ return mastered(type||S.type); }
+// Anti-spoil Or (v3.12, décision d'Alexandre) : l'Or d'un type
+// n'apparaît qu'à sa maîtrise (10/10 Signature). goldVisibleFor pilote
+// l'affichage par type (compteurs, cartes) ; une franchise Or héritée
+// en cours ou des Or déjà obtenus restent visibles (le joueur connaît
+// déjà la mécanique). goldRevealed pilote les mentions globales
+// (textes d'aide, compteur /50) : révélation permanente dès la
+// première maîtrise, y compris après un sacrifice (maxMasteries),
+// mais les compteurs par type ne reviennent qu'à la re-maîtrise.
+function goldRunInProgress(type){
+  return S.type===type && S.specialization!==null
+    && signed(S.specialization,type) && !goldSigned(S.specialization,type);
+}
+function goldVisibleFor(type){
+  return mastered(type) || goldCount(type)>0 || goldRunInProgress(type);
+}
+function goldRevealed(){
+  return (S.maxMasteries||0)>=1 || masteredCount()>=1 || totalGold()>0
+    || Object.keys(TYPES).some(goldRunInProgress);
+}
 
 // --- Défi de franchise actif (v3.8) -----------------------------------
 function activeChallengeDef(){

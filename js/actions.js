@@ -75,6 +75,7 @@ function resetRun(keepMoney){
 // Fin de franchise commune : relance classique ou validation du prestige.
 function endFranchise(unlockSignature){
   const oldType=S.type, spec=S.specialization;
+  const wasMastered=mastered(oldType);
   const goldRun = unlockSignature && spec!==null && signed(spec,oldType) && !goldSigned(spec,oldType);
   S.vibe+=relaunchGain();
   S.franchise+=1;
@@ -113,20 +114,23 @@ function endFranchise(unlockSignature){
     : t("newFranchiseAfterRelaunch");
   checkGoals(); save(); render();
   window.scrollTo({top:0,behavior:"smooth"});
+  // File de toasts (v3.12) : aucun n'écrase l'autre, ils se succèdent
+  // toutes les 3,8 s — point Or / défi, défis débloqués, révélation
+  // Or à la maîtrise du type, révélation de l'arbre.
+  const toasts=[];
   if(goldPoint)
-    toast(t("goldTypeToast",{type:typeLabel(oldType),n:S.skillPoints}));
-  else if(challengeToast) toast(challengeToast);
-  else if(newlyUnlocked.length)
-    toast(t("challengesUnlockedToast",
+    toasts.push(t("goldTypeToast",{type:typeLabel(oldType),n:S.skillPoints}));
+  else if(challengeToast) toasts.push(challengeToast);
+  if(newlyUnlocked.length)
+    toasts.push(t("challengesUnlockedToast",
       {names:newlyUnlocked.map(c=>challengeText(c)[0]).join(", ")}));
-  else if(unlockSignature && mastered(oldType) && !goldRun)
-    toast(t("typeMasteredToast",{type:typeLabel(oldType)}));
-  if(allMastered() && !Object.keys(S.skillTree).length && S.skillPoints===0){
-    // Ne pas écraser le toast des défis du palier 5 : l'arbre suit.
-    if(newlyUnlocked.length && !goldPoint && !challengeToast)
-      setTimeout(()=>toast(t("treeRevealedToast")),3800);
-    else toast(t("treeRevealedToast"));
-  }
+  if(unlockSignature && !goldRun && mastered(oldType))
+    toasts.push(t(wasMastered?"typeMasteredToast":"goldRevealToast",
+      {type:typeLabel(oldType)}));
+  if(allMastered() && !Object.keys(S.skillTree).length && S.skillPoints===0)
+    toasts.push(t("treeRevealedToast"));
+  toasts.forEach((msg,i)=> i===0 ? toast(msg)
+    : setTimeout(()=>toast(msg), i*3800));
 }
 
 // --- Défis de franchise (v3.8) ------------------------------------------
