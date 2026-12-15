@@ -20,15 +20,37 @@ function trim(n){ const s=n>=100 ? Math.round(n).toString() : (Math.round(n*10)/
   return lang()==="fr" ? s.replace(".",",") : s; }
 function eur(n){ return fmt(n)+" €"; }
 
+// --- Emplacements et origine (bazar v3.15) --------------------------
+// Un emplacement i de la boutique en cours renvoie à un article
+// d'origine {type, rank} : boutique normale = son propre type, rang i ;
+// bazar = l'article BAZAR_ITEMS[i] (n°1 puis n°2 des 5 types). Prix,
+// production, courbe et Signature/Or déjà débloqués suivent l'origine.
+function isBazar(){ return S.type===BAZAR_TYPE; }
+function slotOrigin(i,type){
+  const ty=type||S.type;
+  return ty===BAZAR_TYPE ? BAZAR_ITEMS[i] : {type:ty, rank:i};
+}
+function slotRank(i){ return slotOrigin(i).rank; }
+function slotCost(i){ return COSTS[slotRank(i)]; }
+
 // --- Signatures et maîtrises -------------------------------------
-function signed(i,type){ return !!(type||S.type) && !!(S.signatures[type||S.type]||[])[i]; }
+// Au bazar, signed/goldSigned lisent l'article d'origine : les bonus
+// déjà débloqués s'appliquent (récompense du passé), mais la
+// validation n'en crédite aucun nouveau (voir endFranchise).
+function signed(i,type){
+  const o=slotOrigin(i,type);
+  return !!o.type && !!(S.signatures[o.type]||[])[o.rank];
+}
 function signatureCount(type){ return (S.signatures[type]||[]).filter(Boolean).length; }
 // Maîtriser un type = tous ses produits Signature débloqués (10/10).
 function mastered(type){ return !!type && signatureCount(type)>=10; }
 function allMastered(){ return Object.keys(TYPES).every(mastered); }
 function totalSignatures(){ return Object.keys(TYPES).reduce((a,k)=>a+signatureCount(k),0); }
 // Signature Or (v3.7) : deuxième niveau de collection, x12 permanent.
-function goldSigned(i,type){ return !!(type||S.type) && !!((S.gold||{})[type||S.type]||[])[i]; }
+function goldSigned(i,type){
+  const o=slotOrigin(i,type);
+  return !!o.type && !!((S.gold||{})[o.type]||[])[o.rank];
+}
 function goldCount(type){ return ((S.gold||{})[type]||[]).filter(Boolean).length; }
 function totalGold(){ return Object.keys(TYPES).reduce((a,k)=>a+goldCount(k),0); }
 // Verrou v3.10 : la re-spécialisation Or n'est ouverte que si le type
@@ -45,6 +67,9 @@ function goldUnlocked(type){ return mastered(type||S.type); }
 // première maîtrise, y compris après un sacrifice (maxMasteries),
 // mais les compteurs par type ne reviennent qu'à la re-maîtrise.
 function goldRunInProgress(type){
+  // Au bazar, une spécialisation sur un article déjà Signature n'est
+  // jamais une course à l'Or : aucune variante n'y est créditée.
+  if(type===BAZAR_TYPE || isBazar()) return false;
   return S.type===type && S.specialization!==null
     && signed(S.specialization,type) && !goldSigned(S.specialization,type);
 }
@@ -140,13 +165,15 @@ function globalMult(){
   if(hasNode("rev_global")) m*=1+0.25*treeFactor();
   return m;
 }
-// Multiplicateur de courbe du type courant pour l'article i.
+// Multiplicateur de courbe pour l'emplacement i : courbe du type
+// d'origine, au rang d'origine (au bazar, chaque article garde donc
+// le profil de sa boutique d'origine).
 function typeCurveMult(i){
-  const ty=TYPES[S.type]; if(!ty) return 1;
-  return ty.level*Math.pow(ty.curve,i-4.5);
+  const o=slotOrigin(i), ty=TYPES[o.type]; if(!ty) return 1;
+  return ty.level*Math.pow(ty.curve,o.rank-4.5);
 }
 function itemPps(i){
-  return S.owned[i]*PRODS[i]*typeCurveMult(i)*milestoneMult(i)*variantMult(i)*specFactor(i)*globalMult();
+  return S.owned[i]*PRODS[slotRank(i)]*typeCurveMult(i)*milestoneMult(i)*variantMult(i)*specFactor(i)*globalMult();
 }
 function shopPps(){ return S.type ? COSTS.reduce((sum,_,i)=>sum+itemPps(i),0) : 0; }
 function franchisePps(){
@@ -164,11 +191,11 @@ function clickValue(){
 // --- Prix ------------------------------------------------------------
 function costMult(){ return S.goals.stock100 ? 0.95 : 1; }
 function bulkCost(i, count){
-  const first = COSTS[i]*Math.pow(GROWTH,S.owned[i])*costMult();
+  const first = slotCost(i)*Math.pow(GROWTH,S.owned[i])*costMult();
   return first*(Math.pow(GROWTH,count)-1)/(GROWTH-1);
 }
 function maxAffordable(i){
-  const first = COSTS[i]*Math.pow(GROWTH,S.owned[i])*costMult();
+  const first = slotCost(i)*Math.pow(GROWTH,S.owned[i])*costMult();
   if(S.money < first) return 0;
   return Math.floor(Math.log(1 + S.money*(GROWTH-1)/first)/Math.log(GROWTH));
 }
@@ -180,13 +207,35 @@ function startMoney(){ return hasNode("fr_depart") ? 1000 : START_MONEY; }
 
 // --- Relance et objectif de spécialisation ---------------------------
 function relaunchGain(){
-  return VIBE_PER_TOP_ARTICLE*S.owned[9]*(hasNode("fr_vibe") ? 1+0.5*treeFactor() : 1);
+  const tree=hasNode("fr_vibe") ? 1+0.5*treeFactor() : 1;
+  // Bazar : pas d'article du haut, la vibe vient des articles n°2
+  // possédés (emplacements 5 à 9), +0,001 chacun — un run complet
+  // en stocke quelques centaines, gain comparable à une relance
+  // normale (+0,07 x articles du haut).
+  if(isBazar())
+    return BAZAR_VIBE_PER_RANK1*S.owned.slice(5).reduce((a,n)=>a+n,0)*tree;
+  return VIBE_PER_TOP_ARTICLE*S.owned[9]*tree;
 }
-function canRelaunch(){ return !!S.type && !S.awaitingSpecialization && S.owned[9]>=1; }
+function canRelaunch(){
+  if(!S.type || S.awaitingSpecialization) return false;
+  // Bazar : au moins un article n°2 possédé (équivalent de
+  // l'article du haut pour une boutique normale).
+  return isBazar() ? S.owned.slice(5).some(n=>n>=1) : S.owned[9]>=1;
+}
 // Nombre de types maîtrisés (10/10 Signature) : pilote la croissance
 // de l'objectif de spécialisation (x5 par type, plan semaine v3.6).
 function masteredCount(){ return Object.keys(TYPES).filter(mastered).length; }
 function objectiveTargetFor(i){
+  // Bazar (v3.15) : objectif adapté, identique quel que soit
+  // l'article spécialisé — 50 x prix du rang 7, x2 par type maîtrisé
+  // au-delà de 3, x (1+vibe)/16. Calibré par simulation gloutonne
+  // idle pour ~15-30 min de run au palier de déblocage (voir
+  // SPEC-v3.md) ; l'objectif classique sur un article à 10/80 €
+  // serait atteint en quelques secondes. Aucune Signature créditée.
+  if(isBazar())
+    return BAZAR_OBJECTIVE_MULT*COSTS[BAZAR_OBJECTIVE_RANK]
+      *Math.pow(2,masteredCount()-3)*(1+S.vibe)/BAZAR_OBJECTIVE_VIBE_REF
+      *(hasNode("sig_objectif") ? 0.7 : 1);
   const c=activeChallengeDef();
   // Re-spécialiser un produit déjà Signature vise la Signature Or
   // (verrouillée avant la maîtrise du type, v3.10). Objectif Or calibré

@@ -164,7 +164,7 @@ function spawnShopper(){
   const fromLeft=Math.random()<0.5;
   const el=document.createElement("div");
   el.className="shopper";
-  el.innerHTML='<span class="bubble">'+TYPES[S.type].items[pick][1]+" 🪙</span>"+
+  el.innerHTML='<span class="bubble">'+slotIcon(pick)+" 🪙</span>"+ // icône d'origine (bazar v3.15)
     '<span class="walker">'+SHOPPER_FACES[Math.floor(Math.random()*SHOPPER_FACES.length)]+"</span>";
   el.style.left=(fromLeft?-4:104)+"%";
   el.style.top=(row===0?34:78)+"%";

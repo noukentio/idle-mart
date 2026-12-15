@@ -31,9 +31,14 @@ function openShop(type){
 }
 function chooseSpecialization(i){
   if(!S.type || !S.awaitingSpecialization) return;
-  if(i!==null && goldSigned(i)) return; // déjà Signature Or : rien à gagner
-  // Verrou v3.10 : pas de re-spécialisation Or avant la maîtrise du type.
-  if(i!==null && signed(i) && !goldUnlocked(S.type)) return;
+  // Bazar (v3.15) : les 10 articles sont éligibles, même déjà
+  // Signature/Or d'origine — aucune variante n'est créditée, seul
+  // l'objectif de revenus compte (point de défi à la validation).
+  if(!isBazar()){
+    if(i!==null && goldSigned(i)) return; // déjà Signature Or : rien à gagner
+    // Verrou v3.10 : pas de re-spécialisation Or avant la maîtrise du type.
+    if(i!==null && signed(i) && !goldUnlocked(S.type)) return;
+  }
   S.specialization=i; S.specRevenue=0; S.awaitingSpecialization=false;
   S.runStartedAt=Date.now();
   // Le chrono d'un défi express démarre au choix de la spécialisation.
@@ -76,12 +81,17 @@ function resetRun(keepMoney){
 function endFranchise(unlockSignature){
   const oldType=S.type, spec=S.specialization;
   const wasMastered=mastered(oldType);
-  const goldRun = unlockSignature && spec!==null && signed(spec,oldType) && !goldSigned(spec,oldType);
+  // Bazar (v3.15, décision d'Alexandre) : valider le prestige ne
+  // crédite AUCUNE Signature/Or, même si l'article spécialisé en a
+  // déjà une d'origine — juste le point de défi (plus bas), la vibe
+  // et la boutique de franchise comme d'habitude.
+  const bazarRun = oldType===BAZAR_TYPE;
+  const goldRun = !bazarRun && unlockSignature && spec!==null && signed(spec,oldType) && !goldSigned(spec,oldType);
   S.vibe+=relaunchGain();
   S.franchise+=1;
   S.stats.relances+=1;
-  S.stats.typesRelaunched[oldType]=true;
-  if(unlockSignature && spec!==null){
+  if(!bazarRun) S.stats.typesRelaunched[oldType]=true; // le bazar n'est pas un type
+  if(unlockSignature && spec!==null && !bazarRun){
     if(goldRun) S.gold[oldType][spec]=true;
     else S.signatures[oldType][spec]=true;
   }
@@ -110,7 +120,8 @@ function endFranchise(unlockSignature){
   const newlyUnlocked=syncChallengeUnlocks();
   S.type=null; resetRun(false);
   $("chooseTitle").textContent = unlockSignature
-    ? t(goldRun?"newFranchiseAfterGold":"newFranchiseAfterSignature",{name:itemName(oldType,spec)})
+    ? (bazarRun ? t("newFranchiseAfterBazar")
+       : t(goldRun?"newFranchiseAfterGold":"newFranchiseAfterSignature",{name:itemName(oldType,spec)}))
     : t("newFranchiseAfterRelaunch");
   checkGoals(); save(); render();
   window.scrollTo({top:0,behavior:"smooth"});

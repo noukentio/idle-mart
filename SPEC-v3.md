@@ -368,3 +368,72 @@ gênent » — onglets **Boutique / Progression / Compétences / Réglages**.
   d'un autre type = nouveau thème, relance même type inchangée,
   reset/sacrifice sans boutique = neutre. Transition douce,
   coupée par `prefers-reduced-motion`.
+
+## Défi « Bazar des bonnes affaires » (v3.15, idée d'Alexandre 2026-12-15)
+
+« Un défi dans lequel les articles seraient tous ceux qui valent le
+moins cher, indépendamment du type de boutique qui les vend
+normalement. » Alexandre a tranché : **aucune Signature créditée,
+juste le point de défi** — et précisé : les Signature déjà
+débloquées sont disponibles/appliquées pendant le run, mais le défi
+ne doit permettre d'en débloquer aucune nouvelle (explicite dans la
+description du défi FR/EN).
+
+- **Palier** : déblocage à **3 types maîtrisés** (milieu de jeu,
+  avec Malus extrême / Sans Signature / Petits articles / Objectif
+  doublé) ; 11e défi, +1 point d'arbre une fois, comme les autres.
+- **Assortiment imposé** : les 10 articles les moins chers du jeu =
+  les cinq articles n°1 (10 €) puis les cinq n°2 (80 €) des 5 types,
+  dans l'ordre stable des types (quincaillerie, épicerie,
+  boulangerie, maison, hypermarché). Pseudo-type `bazar` absent de
+  `TYPES` : jamais proposé au choix de franchise, jamais compté
+  dans les maîtrises, les objectifs de types ni le contrat
+  quotidien (aucune progression de contrat au bazar). Chaque
+  emplacement garde nom, icône, prix, production, courbe et bonus
+  Signature/Or **déjà débloqués** de son article d'origine
+  (`slotOrigin()` dans `js/calculations.js`, `BAZAR_ITEMS` dans
+  `js/data.js`) ; pastille du type d'origine (icône + nom, couleur
+  de sa façade) dans la liste, les rayons et le choix de
+  spécialisation. Façade 🧺 « Bazar », auvent arc-en-ciel, thème de
+  page corail + fond multi-teintes discret (pas la couleur d'un
+  type).
+- **Spécialisation** : choix parmi les 10 articles du bazar, même
+  déjà Signature/Or d'origine (bonus conservé), ou refus — refuser
+  = pas de validation possible, défi non réussi, abandon/relance
+  possibles. **Objectif adapté** (100 × 10 € serait trivial à
+  3 maîtrises) : `50 × prix du rang 7 (2 M€) × 2^(types maîtrisés−3)
+  × (1+vibe)/16`, −30 % avec le nœud « Clientèle fidèle »,
+  identique quel que soit l'article spécialisé, affiché honnêtement
+  au choix. Calibration par simulation gloutonne idle pur (achat au
+  meilleur retour, paliers réclamés, spécialisation sur le meilleur
+  article signé, objectifs de bonus permanents inclus) : objectif
+  plat de 100 M€ = 15 min au scénario typique (vibe 15, franchise
+  2 M€/s) mais 45 min en bas (vibe 5, 0,2 M€/s) et 5,6 min en haut
+  (vibe 40, 10 M€/s) ; la formule adaptée donne **11–30 min** dans
+  presque tous les scénarios (bas 18 min / 37,5 M€, typique 15 min /
+  100 M€, haut 11 min / 256 M€, 4 maîtrises 22 min, 5 maîtrises
+  30 min, après sacrifice sans vibe ni Signature 22 min / 0,8 M€).
+  Seul cas long : attendre 5 maîtrises avec une vibe faible
+  (~48 min) — choix du joueur. Constantes dans `js/config.js`
+  (`BAZAR_OBJECTIVE_*`).
+- **Fin de franchise** : valider le prestige sous le défi = défi
+  réussi (+1 point, toast), vibe et boutique de franchise comme
+  d'habitude, **signatures/gold strictement inchangés**. Relancer
+  sans valider abandonne le défi sans pénalité ; abandonner le défi
+  en cours laisse la franchise bazar continuer (validation ensuite
+  sans point ni Signature). **Vibe de relance** : pas d'article du
+  haut au bazar, donc **+0,001 par article n°2 possédé**
+  (emplacements 5 à 9, majoré par le nœud « Réputation ») ; un run
+  complet en stocke quelques centaines, gain comparable à une
+  relance normale. Condition de relance : posséder au moins
+  1 article n°2.
+- **Robustesse** : recharger en pleine franchise bazar fonctionne
+  (`S.type="bazar"` persisté, type inconnu → retour au choix) ;
+  soft reset garde le bazar (spécialisation à rechoisir), hard
+  reset/sacrifice/suppression repartent sans boutique ; anti-spoil
+  Or préservé (description du défi sans mention Or, variante
+  neutre du texte de spécialisation avant révélation) ;
+  anti-clignotement inchangé (structures reconstruites seulement
+  sur changement de type/spécialisation/signatures/langue) ;
+  FR/EN complet (« Bargain Bazaar »). SAVE_KEY inchangée, README
+  inchangé, note de version v3.15.

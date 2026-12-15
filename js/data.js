@@ -32,6 +32,19 @@ const TYPES = {
     ["Textile","👕"],["Drive","🚗"],["Galerie marchande","🏬"],["Entrepôt géant","🏭"],["Hyper-drive","🚀"]]}
 };
 
+// Pseudo-type « bazar » (v3.15, défi Bazar des bonnes affaires) :
+// PAS un vrai type — absent de TYPES, donc jamais proposé au choix de
+// franchise, jamais compté dans les maîtrises, les objectifs de types
+// ni le contrat quotidien. Il n'existe que comme assortiment imposé
+// du défi : les 10 articles les moins chers du jeu, soit les cinq
+// articles n°1 (10 €) puis les cinq n°2 (80 €), dans l'ordre stable
+// des types ci-dessus. Chaque emplacement garde son type et son rang
+// d'origine (nom, icône, prix, production, courbe, Signature/Or déjà
+// débloqués) ; voir slotOrigin() dans js/calculations.js.
+const BAZAR_TYPE = "bazar";
+const BAZAR_ITEMS = [0,1].flatMap(rank =>
+  Object.keys(TYPES).map(type => ({type:type, rank:rank})));
+
 // Objectifs permanents : conditions concrètes, bonus définitifs.
 // Leurs effets sont appliqués dans js/calculations.js.
 const GOALS = [
@@ -75,6 +88,10 @@ const CHALLENGES = [
   {id:"no_signature", label:"Sans Signature", desc:"Les bonus Signature et Or sont désactivés.", noSignature:true, unlockMasteries:3},
   {id:"no_top", label:"Petits articles", desc:"Interdit d'acheter le dernier article du rayon.", noTop:true, unlockMasteries:3},
   {id:"double_objective", label:"Objectif doublé", desc:"L'objectif de revenus de spécialisation est doublé.", objectiveMult:2, unlockMasteries:3},
+  // Bazar (v3.15, idée d'Alexandre) : type imposé « bazar », les 10
+  // articles les moins chers des 5 types. Aucune Signature créditée
+  // à la validation (décision d'Alexandre) : juste le point de défi.
+  {id:"bazar", label:"Bazar des bonnes affaires", desc:"Assortiment imposé : les 10 articles les moins chers des 5 types. Tes Signature déjà débloquées s'appliquent, mais aucune nouvelle à gagner : juste le point.", type:"bazar", bazar:true, unlockMasteries:3},
   // Palier 5 types maîtrisés : fin de jeu, avec la révélation de l'arbre.
   {id:"hyper_no_franchise", label:"Hypermarché sans franchise", desc:"Type imposé, revenu de franchise à zéro.", type:"hypermarche", noFranchise:true, unlockMasteries:5},
   {id:"bakery_express", label:"Boulangerie express", desc:"Type imposé : valider le prestige en moins de 10 minutes.", type:"boulangerie", timeLimit:600, unlockMasteries:5},

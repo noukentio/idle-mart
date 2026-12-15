@@ -29,17 +29,37 @@ function renderTheme(){
 // Façade de la boutique : enseigne au nom choisi, logo et couleur selon
 // le type, vitrines aux couleurs des articles. Toute la façade est le
 // bouton des 10 % de revenus (clic branché dans js/main.js).
+// Icône de l'article d'origine de l'emplacement i (bazar v3.15 :
+// chaque article garde l'icône de sa boutique d'origine).
+function slotIcon(i){
+  const o=slotOrigin(i);
+  return TYPES[o.type].items[o.rank][1];
+}
+// Pastille du type d'origine, affichée seulement au bazar (liste des
+// articles et choix de spécialisation) : icône + nom du type, couleur
+// de sa façade (voir .originTag dans style.css).
+function originTag(i){
+  if(!isBazar()) return "";
+  const o=slotOrigin(i);
+  return ' <span class="originTag" data-origin="'+o.type+'">'+
+    TYPES[o.type].icon+" "+typeLabel(o.type)+"</span>";
+}
 function renderFacade(){
   const btn=$("clickBtn");
   btn.dataset.type=S.type||"";
-  const logo=S.type?TYPES[S.type].icon:"🏪";
+  const logo=!S.type?"🏪":isBazar()?"🧺":TYPES[S.type].icon;
   $("facadeLogo").textContent=logo;
   $("facadeLogo2").textContent=logo;
   $("facadeName").textContent=S.shopName;
   $("facadeType").textContent=S.type?typeLabel(S.type):"";
-  const items=S.type?TYPES[S.type].items:TYPES.quincaillerie.items;
-  $("facadeWindow1").textContent=items[0][1]+" "+items[4][1];
-  $("facadeWindow2").textContent=items[5][1]+" "+items[9][1];
+  if(isBazar()){
+    $("facadeWindow1").textContent=slotIcon(0)+" "+slotIcon(4);
+    $("facadeWindow2").textContent=slotIcon(5)+" "+slotIcon(9);
+  }else{
+    const items=S.type?TYPES[S.type].items:TYPES.quincaillerie.items;
+    $("facadeWindow1").textContent=items[0][1]+" "+items[4][1];
+    $("facadeWindow2").textContent=items[5][1]+" "+items[9][1];
+  }
   const caption=challengeFlag("noClick") ? t("clickDisabled")
     : t("clickShop",{v:eur(clickValue())});
   $("facadeCaption").textContent=caption;
@@ -137,7 +157,7 @@ function renderTabs(choosing){
 }
 
 function render(){
-  $("news314").textContent=t("news314");
+  $("news315").textContent=t("news315");
   renderTheme();
   // Textes statiques sensibles au spoil Or (v3.12) : variantes neutres
   // tant que l'Or n'est pas révélé, mises à jour à la révélation.
@@ -165,7 +185,8 @@ function render(){
 let choicesSig="";
 function renderChoices(){
   const sig = lang()+"|"+(!S.type ? "type|"+Object.keys(TYPES).map(k=>signatureCount(k)+"/"+(goldVisibleFor(k)?goldCount(k):"-")).join(",")
-                      : "spec|"+S.type+"|"+signatureCount(S.type)+"|"+goldCount(S.type)+"|"+(goldVisibleFor(S.type)?1:0));
+                      : "spec|"+S.type+"|"+signatureCount(S.type)+"|"+goldCount(S.type)+"|"+(goldVisibleFor(S.type)?1:0)
+                        +(isBazar()?"|"+BAZAR_ITEMS.map((o,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join(""):""));
   if(sig===choicesSig) return;
   choicesSig=sig;
   if(!S.type){
@@ -184,23 +205,34 @@ function renderChoices(){
     document.querySelectorAll("[data-type]").forEach(b=>
       b.addEventListener("click",()=>{ choicesSig=""; openShop(b.dataset.type); }));
   }else{
-    const ty=TYPES[S.type];
     $("chooseTitle").textContent = t("specChoiceTitle",{type:typeLabel(S.type)});
-    $("chooseDesc").innerHTML = t(goldVisibleFor(S.type)?"specChoiceDesc":"specChoiceDescEarly",{
-      bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()), mult:trim(signatureMult())});
+    // Bazar (v3.15) : texte dédié (aucune Signature créditée, juste
+    // le point de défi), variante anti-spoil Or par principe v3.12.
+    $("chooseDesc").innerHTML = isBazar()
+      ? t(goldRevealed()?"specChoiceDescBazar":"specChoiceDescBazarEarly",{
+          bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus())})
+      : t(goldVisibleFor(S.type)?"specChoiceDesc":"specChoiceDescEarly",{
+          bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()), mult:trim(signatureMult())});
     $("typeGrid").innerHTML =
-      '<button class="type" data-spec="none"><b>'+t("noSpec")+'</b><span>'+t("noSpecDesc")+'</span></button>'+
-      ty.items.map((it,i)=>{
-        if(goldSigned(i)) return "";
-        // Anti-spoil v3.12 : avant la maîtrise du type, un produit déjà
-        // Signature n'apparaît simplement pas comme choix (la version
-        // Or n'existe pas encore pour le joueur). Garde-fou d'action
-        // inchangé dans chooseSpecialization.
-        if(signed(i) && !goldUnlocked(S.type)) return "";
-        return '<button class="type" data-spec="'+i+'"><b>'+it[1]+" "+itemName(S.type,i)+
-          (signed(i)?" ⭐":"")+'</b><span>'+
-          (signed(i) ? t("goldObjectiveOf",{v:eur(objectiveTargetFor(i)),g:trim(goldMult())})
-                     : t("objectiveOf",{v:eur(objectiveTargetFor(i))}))+
+      '<button class="type" data-spec="none"><b>'+t("noSpec")+'</b><span>'+
+        t(isBazar()?"noSpecDescBazar":"noSpecDesc")+'</span></button>'+
+      COSTS.map((_,i)=>{
+        // Bazar : les 10 articles sont proposés, même déjà
+        // Signature/Or d'origine (bonus conservé, rien de nouveau
+        // crédité), objectif adapté identique pour tous.
+        if(!isBazar()){
+          if(goldSigned(i)) return "";
+          // Anti-spoil v3.12 : avant la maîtrise du type, un produit déjà
+          // Signature n'apparaît simplement pas comme choix (la version
+          // Or n'existe pas encore pour le joueur). Garde-fou d'action
+          // inchangé dans chooseSpecialization.
+          if(signed(i) && !goldUnlocked(S.type)) return "";
+        }
+        return '<button class="type" data-spec="'+i+'"><b>'+slotIcon(i)+" "+itemName(S.type,i)+
+          (goldSigned(i)?" 🏆":signed(i)?" ⭐":"")+'</b>'+originTag(i)+'<span>'+
+          (!isBazar() && signed(i)
+            ? t("goldObjectiveOf",{v:eur(objectiveTargetFor(i)),g:trim(goldMult())})
+            : t("objectiveOf",{v:eur(objectiveTargetFor(i))}))+
           "</span></button>";
       }).join("");
     document.querySelectorAll("[data-spec]").forEach(b=>
@@ -214,18 +246,19 @@ function renderShelves(){
   // Structure seulement : les compteurs des rayons sont mis à jour sur
   // place, sinon l'achat relançait les animations des étagères.
   const sig=lang()+"|"+(S.type||"")+"|"+S.specialization+"|"+
-    (S.type?(S.signatures[S.type]||[]).join("")+"|"+(S.gold[S.type]||[]).join(""):"");
+    (S.type?COSTS.map((_,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join(""):"");
   if(sig!==shelvesSig){
     shelvesSig=sig;
-    const items = S.type ? TYPES[S.type].items : TYPES.quincaillerie.items;
+    const items = TYPES.quincaillerie.items; // repli sans boutique ouverte
     let html="";
     for(let row=0;row<2;row++){
       html+='<div class="shelf">';
       for(let col=0;col<5;col++){
         const i=row*5+col;
-        html+='<div class="slot" data-slot="'+i+'" title="'+(S.type?itemName(S.type,i):items[i][0])+(goldSigned(i)?t("goldSuffix"):signed(i)?t("signatureSuffix"):"")+
+        html+='<div class="slot" data-slot="'+i+'"'+(isBazar()?' data-origin="'+slotOrigin(i).type+'"':"")+
+              ' title="'+(S.type?itemName(S.type,i)+(isBazar()?" ("+typeLabel(slotOrigin(i).type)+")":""):items[i][0])+(goldSigned(i)?t("goldSuffix"):signed(i)?t("signatureSuffix"):"")+
               (S.specialization===i?" ("+t("specializationTag")+")":"")+
-              '"><span class="bob" style="animation-delay:'+(i*0.23)+'s">'+items[i][1]+"</span>"+
+              '"><span class="bob" style="animation-delay:'+(i*0.23)+'s">'+(S.type?slotIcon(i):items[i][1])+"</span>"+
               '<small data-slot-count="'+i+'"></small></div>';
       }
       html+="</div>";
@@ -256,13 +289,13 @@ function renderItems(){
   // cartes à chaque achat, d'où le clignotement.
   const counts=COSTS.map((_,i)=>buyCount(i));
   const sig=lang()+"|"+S.type+"|"+S.specialization+"|"+
-    (S.signatures[S.type]||[]).join("")+"|"+(S.gold[S.type]||[]).join("")+"|"+(S.activeChallenge||"");
+    COSTS.map((_,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join("")+"|"+(S.activeChallenge||"");
   if(sig!==itemsSig){
     itemsSig=sig;
-    const items=TYPES[S.type].items;
-    $("items").innerHTML = items.map((it,i)=>
-      '<div class="item'+(goldSigned(i)?" gold":signed(i)?" signed":"")+(S.specialization===i?" spec":"")+'"><div class="icon">'+it[1]+'</div><div class="grow">'+
-      '<div class="name">'+itemName(S.type,i)+(goldSigned(i)?t("goldSuffix")+" 🏆":signed(i)?t("signatureSuffix")+" ⭐":"")+(S.specialization===i?" 🎯":"")+'</div>'+
+    $("items").innerHTML = COSTS.map((_,i)=>
+      '<div class="item'+(goldSigned(i)?" gold":signed(i)?" signed":"")+(S.specialization===i?" spec":"")+'"'+
+      (isBazar()?' data-origin="'+slotOrigin(i).type+'"':"")+'><div class="icon">'+slotIcon(i)+'</div><div class="grow">'+
+      '<div class="name">'+itemName(S.type,i)+(goldSigned(i)?t("goldSuffix")+" 🏆":signed(i)?t("signatureSuffix")+" ⭐":"")+(S.specialization===i?" 🎯":"")+originTag(i)+'</div>'+
       '<div class="meta" data-meta="'+i+'"></div>'+
       '<div class="next" data-next="'+i+'"></div>'+
       '</div><button class="claim" data-claim="'+i+'" hidden></button>'+
@@ -317,6 +350,21 @@ function updateItemsDynamic(counts){
 function renderRelaunch(){
   if(!S.type || S.awaitingSpecialization) return;
   const info=$("relaunchInfo"), btn=$("relaunchBtn");
+  if(isBazar()){
+    // Bazar : vibe par article n°2 possédé, pas d'article du haut.
+    if(canRelaunch()){
+      info.innerHTML=t("relaunchInfoBazar",{gain:trim(relaunchGain()),
+          total:trim(1+S.vibe+relaunchGain()),
+          tree:hasNode("fr_vibe")?t("relaunchTree"):"",
+          n:S.owned.slice(5).reduce((a,x)=>a+x,0)})+
+        (S.specialization!==null && !objectiveReached() ? t("relaunchAbandonBazar") : "");
+      btn.disabled=false;
+    }else{
+      info.textContent=t("relaunchLockedBazar");
+      btn.disabled=true;
+    }
+    return;
+  }
   if(canRelaunch()){
     info.innerHTML=t("relaunchInfo",{gain:trim(relaunchGain()),
         total:trim(1+S.vibe+relaunchGain()),
@@ -336,24 +384,30 @@ function renderSpecialization(){
   const count=signatureCount(S.type);
   const bar=$("specBar"), btn=$("validateBtn");
   if(S.specialization===null){
-    $("specInfo").innerHTML=t("specNone",{type:typeLabel(S.type),n:count,
-      mastered:mastered(S.type)?t("typeMastered"):""});
+    $("specInfo").innerHTML=isBazar() ? t("specNoneBazar")
+      : t("specNone",{type:typeLabel(S.type),n:count,
+          mastered:mastered(S.type)?t("typeMastered"):""});
     bar.hidden=true; btn.hidden=true;
     return;
   }
   const name=itemName(S.type,S.specialization), target=objectiveTarget();
   const pct=Math.min(100,100*S.specRevenue/target);
-  const goldRun=signed(S.specialization) && !goldSigned(S.specialization);
-  $("specInfo").innerHTML=t(goldRun?"specActiveGold":"specActive",{name:name,
-    bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()),
-    rev:eur(S.specRevenue), target:eur(target), pct:trim(pct),
-    type:typeLabel(S.type), n:count, g:goldCount(S.type)});
+  const goldRun=!isBazar() && signed(S.specialization) && !goldSigned(S.specialization);
+  $("specInfo").innerHTML=isBazar()
+    ? t("specActiveBazar",{name:name,
+        bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()),
+        rev:eur(S.specRevenue), target:eur(target), pct:trim(pct)})
+    : t(goldRun?"specActiveGold":"specActive",{name:name,
+        bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()),
+        rev:eur(S.specRevenue), target:eur(target), pct:trim(pct),
+        type:typeLabel(S.type), n:count, g:goldCount(S.type)});
   bar.hidden=false;
   bar.firstElementChild.style.width=pct+"%";
   btn.hidden=false;
   btn.disabled=!objectiveReached();
-  btn.textContent=objectiveReached()
-    ? t(goldRun?"validateBtnGold":"validateBtn",{name:name}) : t("validateLocked");
+  btn.textContent=!objectiveReached() ? t("validateLocked")
+    : isBazar() ? t(S.activeChallenge==="bazar"?"validateBtnBazar":"validateBtnBazarPlain")
+    : t(goldRun?"validateBtnGold":"validateBtn",{name:name});
 }
 
 function renderMasteries(){

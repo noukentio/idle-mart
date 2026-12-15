@@ -70,6 +70,11 @@ function load(){
     if(!Array.isArray(parsed.claimedMilestones))
       state.claimedMilestones=(state.owned||[]).map(n=>
         MILESTONES.filter(th=>n>=th).length);
+    // Type inconnu (sauvegarde corrompue ou future) : retour au choix
+    // de type plutôt qu'un plantage. Le pseudo-type bazar (v3.15) est
+    // un état valide : recharger en pleine franchise bazar fonctionne.
+    if(state.type!==null && !TYPES[state.type] && state.type!==BAZAR_TYPE)
+      state.type=null;
     state.version=3;
     return state;
   }catch(e){ return freshState(); }

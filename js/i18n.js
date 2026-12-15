@@ -32,7 +32,7 @@ const STRINGS = {
     wipeBtn:"Supprimer la sauvegarde",
     settingsHint:"Le reset doux recommence la franchise sans bonus. Le reset dur recommence le magasin mais garde les signatures, les objectifs et l'arbre de compétences. Supprimer efface tout.",
     language:"Langue",
-    footer:"Idle Mart v3.14 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
+    footer:"Idle Mart v3.15 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
     offline:"🌙 Pendant ton absence ({min} min comptées), la boutique a rapporté {gain} (50 % du rythme normal).", close:"Fermer",
     difficulty:"Difficulté",
     diff_1:"Facile", diff_2:"Douce", diff_3:"Normale", diff_4:"Exigeante", diff_5:"Expert",
@@ -41,7 +41,7 @@ const STRINGS = {
     profile_maison:"Courbe équilibrée : ni cadeau, ni mur.",
     profile_quincaillerie:"Courbe raide : début lent, gros articles très rentables.",
     profile_hypermarche:"Courbe exponentielle : démarrage rude, fin explosive.",
-    news314:"Nouveautés v3.14 — la page prend les couleurs de ta boutique en cours : change de franchise, le thème suit.",
+    news315:"Nouveautés v3.15 — nouveau défi « Bazar des bonnes affaires » : une franchise avec les 10 articles les moins chers des 5 types, débloqué à 3 types maîtrisés.",
     tabShop:"Boutique", tabProgress:"Progression", tabSkills:"Compétences", tabSettings:"Réglages",
     chooseFirst:"Ouvrir ta première boutique",
     chooseNew:"Créer une nouvelle franchise",
@@ -121,6 +121,18 @@ const STRINGS = {
     contractClaimed:"Contrat réclamé, à demain !",
     contractClaimedToast:"📅 Contrat du jour rempli : +{vibe} de vibe !",
     clickDisabled:"🏅 Défi Sans clic : ni la façade ni le montant ne rapportent rien",
+    bazarLabel:"Bazar",
+    specChoiceDescBazar:"🧺 <b>Bazar des bonnes affaires</b> : les 10 articles les moins chers des 5 types, chacun avec son bonus Signature/Or déjà débloqué. Spécialise-toi dans un produit : il vaudra <b>+{bonus} %</b>, les autres chuteront à <b>x{malus}</b>. Atteins l'objectif de revenus adapté et valide le prestige pour réussir le défi (+1 point de compétence) — <b>aucune Signature n'est créditée</b>. Sans spécialisation, pas de validation possible.",
+    specChoiceDescBazarEarly:"🧺 <b>Bazar des bonnes affaires</b> : les 10 articles les moins chers des 5 types, chacun avec son bonus Signature déjà débloqué. Spécialise-toi dans un produit : il vaudra <b>+{bonus} %</b>, les autres chuteront à <b>x{malus}</b>. Atteins l'objectif de revenus adapté et valide le prestige pour réussir le défi (+1 point de compétence) — <b>aucune Signature n'est créditée</b>. Sans spécialisation, pas de validation possible.",
+    noSpecDescBazar:"Pas de validation possible, défi non réussi",
+    specActiveBazar:"🎯 Spécialisation <b>{name}</b> : +{bonus} % sur ce produit, x{malus} sur les autres. Objectif de revenus : <b>{rev} / {target}</b> ({pct} %). Au bazar, aucune Signature n'est créditée : valider le prestige réussit le défi (+1 point).",
+    specNoneBazar:"Franchise bazar <b>sans spécialisation</b> : pas de validation possible, le défi ne sera pas réussi. Relance quand tu veux pour repartir sur une franchise normale.",
+    validateBtnBazar:"🧺 Valider le prestige : défi Bazar réussi (+1 point)",
+    validateBtnBazarPlain:"🧺 Valider le prestige (aucune Signature créditée)",
+    relaunchInfoBazar:"La relance remet les stocks à zéro, ajoute <b>+{gain} de vibe</b> (x{total} au total, soit +0,001{tree} par article n°2 possédé : {n}) et <b>+1 boutique en franchise</b>.",
+    relaunchLockedBazar:"Condition concrète : posséder au moins 1 article n°2 du bazar (rangée du bas). Le bonus vaudra +0,001 de vibe par article n°2 possédé.",
+    relaunchAbandonBazar:" <b>Attention</b> : relancer maintenant abandonne le défi Bazar, sans le point.",
+    newFranchiseAfterBazar:"🧺 Bazar terminé ! Nouvelle franchise",
     node_rev_global:"+{v} % de production globale",
     node_rev_click:"clic x{v}",
     node_rev_paliers:"paliers de revenus x{v} au lieu de x2",
@@ -155,7 +167,7 @@ const STRINGS = {
     wipeBtn:"Delete the save",
     settingsHint:"A soft reset restarts the franchise with no bonus. A hard reset restarts the shop but keeps signatures, goals and the skill tree. Deleting erases everything.",
     language:"Language",
-    footer:"Idle Mart v3.14 — automatic local save, offline gains at 50% (8 h cap).",
+    footer:"Idle Mart v3.15 — automatic local save, offline gains at 50% (8 h cap).",
     offline:"🌙 While you were away ({min} min counted), the shop earned {gain} (50% of the normal rate).", close:"Close",
     difficulty:"Difficulty",
     diff_1:"Easy", diff_2:"Gentle", diff_3:"Normal", diff_4:"Demanding", diff_5:"Expert",
@@ -164,7 +176,7 @@ const STRINGS = {
     profile_maison:"Balanced curve: no gift, no wall.",
     profile_quincaillerie:"Steep curve: slow start, top items pay off big.",
     profile_hypermarche:"Exponential curve: rough start, explosive finish.",
-    news314:"What's new in v3.14 — the page now wears your current shop's colours: switch franchise and the theme follows.",
+    news315:"What's new in v3.15 — new \"Bargain Bazaar\" challenge: a franchise stocked with the 10 cheapest items from all 5 types, unlocked at 3 mastered types.",
     tabShop:"Shop", tabProgress:"Progress", tabSkills:"Skills", tabSettings:"Settings",
     chooseFirst:"Open your first shop",
     chooseNew:"Create a new franchise",
@@ -244,6 +256,18 @@ const STRINGS = {
     contractClaimed:"Contract claimed, see you tomorrow!",
     contractClaimedToast:"📅 Daily contract complete: +{vibe} vibe!",
     clickDisabled:"🏅 No-click challenge: neither the facade nor the amount earns anything",
+    bazarLabel:"Bazaar",
+    specChoiceDescBazar:"🧺 <b>Bargain Bazaar</b>: the 10 cheapest items from all 5 types, each keeping its already-unlocked Signature/Gold bonus. Specialize in one product: it will be worth <b>+{bonus}%</b>, the others drop to <b>x{malus}</b>. Reach the adapted revenue goal and validate prestige to complete the challenge (+1 skill point) — <b>no Signature is credited</b>. Without specialization, validation is impossible.",
+    specChoiceDescBazarEarly:"🧺 <b>Bargain Bazaar</b>: the 10 cheapest items from all 5 types, each keeping its already-unlocked Signature bonus. Specialize in one product: it will be worth <b>+{bonus}%</b>, the others drop to <b>x{malus}</b>. Reach the adapted revenue goal and validate prestige to complete the challenge (+1 skill point) — <b>no Signature is credited</b>. Without specialization, validation is impossible.",
+    noSpecDescBazar:"No validation possible, challenge not completed",
+    specActiveBazar:"🎯 Specialization <b>{name}</b>: +{bonus}% on this product, x{malus} on the others. Revenue goal: <b>{rev} / {target}</b> ({pct}%). In the bazaar, no Signature is credited: validating prestige completes the challenge (+1 point).",
+    specNoneBazar:"Bazaar franchise <b>without specialization</b>: no validation possible, the challenge will not be completed. Relaunch whenever you like to go back to a normal franchise.",
+    validateBtnBazar:"🧺 Validate prestige: Bazaar challenge complete (+1 point)",
+    validateBtnBazarPlain:"🧺 Validate prestige (no Signature credited)",
+    relaunchInfoBazar:"Relaunching resets stock to zero, adds <b>+{gain} vibe</b> (x{total} total, i.e. +0.001{tree} per #2 item owned: {n}) and <b>+1 franchise shop</b>.",
+    relaunchLockedBazar:"Concrete condition: own at least 1 #2 bazaar item (bottom row). The bonus will be +0.001 vibe per #2 item owned.",
+    relaunchAbandonBazar:" <b>Careful</b>: relaunching now abandons the Bazaar challenge, with no point.",
+    newFranchiseAfterBazar:"🧺 Bazaar done! New franchise",
     node_rev_global:"+{v}% global production",
     node_rev_click:"click x{v}",
     node_rev_paliers:"revenue milestones x{v} instead of x2",
@@ -297,8 +321,15 @@ function t(key, vars){
   if(vars) for(const k of Object.keys(vars)) s = s.split("{"+k+"}").join(vars[k]);
   return s;
 }
-function typeLabel(type){ return lang()==="en" ? TYPE_LABELS_EN[type] : TYPES[type].label; }
-function itemName(type,i){ return lang()==="en" ? ITEM_NAMES_EN[type][i] : TYPES[type].items[i][0]; }
+function typeLabel(type){
+  if(type==="bazar") return t("bazarLabel");
+  return lang()==="en" ? TYPE_LABELS_EN[type] : TYPES[type].label;
+}
+function itemName(type,i){
+  // Bazar (v3.15) : le nom est celui de l'article d'origine.
+  if(type==="bazar"){ const o=BAZAR_ITEMS[i]; return itemName(o.type,o.rank); }
+  return lang()==="en" ? ITEM_NAMES_EN[type][i] : TYPES[type].items[i][0];
+}
 function goalText(g){ return lang()==="en" ? GOALS_EN[g.id] : [g.label,g.bonus]; }
 function nodeText(n){ return lang()==="en" ? NODES_EN[n.id] : [n.branch,n.label]; }
 const CHALLENGES_EN = {
@@ -311,7 +342,8 @@ const CHALLENGES_EN = {
   no_milestones:["No milestones","The x2 milestone bonuses are disabled."],
   no_vibe:["No vibe","Accumulated vibe does not count during this run."],
   no_top:["Small items","Buying the last shelf item is forbidden."],
-  double_objective:["Doubled goal","The specialization revenue goal is doubled."]
+  double_objective:["Doubled goal","The specialization revenue goal is doubled."],
+  bazar:["Bargain Bazaar","Imposed assortment: the 10 cheapest items from all 5 types. Your already-unlocked Signatures apply, but no new one to earn: just the point."]
 };
 function challengeText(c){
   const txt = lang()==="en" ? CHALLENGES_EN[c.id] : [c.label,c.desc];

@@ -55,6 +55,16 @@ body[data-theme="hypermarche"]{
   --bg1:#f3ecfd; --bg2:#faf7ff; --bg3:#eadffc;
   --tabbar-bg:rgba(250,247,255,.94);
 }
+/* Bazar (v3.15) : pas la couleur d'un type — corail « bonnes
+   affaires » et fond multi-teintes très pâle (arc-en-ciel discret),
+   l'auvent de la façade porte les rayures multicolores. */
+body[data-theme="bazar"]{
+  --accent:#e2607a; --accent-dark:#b23a52; --accent-soft:#f8cdd6;
+  --accent-softer:rgba(226,96,122,.14); --accent-ink:#6e1f30;
+  --accent-glow:rgba(226,96,122,.35); --line:#f3d9ce;
+  --bg1:#fff1dc; --bg2:#fff7f0; --bg3:#e6f4e4;
+  --tabbar-bg:rgba(255,248,242,.94);
+}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
   background:linear-gradient(160deg,var(--bg1),var(--bg2) 45%,var(--bg3));background-attachment:fixed;
@@ -131,6 +141,9 @@ button.primary{position:relative;overflow:hidden;width:100%;font-size:1.08rem;co
 .facade[data-type="boulangerie"]{--facade:#f2a7c3;--facade-dark:#d97ba1}
 .facade[data-type="maison"]{--facade:#6aa9e8;--facade-dark:#4a82c4}
 .facade[data-type="hypermarche"]{--facade:#a678e8;--facade-dark:#7f54c9}
+.facade[data-type="bazar"]{--facade:#e2607a;--facade-dark:#b23a52}
+.facade[data-type="bazar"] .facadeAwning{
+  background:repeating-linear-gradient(90deg,#e8a13d 0 26px,#57b96a 26px 52px,#f2a7c3 52px 78px,#6aa9e8 78px 104px,#a678e8 104px 130px,#ffffff 130px 156px)}
 .facadeSign{display:flex;align-items:center;justify-content:center;gap:12px;
   padding:12px 14px 10px;background:linear-gradient(180deg,#ffffff,#fff8ec)}
 .facadeLogo{font-size:2.2rem;line-height:1;animation:bob 2.6s ease-in-out infinite}
@@ -180,6 +193,20 @@ button.buy:not(:disabled):hover{background:var(--accent)}
 .item.spec{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-glow)}
 .item .grow{flex:1;min-width:0}
 .item .name{font-weight:800}
+/* Bazar : repère du type d'origine de chaque article (pastille aux
+   couleurs de sa façade d'origine, icône teintée de même). */
+.originTag{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 8px;
+  border-radius:999px;font-size:.72rem;font-weight:800;white-space:nowrap}
+.originTag[data-origin="quincaillerie"]{background:#f9dcb4;color:#6b4310}
+.originTag[data-origin="epicerie"]{background:#b9e7c3;color:#14532d}
+.originTag[data-origin="boulangerie"]{background:#fbd3e1;color:#7a2447}
+.originTag[data-origin="maison"]{background:#c3ddf7;color:#1d456e}
+.originTag[data-origin="hypermarche"]{background:#dcc8f7;color:#45237a}
+.item[data-origin="quincaillerie"] .icon{background:rgba(232,161,61,.18)}
+.item[data-origin="epicerie"] .icon{background:rgba(87,185,106,.18)}
+.item[data-origin="boulangerie"] .icon{background:rgba(242,167,195,.25)}
+.item[data-origin="maison"] .icon{background:rgba(106,169,232,.18)}
+.item[data-origin="hypermarche"] .icon{background:rgba(166,120,232,.18)}
 .item .meta{color:var(--muted);font-size:.88rem}
 .next{color:var(--violet);font-size:.8rem;font-weight:700}
 
