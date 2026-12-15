@@ -75,6 +75,14 @@ function load(){
     // un état valide : recharger en pleine franchise bazar fonctionne.
     if(state.type!==null && !TYPES[state.type] && state.type!==BAZAR_TYPE)
       state.type=null;
+    // Migration v3.15 -> v3.16 : règle stricte des défis. Une
+    // sauvegarde avec un défi en cours, ou une franchise bazar en
+    // cours (le bazar ne naît que d'un défi), est une franchise de
+    // défi : aucun gain de progression jusqu'à sa fin. Sans boutique
+    // ni défi actif, il n'y a pas de franchise en cours à marquer.
+    state.challengeRun = !!(parsed.challengeRun || state.activeChallenge
+      || state.type===BAZAR_TYPE);
+    if(!state.type && !state.activeChallenge) state.challengeRun=false;
     state.version=3;
     return state;
   }catch(e){ return freshState(); }
@@ -88,11 +96,15 @@ function applyOfflineGains(){
     const cap=OFFLINE_CAP_HOURS*3600;
     const gain=pps()*Math.min(elapsed,cap)*OFFLINE_RATE;
     if(gain>0){
-      S.money+=gain; S.stats.totalEarned+=gain;
+      S.money+=gain;
+      // Règle stricte v3.16 : en franchise de défi, l'argent et
+      // l'objectif de spécialisation progressent (c'est le défi),
+      // mais stats et contrat quotidien sont gelés.
+      if(!isChallengeRun()) S.stats.totalEarned+=gain;
       // La part du produit spécialisé compte pour son objectif de revenus.
       if(S.specialization!==null && pps()>0)
         S.specRevenue+=gain*(itemPps(S.specialization)/pps());
-      if(S.contract && S.type===S.contract.type && pps()>0)
+      if(!isChallengeRun() && S.contract && S.type===S.contract.type && pps()>0)
         S.contract.progress=(S.contract.progress||0)+gain*(itemPps(S.contract.item)/pps());
       const el=$("offline"); el.hidden=false;
       $("offlineText").textContent=t("offline",{min:Math.round(Math.min(elapsed,cap)/60),gain:eur(gain)});

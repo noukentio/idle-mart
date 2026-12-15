@@ -27,6 +27,11 @@ function freshState(){
     // un sacrifice remet les maîtrises à zéro mais ne re-verrouille
     // aucun défi déjà débloqué.
     challengesDone:{}, activeChallenge:null, challengeStartedAt:0, maxMasteries:0,
+    // Règle stricte v3.16 (décision d'Alexandre) : une franchise née
+    // d'un défi reste une franchise de défi jusqu'à sa fin, même si
+    // le défi est abandonné en cours de route — aucun gain de
+    // progression pendant le run, juste le point de défi éventuel.
+    challengeRun:false,
     // Contrat quotidien (v3.9) : généré par date locale, voir calculations.js.
     contract:null,
     // Arbre de compétences (points multi-sources depuis v3.8).

@@ -67,9 +67,10 @@ function goldUnlocked(type){ return mastered(type||S.type); }
 // première maîtrise, y compris après un sacrifice (maxMasteries),
 // mais les compteurs par type ne reviennent qu'à la re-maîtrise.
 function goldRunInProgress(type){
-  // Au bazar, une spécialisation sur un article déjà Signature n'est
-  // jamais une course à l'Or : aucune variante n'y est créditée.
-  if(type===BAZAR_TYPE || isBazar()) return false;
+  // En franchise de défi (règle stricte v3.16, bazar inclus), une
+  // spécialisation sur un article déjà Signature n'est jamais une
+  // course à l'Or : aucune variante n'y est créditée.
+  if(isChallengeRun() || type===BAZAR_TYPE || isBazar()) return false;
   return S.type===type && S.specialization!==null
     && signed(S.specialization,type) && !goldSigned(S.specialization,type);
 }
@@ -81,7 +82,13 @@ function goldRevealed(){
     || Object.keys(TYPES).some(goldRunInProgress);
 }
 
-// --- Défi de franchise actif (v3.8) -----------------------------------
+// --- Défis de franchise (v3.8, règle stricte v3.16) --------------------
+// isChallengeRun : la franchise en cours est née d'un défi. Le
+// marquage (S.challengeRun) dure jusqu'à la fin de la franchise,
+// même après abandon du défi : sinon abandon puis validation ou
+// relance normale contournerait la règle stricte (aucun gain de
+// progression pendant le run, juste le point de défi éventuel).
+function isChallengeRun(){ return !!S.challengeRun; }
 function activeChallengeDef(){
   return CHALLENGES.find(c=>c.id===S.activeChallenge) || null;
 }
@@ -103,6 +110,7 @@ function challengesVisible(){ return CHALLENGES.some(challengeUnlocked); }
 // Fige le niveau atteint ; renvoie les défis nouvellement débloqués
 // (pour le toast), hors défis déjà réussis ou en cours.
 function syncChallengeUnlocks(){
+  if(isChallengeRun()) return []; // règle stricte : rien ne se débloque en défi
   const before=S.maxMasteries||0, now=masteredCount();
   if(now<=before) return [];
   S.maxMasteries=now;
@@ -207,13 +215,11 @@ function startMoney(){ return hasNode("fr_depart") ? 1000 : START_MONEY; }
 
 // --- Relance et objectif de spécialisation ---------------------------
 function relaunchGain(){
+  // Règle stricte v3.16 : relancer une franchise de défi (bazar
+  // inclus) ne rapporte aucune vibe — juste le point, et seulement
+  // en validant le prestige sous contrainte.
+  if(isChallengeRun()) return 0;
   const tree=hasNode("fr_vibe") ? 1+0.5*treeFactor() : 1;
-  // Bazar : pas d'article du haut, la vibe vient des articles n°2
-  // possédés (emplacements 5 à 9), +0,001 chacun — un run complet
-  // en stocke quelques centaines, gain comparable à une relance
-  // normale (+0,07 x articles du haut).
-  if(isBazar())
-    return BAZAR_VIBE_PER_RANK1*S.owned.slice(5).reduce((a,n)=>a+n,0)*tree;
   return VIBE_PER_TOP_ARTICLE*S.owned[9]*tree;
 }
 function canRelaunch(){
@@ -237,12 +243,15 @@ function objectiveTargetFor(i){
       *Math.pow(2,masteredCount()-3)*(1+S.vibe)/BAZAR_OBJECTIVE_VIBE_REF
       *(hasNode("sig_objectif") ? 0.7 : 1);
   const c=activeChallengeDef();
-  // Re-spécialiser un produit déjà Signature vise la Signature Or
-  // (verrouillée avant la maîtrise du type, v3.10). Objectif Or calibré
+  // En franchise de défi (règle stricte v3.16), l'objectif est
+  // toujours l'objectif Signature normal, même sur un article déjà
+  // Signature : aucun Or n'est à gagner pendant le run.
+  // Re-spécialiser un produit déjà Signature vise sinon la Signature
+  // Or (verrouillée avant la maîtrise du type, v3.10). Objectif Or calibré
   // par simulation : x1200 et x2 par type maîtrisé, au lieu du x50 avec
   // x5 par maîtrise qui rendait la route « 50 Signatures puis 50 Or »
   // interminable (~2,8 jours simulés ; voir SPEC-v3.md).
-  const goldRun = signed(i) && !goldSigned(i);
+  const goldRun = !isChallengeRun() && signed(i) && !goldSigned(i);
   const masteryFactor = goldRun
     ? GOLD_OBJECTIVE_MULT*Math.pow(GOLD_OBJECTIVE_PER_MASTERY,masteredCount())
     : Math.pow(OBJECTIVE_PER_MASTERY,masteredCount());

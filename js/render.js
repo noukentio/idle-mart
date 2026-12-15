@@ -114,7 +114,9 @@ function renderTabs(choosing){
     && !S.challengesDone[c.id] && S.activeChallenge!==c.id).length;
   const badges={
     shop:(choosing||objectiveReached())?"!":"",
-    progress:String((contractReached()?1:0)+unseenChallenges),
+    // Contrat non réclamable pendant une franchise de défi (v3.16) :
+    // pas de badge pour une réclamation bloquée.
+    progress:String(((contractReached() && !isChallengeRun())?1:0)+unseenChallenges),
     skills:String(S.skillPoints>0?S.skillPoints:0),
     settings:""
   };
@@ -157,7 +159,7 @@ function renderTabs(choosing){
 }
 
 function render(){
-  $("news315").textContent=t("news315");
+  $("news316").textContent=t("news316");
   renderTheme();
   // Textes statiques sensibles au spoil Or (v3.12) : variantes neutres
   // tant que l'Or n'est pas révélé, mises à jour à la révélation.
@@ -186,6 +188,7 @@ let choicesSig="";
 function renderChoices(){
   const sig = lang()+"|"+(!S.type ? "type|"+Object.keys(TYPES).map(k=>signatureCount(k)+"/"+(goldVisibleFor(k)?goldCount(k):"-")).join(",")
                       : "spec|"+S.type+"|"+signatureCount(S.type)+"|"+goldCount(S.type)+"|"+(goldVisibleFor(S.type)?1:0)
+                        +"|"+(isChallengeRun()?1:0)+"|"+(S.activeChallenge||"")
                         +(isBazar()?"|"+BAZAR_ITEMS.map((o,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join(""):""));
   if(sig===choicesSig) return;
   choicesSig=sig;
@@ -206,21 +209,25 @@ function renderChoices(){
       b.addEventListener("click",()=>{ choicesSig=""; openShop(b.dataset.type); }));
   }else{
     $("chooseTitle").textContent = t("specChoiceTitle",{type:typeLabel(S.type)});
-    // Bazar (v3.15) : texte dédié (aucune Signature créditée, juste
-    // le point de défi), variante anti-spoil Or par principe v3.12.
+    // Franchise de défi (règle stricte v3.16, bazar inclus) : texte
+    // honnête — aucune variante à gagner, juste le point éventuel,
+    // variante anti-spoil Or par principe v3.12.
     $("chooseDesc").innerHTML = isBazar()
       ? t(goldRevealed()?"specChoiceDescBazar":"specChoiceDescBazarEarly",{
+          bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus())})
+      : isChallengeRun()
+      ? t(goldRevealed()?"specChoiceDescChallenge":"specChoiceDescChallengeEarly",{
           bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus())})
       : t(goldVisibleFor(S.type)?"specChoiceDesc":"specChoiceDescEarly",{
           bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()), mult:trim(signatureMult())});
     $("typeGrid").innerHTML =
       '<button class="type" data-spec="none"><b>'+t("noSpec")+'</b><span>'+
-        t(isBazar()?"noSpecDescBazar":"noSpecDesc")+'</span></button>'+
+        t(isChallengeRun()?"noSpecDescChallenge":"noSpecDesc")+'</span></button>'+
       COSTS.map((_,i)=>{
-        // Bazar : les 10 articles sont proposés, même déjà
-        // Signature/Or d'origine (bonus conservé, rien de nouveau
-        // crédité), objectif adapté identique pour tous.
-        if(!isBazar()){
+        // Franchise de défi (bazar inclus) : les 10 articles sont
+        // proposés, même déjà Signature/Or (bonus conservé, rien de
+        // nouveau crédité, objectif Signature normal — jamais Or).
+        if(!isChallengeRun() && !isBazar()){
           if(goldSigned(i)) return "";
           // Anti-spoil v3.12 : avant la maîtrise du type, un produit déjà
           // Signature n'apparaît simplement pas comme choix (la version
@@ -230,7 +237,7 @@ function renderChoices(){
         }
         return '<button class="type" data-spec="'+i+'"><b>'+slotIcon(i)+" "+itemName(S.type,i)+
           (goldSigned(i)?" 🏆":signed(i)?" ⭐":"")+'</b>'+originTag(i)+'<span>'+
-          (!isBazar() && signed(i)
+          (!isChallengeRun() && !isBazar() && signed(i)
             ? t("goldObjectiveOf",{v:eur(objectiveTargetFor(i)),g:trim(goldMult())})
             : t("objectiveOf",{v:eur(objectiveTargetFor(i))}))+
           "</span></button>";
@@ -289,7 +296,7 @@ function renderItems(){
   // cartes à chaque achat, d'où le clignotement.
   const counts=COSTS.map((_,i)=>buyCount(i));
   const sig=lang()+"|"+S.type+"|"+S.specialization+"|"+
-    COSTS.map((_,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join("")+"|"+(S.activeChallenge||"");
+    COSTS.map((_,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join("")+"|"+(S.activeChallenge||"")+"|"+(isChallengeRun()?1:0);
   if(sig!==itemsSig){
     itemsSig=sig;
     $("items").innerHTML = COSTS.map((_,i)=>
@@ -350,17 +357,16 @@ function updateItemsDynamic(counts){
 function renderRelaunch(){
   if(!S.type || S.awaitingSpecialization) return;
   const info=$("relaunchInfo"), btn=$("relaunchBtn");
-  if(isBazar()){
-    // Bazar : vibe par article n°2 possédé, pas d'article du haut.
+  if(isChallengeRun()){
+    // Règle stricte v3.16 : gains affichés à zéro, mention explicite
+    // (bazar inclus — plus de vibe par article n°2).
     if(canRelaunch()){
-      info.innerHTML=t("relaunchInfoBazar",{gain:trim(relaunchGain()),
-          total:trim(1+S.vibe+relaunchGain()),
-          tree:hasNode("fr_vibe")?t("relaunchTree"):"",
-          n:S.owned.slice(5).reduce((a,x)=>a+x,0)})+
-        (S.specialization!==null && !objectiveReached() ? t("relaunchAbandonBazar") : "");
+      info.innerHTML=t("relaunchInfoChallenge")+
+        (S.specialization!==null && !objectiveReached() ? t("relaunchAbandonChallenge") : "");
       btn.disabled=false;
     }else{
-      info.textContent=t("relaunchLockedBazar");
+      info.textContent=isBazar() ? t("relaunchLockedBazarChallenge")
+        : t("relaunchLockedChallenge",{top:itemName(S.type,9)});
       btn.disabled=true;
     }
     return;
@@ -385,6 +391,7 @@ function renderSpecialization(){
   const bar=$("specBar"), btn=$("validateBtn");
   if(S.specialization===null){
     $("specInfo").innerHTML=isBazar() ? t("specNoneBazar")
+      : isChallengeRun() ? t("specNoneChallenge")
       : t("specNone",{type:typeLabel(S.type),n:count,
           mastered:mastered(S.type)?t("typeMastered"):""});
     bar.hidden=true; btn.hidden=true;
@@ -392,9 +399,13 @@ function renderSpecialization(){
   }
   const name=itemName(S.type,S.specialization), target=objectiveTarget();
   const pct=Math.min(100,100*S.specRevenue/target);
-  const goldRun=!isBazar() && signed(S.specialization) && !goldSigned(S.specialization);
+  const goldRun=!isChallengeRun() && !isBazar() && signed(S.specialization) && !goldSigned(S.specialization);
   $("specInfo").innerHTML=isBazar()
     ? t("specActiveBazar",{name:name,
+        bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()),
+        rev:eur(S.specRevenue), target:eur(target), pct:trim(pct)})
+    : isChallengeRun()
+    ? t(S.activeChallenge?"specActiveChallenge":"specActiveChallengeAbandoned",{name:name,
         bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()),
         rev:eur(S.specRevenue), target:eur(target), pct:trim(pct)})
     : t(goldRun?"specActiveGold":"specActive",{name:name,
@@ -407,6 +418,7 @@ function renderSpecialization(){
   btn.disabled=!objectiveReached();
   btn.textContent=!objectiveReached() ? t("validateLocked")
     : isBazar() ? t(S.activeChallenge==="bazar"?"validateBtnBazar":"validateBtnBazarPlain")
+    : isChallengeRun() ? t(S.activeChallenge?"validateBtnChallenge":"validateBtnChallengePlain")
     : t(goldRun?"validateBtnGold":"validateBtn",{name:name});
 }
 
@@ -435,7 +447,7 @@ function renderChallenges(){
     return;
   }
   card.hidden=false;
-  const sig=lang()+"|"+challengeMasteryLevel()+"|"+(S.activeChallenge||"")+"|"+
+  const sig=lang()+"|"+challengeMasteryLevel()+"|"+(S.activeChallenge||"")+"|"+(isChallengeRun()?1:0)+"|"+
     CHALLENGES.map(c=>S.challengesDone[c.id]?1:0).join("");
   if(sig!==challengesSig){
     challengesSig=sig;
@@ -458,7 +470,15 @@ function renderChallenges(){
       b.addEventListener("click",abandonChallenge));
   }
   const info=$("challengeActiveInfo"), ch=activeChallengeDef();
-  if(!ch){ info.hidden=true; return; }
+  if(!ch){
+    // Franchise de défi abandonnée (règle stricte v3.16) : le
+    // rappeler tant que la franchise n'est pas terminée.
+    if(isChallengeRun() && S.type){
+      info.hidden=false;
+      info.innerHTML=t("challengeRunAbandonedInfo");
+    }else info.hidden=true;
+    return;
+  }
   info.hidden=false;
   let timer="";
   if(ch.timeLimit){
@@ -474,12 +494,14 @@ function renderContract(){
   const pct=Math.min(100,100*(c.progress||0)/c.target);
   $("contractInfo").innerHTML=t("contractInfo",{type:typeLabel(c.type),
     name:itemName(c.type,c.item), rev:eur(c.progress||0),
-    target:eur(c.target), pct:trim(pct)});
+    target:eur(c.target), pct:trim(pct)})+
+    (isChallengeRun() && !c.claimed ? t("contractFrozenChallenge") : "");
   $("contractBar").firstElementChild.style.width=pct+"%";
   const btn=$("contractBtn");
   btn.textContent=c.claimed ? t("contractClaimed")
+    : isChallengeRun() ? t("contractClaimBlocked")
     : t("contractClaim",{vibe:trim(CONTRACT_VIBE)});
-  btn.disabled=!contractReached();
+  btn.disabled=!contractReached() || isChallengeRun();
 }
 
 // Valeur RÉELLE d'un nœud, majorée par les points non dépensés.

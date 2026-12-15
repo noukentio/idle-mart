@@ -11,6 +11,9 @@
 
 
 function checkGoals(){
+  // Règle stricte v3.16 : aucun objectif permanent ne se débloque
+  // pendant une franchise de défi.
+  if(isChallengeRun()) return;
   for(const g of GOALS){
     if(!S.goals[g.id] && g.test(S)){
       S.goals[g.id]=true;
@@ -31,10 +34,11 @@ function openShop(type){
 }
 function chooseSpecialization(i){
   if(!S.type || !S.awaitingSpecialization) return;
-  // Bazar (v3.15) : les 10 articles sont éligibles, même déjà
-  // Signature/Or d'origine — aucune variante n'est créditée, seul
+  // Franchise de défi (règle stricte v3.16, bazar inclus) : les 10
+  // articles sont éligibles, même déjà Signature/Or — leur bonus
+  // aide pendant le run, mais aucune variante n'est créditée, seul
   // l'objectif de revenus compte (point de défi à la validation).
-  if(!isBazar()){
+  if(!isChallengeRun() && !isBazar()){
     if(i!==null && goldSigned(i)) return; // déjà Signature Or : rien à gagner
     // Verrou v3.10 : pas de re-spécialisation Or avant la maîtrise du type.
     if(i!==null && signed(i) && !goldUnlocked(S.type)) return;
@@ -59,8 +63,12 @@ function buy(i){
   const cost=bulkCost(i,count);
   if(S.money<cost) return;
   S.money-=cost; S.owned[i]+=count;
-  S.stats.maxOwnedSingle=Math.max(S.stats.maxOwnedSingle,S.owned[i]);
-  if(S.owned.every(n=>n>=1)) S.stats.everComplete=true;
+  // Règle stricte v3.16 : les stats qui alimentent les objectifs
+  // permanents sont gelées pendant une franchise de défi.
+  if(!isChallengeRun()){
+    S.stats.maxOwnedSingle=Math.max(S.stats.maxOwnedSingle,S.owned[i]);
+    if(S.owned.every(n=>n>=1)) S.stats.everComplete=true;
+  }
   checkGoals(); save(); render();
 }
 function claimMilestone(i){
@@ -81,19 +89,23 @@ function resetRun(keepMoney){
 function endFranchise(unlockSignature){
   const oldType=S.type, spec=S.specialization;
   const wasMastered=mastered(oldType);
-  // Bazar (v3.15, décision d'Alexandre) : valider le prestige ne
-  // crédite AUCUNE Signature/Or, même si l'article spécialisé en a
-  // déjà une d'origine — juste le point de défi (plus bas), la vibe
-  // et la boutique de franchise comme d'habitude.
+  // Règle stricte v3.16 (décision d'Alexandre) : une franchise de
+  // défi — bazar inclus, abandonné ou non — ne rapporte AUCUN gain
+  // de progression : ni Signature/Or, ni vibe, ni boutique de
+  // franchise, ni stats de relance. Juste le point de défi si le
+  // prestige est validé sous contrainte (plus bas).
+  const strictRun = isChallengeRun();
   const bazarRun = oldType===BAZAR_TYPE;
-  const goldRun = !bazarRun && unlockSignature && spec!==null && signed(spec,oldType) && !goldSigned(spec,oldType);
-  S.vibe+=relaunchGain();
-  S.franchise+=1;
-  S.stats.relances+=1;
-  if(!bazarRun) S.stats.typesRelaunched[oldType]=true; // le bazar n'est pas un type
-  if(unlockSignature && spec!==null && !bazarRun){
-    if(goldRun) S.gold[oldType][spec]=true;
-    else S.signatures[oldType][spec]=true;
+  const goldRun = !strictRun && !bazarRun && unlockSignature && spec!==null && signed(spec,oldType) && !goldSigned(spec,oldType);
+  if(!strictRun){
+    S.vibe+=relaunchGain();
+    S.franchise+=1;
+    S.stats.relances+=1;
+    if(!bazarRun) S.stats.typesRelaunched[oldType]=true; // le bazar n'est pas un type
+    if(unlockSignature && spec!==null && !bazarRun){
+      if(goldRun) S.gold[oldType][spec]=true;
+      else S.signatures[oldType][spec]=true;
+    }
   }
   // Type 10/10 Or : +1 point d'arbre, une seule fois par type.
   let goldPoint=false;
@@ -116,30 +128,44 @@ function endFranchise(unlockSignature){
     }
     S.activeChallenge=null; S.challengeStartedAt=0;
   }
-  // Palier de défis franchi par cette maîtrise (v3.11) ?
-  const newlyUnlocked=syncChallengeUnlocks();
+  // Palier de défis franchi par cette maîtrise (v3.11) ? Jamais en
+  // franchise de défi (règle stricte, garde aussi dans la fonction).
+  const newlyUnlocked=strictRun ? [] : syncChallengeUnlocks();
+  // La franchise de défi se termine ici : la suivante est normale
+  // et regagne tout (Signature, vibe, franchise…).
+  S.challengeRun=false; S.activeChallenge=null; S.challengeStartedAt=0;
   S.type=null; resetRun(false);
-  $("chooseTitle").textContent = unlockSignature
+  $("chooseTitle").textContent = strictRun
     ? (bazarRun ? t("newFranchiseAfterBazar")
-       : t(goldRun?"newFranchiseAfterGold":"newFranchiseAfterSignature",{name:itemName(oldType,spec)}))
+       : t(unlockSignature?"newFranchiseAfterChallenge":"newFranchiseAfterChallengeRelaunch"))
+    : unlockSignature
+    ? t(goldRun?"newFranchiseAfterGold":"newFranchiseAfterSignature",{name:itemName(oldType,spec)})
     : t("newFranchiseAfterRelaunch");
-  checkGoals(); save(); render();
+  if(!strictRun) checkGoals();
+  save(); render();
   window.scrollTo({top:0,behavior:"smooth"});
   // File de toasts (v3.12) : aucun n'écrase l'autre, ils se succèdent
   // toutes les 3,8 s — point Or / défi, défis débloqués, révélation
   // Or à la maîtrise du type, révélation de l'arbre.
+  // Règle stricte : en fin de franchise de défi, le seul toast
+  // possible est celui du point de défi (ou de l'échec express) —
+  // aucun toast de gain qui n'a pas eu lieu.
   const toasts=[];
-  if(goldPoint)
-    toasts.push(t("goldTypeToast",{type:typeLabel(oldType),n:S.skillPoints}));
-  else if(challengeToast) toasts.push(challengeToast);
-  if(newlyUnlocked.length)
-    toasts.push(t("challengesUnlockedToast",
-      {names:newlyUnlocked.map(c=>challengeText(c)[0]).join(", ")}));
-  if(unlockSignature && !goldRun && mastered(oldType))
-    toasts.push(t(wasMastered?"typeMasteredToast":"goldRevealToast",
-      {type:typeLabel(oldType)}));
-  if(allMastered() && !Object.keys(S.skillTree).length && S.skillPoints===0)
-    toasts.push(t("treeRevealedToast"));
+  if(strictRun){
+    if(challengeToast) toasts.push(challengeToast);
+  }else{
+    if(goldPoint)
+      toasts.push(t("goldTypeToast",{type:typeLabel(oldType),n:S.skillPoints}));
+    else if(challengeToast) toasts.push(challengeToast);
+    if(newlyUnlocked.length)
+      toasts.push(t("challengesUnlockedToast",
+        {names:newlyUnlocked.map(c=>challengeText(c)[0]).join(", ")}));
+    if(unlockSignature && !goldRun && mastered(oldType))
+      toasts.push(t(wasMastered?"typeMasteredToast":"goldRevealToast",
+        {type:typeLabel(oldType)}));
+    if(allMastered() && !Object.keys(S.skillTree).length && S.skillPoints===0)
+      toasts.push(t("treeRevealedToast"));
+  }
   toasts.forEach((msg,i)=> i===0 ? toast(msg)
     : setTimeout(()=>toast(msg), i*3800));
 }
@@ -155,6 +181,9 @@ function startChallenge(id){
   if(!challengeUnlocked(ch)) return;
   if(S.type && !confirm(t("challengeStartConfirm",{label:challengeText(ch)[0]}))) return;
   S.activeChallenge=id; S.challengeStartedAt=Date.now();
+  // Règle stricte v3.16 : la franchise qui démarre est marquée
+  // franchise de défi jusqu'à sa fin, même après abandon du défi.
+  S.challengeRun=true;
   S.type=null; resetRun(false);
   choicesSig=""; itemsSig=""; shelvesSig="";
   if(ch.type) openShop(ch.type);
@@ -165,6 +194,9 @@ function startChallenge(id){
 function abandonChallenge(){
   const ch=activeChallengeDef();
   if(!ch) return;
+  // Abandonner lève la contrainte et perd le point, mais la
+  // franchise reste une franchise de défi (S.challengeRun) jusqu'à
+  // sa fin : aucun gain de progression, même en validant ensuite.
   S.activeChallenge=null; S.challengeStartedAt=0;
   save(); render();
   toast(t("challengeAbandonedToast",{label:challengeText(ch)[0]}));
@@ -178,6 +210,10 @@ function validatePrestige(){
 // --- Contrat quotidien (v3.9) --------------------------------------------
 function claimContract(){
   ensureContract();
+  // Règle stricte v3.16 : pas de réclamation pendant une franchise
+  // de défi (la vibe attendra la fin de la franchise, si le contrat
+  // du jour est toujours valable).
+  if(isChallengeRun()){ toast(t("contractBlockedChallenge")); return; }
   if(!contractReached()) return;
   S.contract.claimed=true; S.vibe+=CONTRACT_VIBE;
   save(); render();
@@ -204,7 +240,7 @@ function sacrificeShops(){
     S.gold[k]=Array(10).fill(false); // les points Or déjà gagnés le restent
   }
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
-  S.activeChallenge=null; S.challengeStartedAt=0;
+  S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false;
   S.skillPoints+=SACRIFICE_POINTS; S.sacrifices+=1;
   resetRun(false);
   $("chooseTitle").textContent=t("newStart");

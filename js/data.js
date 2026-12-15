@@ -72,6 +72,12 @@ const GOALS = [
 // une seule fois. Réussi en validant un prestige sous la contrainte
 // (express : en plus, dans le temps imparti). Les drapeaux sont appliqués
 // dans js/calculations.js et js/actions.js. Textes EN dans js/i18n.js.
+// Règle stricte (v3.16, décision d'Alexandre) : « les défis ne sont
+// pas censés aider à la progression en dehors des points qu'ils
+// débloquent ». Une franchise de défi (S.challengeRun, jusqu'à sa
+// fin même après abandon) ne rapporte ni Signature/Or, ni vibe, ni
+// boutique de franchise, ni pic, ni contrat, ni objectif permanent :
+// juste le point. Les Signature/Or déjà débloquées s'y appliquent.
 // Déblocage progressif (v3.11, décision d'Alexandre) : les points de
 // compétence sont réservés au milieu/fin de jeu. unlockMasteries = nombre
 // de types maîtrisés (10/10 Signature) requis ; la liste des défis
@@ -89,9 +95,9 @@ const CHALLENGES = [
   {id:"no_top", label:"Petits articles", desc:"Interdit d'acheter le dernier article du rayon.", noTop:true, unlockMasteries:3},
   {id:"double_objective", label:"Objectif doublé", desc:"L'objectif de revenus de spécialisation est doublé.", objectiveMult:2, unlockMasteries:3},
   // Bazar (v3.15, idée d'Alexandre) : type imposé « bazar », les 10
-  // articles les moins chers des 5 types. Aucune Signature créditée
-  // à la validation (décision d'Alexandre) : juste le point de défi.
-  {id:"bazar", label:"Bazar des bonnes affaires", desc:"Assortiment imposé : les 10 articles les moins chers des 5 types. Tes Signature déjà débloquées s'appliquent, mais aucune nouvelle à gagner : juste le point.", type:"bazar", bazar:true, unlockMasteries:3},
+  // articles les moins chers des 5 types. Règle stricte v3.16 :
+  // aucun gain de progression, juste le point de défi.
+  {id:"bazar", label:"Bazar des bonnes affaires", desc:"Assortiment imposé : les 10 articles les moins chers des 5 types. Tes Signature déjà débloquées s'appliquent, mais aucune nouvelle à gagner, et aucun autre gain de progression : juste le point.", type:"bazar", bazar:true, unlockMasteries:3},
   // Palier 5 types maîtrisés : fin de jeu, avec la révélation de l'arbre.
   {id:"hyper_no_franchise", label:"Hypermarché sans franchise", desc:"Type imposé, revenu de franchise à zéro.", type:"hypermarche", noFranchise:true, unlockMasteries:5},
   {id:"bakery_express", label:"Boulangerie express", desc:"Type imposé : valider le prestige en moins de 10 minutes.", type:"boulangerie", timeLimit:600, unlockMasteries:5},

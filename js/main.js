@@ -66,7 +66,8 @@ $("tabBar").addEventListener("keydown",e=>{
 // hors Boutique (v3.13.2). Même action, mêmes règles dans les deux cas.
 function shopClick(e){
   if(challengeFlag("noClick")) return; // défi Sans clic, les deux zones
-  const v=clickValue(); S.money+=v; S.stats.totalEarned+=v;
+  const v=clickValue(); S.money+=v;
+  if(!isChallengeRun()) S.stats.totalEarned+=v; // stats gelées en défi (v3.16)
   const card=$("headerCard"), rect=card.getBoundingClientRect();
   const f=document.createElement("span");
   f.className="floater"; f.textContent="+"+eur(v);
@@ -78,7 +79,8 @@ function shopClick(e){
   if(S.specialization!==null && pps()>0)
     S.specRevenue+=v*(itemPps(S.specialization)/pps());
   const contract=ensureContract();
-  if(S.type===contract.type && pps()>0)
+  // Règle stricte v3.16 : le contrat ne progresse pas en défi.
+  if(!isChallengeRun() && S.type===contract.type && pps()>0)
     contract.progress=(contract.progress||0)+v*(itemPps(contract.item)/pps());
   render();
 }
@@ -96,7 +98,7 @@ document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",(
 $("relaunchBtn").addEventListener("click",()=>{
   if(!canRelaunch()) return;
   if(S.specialization!==null && !objectiveReached() &&
-     !confirm(t("relaunchConfirm"))) return;
+     !confirm(t(isChallengeRun()?"relaunchConfirmChallenge":"relaunchConfirm"))) return;
   endFranchise(false);
 });
 $("validateBtn").addEventListener("click",validatePrestige);
@@ -108,14 +110,17 @@ $("renameBtn").addEventListener("click",()=>{
 });
 $("softResetBtn").addEventListener("click",()=>{
   if(!S.type || S.awaitingSpecialization ||
-     !confirm(t("softResetConfirm"))) return;
+     !confirm(t(isChallengeRun()?"softResetConfirmChallenge":"softResetConfirm"))) return;
+  // Règle stricte v3.16 : le reset doux lève la contrainte du défi
+  // (point perdu) mais la franchise reste une franchise de défi
+  // jusqu'à sa fin — pas de contournement par reset.
   S.activeChallenge=null; S.challengeStartedAt=0;
   resetRun(false); S.awaitingSpecialization=true; choicesSig=""; save(); render();
 });
 $("hardResetBtn").addEventListener("click",()=>{
   if(!confirm(t("hardResetConfirm"))) return;
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
-  S.activeChallenge=null; S.challengeStartedAt=0; resetRun(false);
+  S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false; resetRun(false);
   choicesSig=""; save(); render();
 });
 $("wipeBtn").addEventListener("click",()=>{
@@ -130,13 +135,19 @@ function tick(now){
   const dt=Math.min(1,(now-last)/1000); last=now;
   if(S.type && !S.awaitingSpecialization){
     const gain=pps()*dt;
-    S.money+=gain; S.stats.totalEarned+=gain;
+    S.money+=gain;
     if(S.specialization!==null) S.specRevenue+=itemPps(S.specialization)*dt;
-    const contract=ensureContract();
-    if(S.type===contract.type)
-      contract.progress=(contract.progress||0)+itemPps(contract.item)*dt;
-    S.peakPps=Math.max(S.peakPps,shopPps());
-    checkGoals();
+    // Règle stricte v3.16 : en franchise de défi, stats, contrat,
+    // pic de production et objectifs permanents sont gelés — seuls
+    // l'argent et l'objectif de spécialisation progressent.
+    if(!isChallengeRun()){
+      S.stats.totalEarned+=gain;
+      const contract=ensureContract();
+      if(S.type===contract.type)
+        contract.progress=(contract.progress||0)+itemPps(contract.item)*dt;
+      S.peakPps=Math.max(S.peakPps,shopPps());
+      checkGoals();
+    }
   }
   saveTimer+=dt;
   if(saveTimer>5){ saveTimer=0; save(); }

@@ -437,3 +437,57 @@ description du défi FR/EN).
   sur changement de type/spécialisation/signatures/langue) ;
   FR/EN complet (« Bargain Bazaar »). SAVE_KEY inchangée, README
   inchangé, note de version v3.15.
+
+## Règle stricte des défis (v3.16, décision d'Alexandre 2026-12-15)
+
+« Les défis ne sont pas censés aider à la progression en dehors des
+points qu'ils débloquent. » Option **stricte** choisie : aucun gain
+de progression pendant une franchise de défi, juste le point. La
+règle du bazar v3.15 (aucune Signature créditée) est généralisée à
+tous les défis et à toutes les fuites de progression.
+
+- **Marquage** : une franchise démarrée comme défi est marquée
+  `S.challengeRun=true` jusqu'à sa fin, **même si le défi est
+  abandonné** en cours de route (abandon, reset doux) : la
+  contrainte est levée et le point perdu, mais la franchise reste
+  une franchise de défi — sinon abandon puis validation/relance
+  normale contournerait la règle. L'abandon le dit clairement
+  FR/EN. Migration : sauvegarde avec `activeChallenge` →
+  `challengeRun=true` ; franchise bazar en cours → `true` aussi (le
+  bazar ne naît que d'un défi) ; sans boutique ni défi actif, pas
+  de marquage. Hard reset, sacrifice et suppression repartent sans
+  marquage ; la franchise suivant une franchise de défi est normale
+  et regagne tout.
+- **Gelés pendant le run** : validation du prestige sans Signature,
+  sans Or, sans point Or de type complet ; aucune vibe de relance
+  (bazar inclus : la vibe par article n°2 de la v3.15 disparaît),
+  aucune boutique de franchise, stats de relance/types relancés
+  inchangées ; **pic de production gelé** (il alimente le revenu de
+  franchise) ; contrat quotidien sans progression et réclamation
+  bloquée pendant le run (message clair, réclamable après la
+  franchise si toujours le même jour, badge de réclamation masqué) ;
+  aucun objectif permanent débloqué, stats qui les alimentent
+  gelées (`maxOwnedSingle`, `everComplete`, `totalEarned`) ;
+  relancer sans valider ne rapporte rien non plus. Aucun toast de
+  gain en fin de franchise de défi : seul le toast du point (ou de
+  l'échec express).
+- **Permis pendant le run** : gagner de l'argent, faire progresser
+  l'objectif de spécialisation (c'est le défi lui-même), paliers ×2
+  du run, clic, gains hors-ligne en argent/objectif. Les
+  Signature/Or **déjà débloquées s'appliquent** pendant le run
+  (règle bazar généralisée) ; dépenser des points d'arbre déjà
+  détenus reste possible.
+- **Objectif de spécialisation en défi** : objectif Signature
+  normal (100× prix de base ×5^maîtrises ; bazar : sa formule
+  adaptée), **jamais l'objectif Or** même si l'article est déjà
+  Signature. Choix de spécialisation : tous les articles proposés
+  (déjà Signature/Or compris, leur bonus aide), textes FR/EN
+  honnêtes — aucune variante à gagner, juste le point. Boutons
+  relance/validation : gains affichés à zéro / mention explicite.
+  Intro de la section défis : la règle stricte énoncée clairement
+  FR/EN. Anti-spoil Or préservé (variantes neutres avant
+  révélation, une spécialisation signée en défi n'est pas une
+  course à l'Or).
+- SAVE_KEY inchangée, README inchangé, note de version v3.16.
+  (La section Bazar ci-dessus décrit la v3.15 : sa vibe de relance
+  et sa boutique de franchise sont remplacées par cette règle.)
