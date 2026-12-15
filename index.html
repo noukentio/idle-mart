@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idle Mart — Empire de quartier</title>
+<style>
+  :root{
+    --bg:#fff4e3; --card:#fffaf1; --ink:#4a3428; --muted:#8a7163;
+    --accent:#39b98a; --accent2:#f2a7c3; --violet:#8b6fd8; --line:#f0ddc4;
+    --shadow:0 10px 30px rgba(122,84,50,.14);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(180deg,#ffeeda,var(--bg));color:var(--ink)}
+  main{max-width:760px;margin:0 auto;padding:16px 14px 48px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:18px;margin-bottom:14px}
+  h1{font-size:1rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0;text-align:center}
+  .money{font-size:2.6rem;font-weight:800;text-align:center;line-height:1.1}
+  .pps{text-align:center;color:var(--accent);font-weight:700}
+  .sub{text-align:center;color:var(--violet);font-weight:600;font-size:.92rem;margin-top:2px}
+  .shelves{margin:16px 0 4px}
+  .shelf{display:flex;justify-content:space-around;align-items:flex-end;min-height:56px;border-bottom:10px solid #eebd8d;border-radius:6px;padding:0 6px}
+  .slot{text-align:center;font-size:1.9rem;position:relative;line-height:1}
+  .slot small{display:block;font-size:.68rem;color:var(--muted);font-weight:700;margin-top:2px}
+  .slot.empty{opacity:.18;filter:grayscale(1)}
+  button{font:inherit;border:0;border-radius:16px;padding:12px 16px;font-weight:700;cursor:pointer;background:#f6e7d2;color:var(--ink)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:linear-gradient(90deg,#b79ced,var(--accent2));color:#3d2b52;width:100%;font-size:1.05rem}
+  button.buy{background:#bfe9d6;min-width:118px}
+  button.buy:not(:disabled):hover{background:#a5dec4}
+  .modes{display:flex;gap:10px;margin:12px 0}
+  .modes button{flex:1}
+  .modes button.on{background:var(--accent2)}
+  .item{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px 12px;margin-bottom:8px}
+  .item .icon{font-size:1.8rem;width:48px;height:48px;display:grid;place-items:center;background:#fdf0dc;border-radius:14px}
+  .item .grow{flex:1;min-width:0}
+  .item .name{font-weight:800}
+  .item .meta{color:var(--muted);font-size:.88rem}
+  .next{color:var(--violet);font-size:.8rem;font-weight:700}
+  h2{font-size:1.05rem;margin:4px 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .type{text-align:left;background:#fff;border:2px solid var(--line)}
+  .type:hover{border-color:var(--accent)}
+  .type b{display:block;font-size:1.05rem;margin-bottom:4px}
+  .type span{color:var(--muted);font-size:.88rem;font-weight:500}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
+  .row:last-child{border-bottom:0}
+  .done{color:var(--accent);font-weight:800}
+  .banner{background:#e7f7ef;border:1px solid #bfe9d6;border-radius:16px;padding:12px 14px;margin-bottom:14px;font-weight:600}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#3d2b52;color:#fff;padding:12px 18px;border-radius:16px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center;z-index:5}
+  .toast.show{opacity:1}
+  input{font:inherit;padding:11px 14px;border-radius:14px;border:1px solid var(--line);width:100%;margin-bottom:10px;background:#fff;color:var(--ink)}
+  .danger{background:#e5484d;color:#fff;width:100%}
+  .stack{display:grid;gap:10px}
+  .hint{color:var(--muted);font-size:.9rem}
+  footer{text-align:center;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+  <div id="offline" class="banner" hidden></div>
+
+  <section class="card" id="headerCard">
+    <h1 id="shopName">Idle Mart</h1>
+    <div class="money" id="money">0 €</div>
+    <div class="pps" id="pps"></div>
+    <div class="sub" id="breakdown"></div>
+    <div class="shelves" id="shelves"></div>
+    <button class="primary" id="clickBtn"></button>
+  </section>
+
+  <section class="card" id="chooseCard" hidden>
+    <h2 id="chooseTitle">Ouvrir ta première boutique</h2>
+    <p class="hint">Le type se choisit à l'ouverture. Chaque relance dans un type augmente sa <b>maîtrise permanente</b> : +15&nbsp;% pour ce type, et +3&nbsp;% global par niveau de maîtrise total, tous types confondus. Roter les boutiques paie, comme des classes qui laissent un bonus derrière elles.</p>
+    <div class="grid" id="typeGrid"></div>
+  </section>
+
+  <section id="shopSection" hidden>
+    <div class="modes" role="group" aria-label="Quantité d'achat">
+      <button data-mode="1">×1</button>
+      <button data-mode="10">×10</button>
+      <button data-mode="max">MAX</button>
+    </div>
+    <div id="items"></div>
+    <section class="card">
+      <h2>✨ Relancer la boutique</h2>
+      <p class="hint" id="relaunchInfo"></p>
+      <button class="primary" id="relaunchBtn">Relancer la boutique</button>
+    </section>
+  </section>
+
+  <section class="card">
+    <h2>Maîtrises permanentes</h2>
+    <div id="masteries"></div>
+  </section>
+
+  <section class="card">
+    <h2>Objectifs — bonus permanents</h2>
+    <p class="hint">Conditions concrètes, bonus définitifs. Une fois débloqués, ils survivent à toutes les relances et aux resets.</p>
+    <div id="goals"></div>
+  </section>
+
+  <section class="card">
+    <h2>Réglages boutique</h2>
+    <input id="renameInput" maxlength="32" aria-label="Nom de la boutique" placeholder="Nom de la boutique">
+    <div class="stack">
+      <button id="renameBtn">Renommer la boutique</button>
+      <button id="softResetBtn">Reset doux (garde franchise, vibe et maîtrises)</button>
+      <button id="hardResetBtn">Reset dur (garde maîtrises et objectifs)</button>
+      <button class="danger" id="wipeBtn">Supprimer la sauvegarde</button>
+      <p class="hint">Le reset doux recommence le run sans bonus de relance. Le reset dur recommence le magasin mais garde les maîtrises et les objectifs. Supprimer efface tout.</p>
+    </div>
+  </section>
+
+  <footer>Idle Mart v1 — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h, 12&nbsp;h en Maison).</footer>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const SAVE_KEY = "idle-mart-save-v1";
+const COSTS = [10,80,600,4500,34000,260000,2000000,15000000,110000000,850000000];
+const PRODS = [0.5,2.5,12,60,320,1800,10500,62000,380000,2400000];
+const GROWTH = 1.15;
+const MILESTONES = [25,50,75,100,150,200,300,400,500];
+
+const TYPES = {
+  quincaillerie:{label:"Quincaillerie",icon:"🔧",perk:"Robuste : coûts −5 %",items:[
+    ["Clous Signature","🔩"],["Marteau","🔨"],["Tournevis","🪛"],["Seau","🪣"],["Règle","📏"],
+    ["Clé à molette","🔧"],["Lunettes de protection","🥽"],["Boîte à outils","🧰"],["Échelle","🪜"],["Scie électrique","⚙️"]]},
+  epicerie:{label:"Épicerie",icon:"🥬",perk:"Fraîcheur : clic ×2",items:[
+    ["Pommes du marché","🍎"],["Lait frais","🥛"],["Fromage affiné","🧀"],["Café en grains","☕"],["Miel local","🍯"],
+    ["Confiture maison","🍓"],["Huile d'olive","🫒"],["Chocolat fin","🍫"],["Épices rares","🌶️"],["Truffe noire","🍄"]]},
+  boulangerie:{label:"Boulangerie",icon:"🥐",perk:"Fournée du matin : +25 % les 10 premières minutes du run",items:[
+    ["Baguette","🥖"],["Croissant","🥐"],["Pain au chocolat","🍫"],["Brioche","🍞"],["Tarte au citron","🍋"],
+    ["Éclair","🧁"],["Macarons","🍬"],["Gâteau signature","🍰"],["Pièce montée","🎂"],["Croissant doré","👑"]]},
+  maison:{label:"Maison",icon:"🏠",perk:"Cocon : gains hors-ligne plafonnés à 12 h au lieu de 8 h",items:[
+    ["Bougie parfumée","🕯️"],["Plante verte","🪴"],["Coussin moelleux","🛋️"],["Lampe douce","💡"],["Chaise design","🪑"],
+    ["Table en chêne","🪵"],["Canapé cosy","🛏️"],["Bibliothèque","📚"],["Piano droit","🎹"],["Véranda","🌿"]]},
+  hypermarche:{label:"Hypermarché",icon:"🛒",perk:"Volume : paliers ×2 dès 20 exemplaires au lieu de 25",items:[
+    ["Caddie","🛒"],["Promo du jour","🏷️"],["Rayon frais","🥩"],["Électroménager","🔌"],["Jouets","🧸"],
+    ["Textile","👕"],["Drive","🚗"],["Galerie marchande","🏬"],["Entrepôt géant","🏭"],["Hyper-drive","🚀"]]}
+};
+
+const GOALS = [
+  {id:"rayon25", label:"Posséder 25 exemplaires du premier article", bonus:"+10 % de production globale",
+   test:s=>s.owned[0]>=25},
+  {id:"complete", label:"Stocker au moins 1 exemplaire de chaque article", bonus:"+10 % de production globale",
+   test:s=>s.stats.everComplete},
+  {id:"relaunch1", label:"Relancer une première boutique", bonus:"le clic vaut 15 % de la production/s au lieu de 10 %",
+   test:s=>s.stats.relances>=1},
+  {id:"types3", label:"Relancer dans 3 types de boutique différents", bonus:"+15 % de production globale",
+   test:s=>Object.keys(s.stats.typesRelaunched).length>=3},
+  {id:"stock100", label:"Posséder 100 exemplaires d'un même article", bonus:"coûts −5 %",
+   test:s=>s.stats.maxOwnedSingle>=100},
+  {id:"franchise5", label:"Ouvrir 5 boutiques en franchise", bonus:"franchise : 1,5 % du pic/s par boutique au lieu de 1 %",
+   test:s=>s.franchise>=5}
+];
+
+function freshState(){
+  return {
+    version:1, shopName:"Idle Mart", type:null, money:20,
+    owned:Array(10).fill(0), runStartedAt:Date.now(),
+    vibe:0, franchise:0, peakPps:0,
+    masteries:Object.fromEntries(Object.keys(TYPES).map(k=>[k,0])),
+    goals:{}, buyMode:"1", lastSeen:Date.now(),
+    stats:{relances:0, typesRelaunched:{}, everComplete:false, maxOwnedSingle:0, totalEarned:0}
+  };
+}
+let S = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return freshState();
+    const parsed = JSON.parse(raw);
+    const base = freshState();
+    return {...base, ...parsed,
+      masteries:{...base.masteries, ...(parsed.masteries||{})},
+      stats:{...base.stats, ...(parsed.stats||{})}};
+  }catch(e){ return freshState(); }
+}
+function save(){ S.lastSeen = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
+
+function fmt(n){
+  if(!isFinite(n)) return "∞";
+  const units = [[1e15,"P"],[1e12,"T"],[1e9,"B"],[1e6,"M"],[1e3,"K"]];
+  for(const [v,u] of units) if(Math.abs(n)>=v) return trim(n/v)+u;
+  return trim(n);
+}
+function trim(n){ return n>=100 ? Math.round(n).toString() : (Math.round(n*10)/10).toString().replace(".",","); }
+function eur(n){ return fmt(n)+" €"; }
+
+function milestoneMult(i){
+  const start = S.type==="hypermarche" ? 20 : 25;
+  let m = 1;
+  for(const t of MILESTONES){ const th = t===25 ? start : t; if(S.owned[i]>=th) m*=2; }
+  return m;
+}
+function nextMilestone(i){
+  const start = S.type==="hypermarche" ? 20 : 25;
+  for(const t of MILESTONES){ const th = t===25 ? start : t; if(S.owned[i]<th) return th; }
+  return null;
+}
+function totalMastery(){ return Object.values(S.masteries).reduce((a,b)=>a+b,0); }
+function globalMult(){
+  let m = (1+S.vibe) * (1+0.03*totalMastery());
+  if(S.type) m *= 1+0.15*(S.masteries[S.type]||0);
+  if(S.goals.rayon25) m*=1.10;
+  if(S.goals.complete) m*=1.10;
+  if(S.goals.types3) m*=1.15;
+  if(S.type==="boulangerie" && Date.now()-S.runStartedAt < 10*60*1000) m*=1.25;
+  return m;
+}
+function itemPps(i){ return S.owned[i]*PRODS[i]*milestoneMult(i)*globalMult(); }
+function shopPps(){ return S.type ? COSTS.reduce((sum,_,i)=>sum+itemPps(i),0) : 0; }
+function franchisePps(){
+  const rate = S.goals.franchise5 ? 0.015 : 0.01;
+  return S.franchise * rate * S.peakPps;
+}
+function pps(){ return shopPps()+franchisePps(); }
+function clickValue(){
+  const share = S.goals.relaunch1 ? 0.15 : 0.10;
+  let v = Math.max(1, pps()*share);
+  if(S.type==="epicerie") v*=2;
+  return v;
+}
+function costMult(){
+  let m = 1;
+  if(S.type==="quincaillerie") m*=0.95;
+  if(S.goals.stock100) m*=0.95;
+  return m;
+}
+function bulkCost(i, count){
+  const first = COSTS[i]*Math.pow(GROWTH,S.owned[i])*costMult();
+  return first*(Math.pow(GROWTH,count)-1)/(GROWTH-1);
+}
+function maxAffordable(i){
+  const first = COSTS[i]*Math.pow(GROWTH,S.owned[i])*costMult();
+  if(S.money < first) return 0;
+  return Math.floor(Math.log(1 + S.money*(GROWTH-1)/first)/Math.log(GROWTH));
+}
+function buyCount(i){
+  if(S.buyMode==="max") return Math.max(0,maxAffordable(i));
+  return parseInt(S.buyMode,10);
+}
+
+const $ = id => document.getElementById(id);
+let toastTimer=null;
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3200);
+}
+
+function checkGoals(){
+  for(const g of GOALS){
+    if(!S.goals[g.id] && g.test(S)){
+      S.goals[g.id]=true;
+      toast("🎯 Objectif débloqué : "+g.label+" — "+g.bonus);
+    }
+  }
+}
+
+function render(){
+  $("shopName").textContent = S.shopName + (S.type ? " · "+TYPES[S.type].label : "");
+  $("money").textContent = eur(S.money);
+  $("pps").textContent = "+"+fmt(pps())+"/s";
+  $("breakdown").textContent =
+    "rayons +"+fmt(shopPps())+"/s · franchise +"+fmt(franchisePps())+"/s · "+
+    S.franchise+" boutique"+(S.franchise>1?"s":"")+" · ×"+trim(1+S.vibe)+" vibe";
+  $("clickBtn").textContent = "Toucher le magasin (+"+eur(clickValue())+")";
+  $("chooseCard").hidden = !!S.type;
+  $("shopSection").hidden = !S.type;
+  renderShelves(); renderItems(); renderRelaunch(); renderMasteries(); renderGoals(); renderModes();
+}
+function renderShelves(){
+  const items = S.type ? TYPES[S.type].items : TYPES.quincaillerie.items;
+  let html="";
+  for(let row=0;row<2;row++){
+    html+='<div class="shelf">';
+    for(let col=0;col<5;col++){
+      const i=row*5+col;
+      const owned=S.owned[i];
+      html+='<div class="slot'+(owned?"":" empty")+'" title="'+items[i][0]+'">'+items[i][1]+
+            "<small>"+(owned?fmt(owned):"—")+"</small></div>";
+    }
+    html+="</div>";
+  }
+  $("shelves").innerHTML=html;
+}
+let itemsSig="";
+function renderItems(){
+  if(!S.type){ if(itemsSig!=="none"){itemsSig="none";$("items").innerHTML="";} return; }
+  // Ne reconstruire la liste que si quelque chose de visible change,
+  // sinon les boutons seraient recréés sous le doigt/curseur.
+  const sig=S.type+"|"+S.buyMode+"|"+S.owned.join(",")+"|"+
+    COSTS.map((_,i)=>S.money>=bulkCost(i,S.buyMode==="max"?Math.max(1,buyCount(i)):buyCount(i))?1:0).join("");
+  if(sig===itemsSig) return;
+  itemsSig=sig;
+  const items=TYPES[S.type].items;
+  $("items").innerHTML = items.map((it,i)=>{
+    const count=buyCount(i);
+    const shown = S.buyMode==="max" ? Math.max(1,count) : count;
+    const cost=bulkCost(i,shown);
+    const can=S.money>=cost && count>0;
+    const next=nextMilestone(i);
+    return '<div class="item"><div class="icon">'+it[1]+'</div><div class="grow">'+
+      '<div class="name">'+it[0]+'</div>'+
+      '<div class="meta">Possédé '+fmt(S.owned[i])+" · +"+fmt(itemPps(i))+"/s · ×"+fmt(milestoneMult(i))+"</div>"+
+      (next?'<div class="next">Palier ×2 à '+next+" exemplaires</div>":"")+
+      '</div><button class="buy" data-buy="'+i+'" '+(can?"":"disabled")+">Buy ×"+shown+"<br>"+eur(cost)+"</button></div>";
+  }).join("");
+  document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(+b.dataset.buy)));
+}
+function relaunchGain(){ return 0.07*S.owned[9]; }
+function canRelaunch(){ return !!S.type && S.owned.every(n=>n>=1); }
+function renderRelaunch(){
+  const info=$("relaunchInfo"), btn=$("relaunchBtn");
+  if(!S.type) return;
+  if(canRelaunch()){
+    info.innerHTML="Tu as stocké chaque article ! Le rebrand remet les stocks à zéro, ajoute <b>+"+
+      trim(relaunchGain())+" de vibe</b> (×"+trim(1+S.vibe+relaunchGain())+" au total, soit +0,07 par "+
+      TYPES[S.type].items[9][0]+" possédé : "+S.owned[9]+"), <b>+1 boutique en franchise</b> et <b>+1 maîtrise "+
+      TYPES[S.type].label+"</b>. Stocke plus du SKU du haut pour un plus gros bonus.";
+    btn.disabled=false;
+  }else{
+    const missing=S.owned.filter(n=>n<1).length;
+    info.textContent="Condition concrète : stocker au moins 1 exemplaire de chaque article. Il en manque encore "+missing+". Le bonus vaudra +0,07 de vibe par exemplaire de l'article du haut.";
+    btn.disabled=true;
+  }
+}
+function renderMasteries(){
+  $("masteries").innerHTML = Object.entries(TYPES).map(([k,t])=>
+    '<div class="row"><span>'+t.icon+" "+t.label+'</span><span>maîtrise <b>'+(S.masteries[k]||0)+
+    "</b> · +"+(15*(S.masteries[k]||0))+" % dans ce type</span></div>").join("")+
+    '<div class="row"><span>Bonus croisé (tous types)</span><b>+'+(3*totalMastery())+" % global</b></div>";
+}
+function renderGoals(){
+  $("goals").innerHTML = GOALS.map(g=>
+    '<div class="row"><span>'+(S.goals[g.id]?"✅":"⬜")+" "+g.label+"<br><small>"+g.bonus+"</small></span>"+
+    (S.goals[g.id]?'<span class="done">permanent</span>':"")+"</div>").join("");
+}
+function renderModes(){
+  document.querySelectorAll("[data-mode]").forEach(b=>
+    b.classList.toggle("on", b.dataset.mode===S.buyMode));
+}
+function renderTypeChoices(){
+  $("typeGrid").innerHTML = Object.entries(TYPES).map(([k,t])=>
+    '<button class="type" data-type="'+k+'"><b>'+t.icon+" "+t.label+"</b><span>"+t.perk+
+    "<br>Maîtrise actuelle : "+(S.masteries[k]||0)+"</span></button>").join("");
+  document.querySelectorAll("[data-type]").forEach(b=>
+    b.addEventListener("click",()=>openShop(b.dataset.type)));
+}
+
+function openShop(type){
+  S.type=type; S.owned=Array(10).fill(0); S.money=Math.max(S.money,20);
+  S.runStartedAt=Date.now();
+  save(); render();
+  toast(TYPES[type].icon+" "+TYPES[type].label+" ouverte. À toi de remplir les rayons !");
+}
+function buy(i){
+  const count=buyCount(i);
+  if(count<=0) return;
+  const cost=bulkCost(i,count);
+  if(S.money<cost) return;
+  S.money-=cost; S.owned[i]+=count;
+  S.stats.maxOwnedSingle=Math.max(S.stats.maxOwnedSingle,S.owned[i]);
+  if(S.owned.every(n=>n>=1)) S.stats.everComplete=true;
+  checkGoals(); save(); render();
+}
+function resetRun(keepMoney){
+  S.owned=Array(10).fill(0);
+  S.money=keepMoney?Math.max(S.money,20):20;
+  S.runStartedAt=Date.now();
+}
+
+$("clickBtn").addEventListener("click",()=>{
+  const v=clickValue(); S.money+=v; S.stats.totalEarned+=v; render();
+});
+document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{
+  S.buyMode=b.dataset.mode; save(); render();
+}));
+$("relaunchBtn").addEventListener("click",()=>{
+  if(!canRelaunch()) return;
+  const oldType=S.type;
+  S.vibe+=relaunchGain();
+  S.franchise+=1;
+  S.masteries[oldType]=(S.masteries[oldType]||0)+1;
+  S.stats.relances+=1;
+  S.stats.typesRelaunched[oldType]=true;
+  S.type=null; resetRun(false);
+  $("chooseTitle").textContent="Relance réussie ! Choisir le prochain type de boutique";
+  checkGoals(); save(); renderTypeChoices(); render();
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+$("renameBtn").addEventListener("click",()=>{
+  const name=$("renameInput").value.trim();
+  if(name){ S.shopName=name; save(); render(); toast("Boutique renommée : "+name); }
+});
+$("softResetBtn").addEventListener("click",()=>{
+  if(!S.type || !confirm("Reset doux : recommencer ce run sans bonus de relance ? Franchise, vibe et maîtrises sont gardées.")) return;
+  resetRun(false); save(); render();
+});
+$("hardResetBtn").addEventListener("click",()=>{
+  if(!confirm("Reset dur : perdre franchise et vibe, garder maîtrises et objectifs ?")) return;
+  S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null; resetRun(false);
+  $("chooseTitle").textContent="Nouveau départ — choisir un type de boutique";
+  save(); renderTypeChoices(); render();
+});
+$("wipeBtn").addEventListener("click",()=>{
+  if(!confirm("Supprimer définitivement la sauvegarde Idle Mart ?")) return;
+  if(!confirm("Vraiment tout effacer, maîtrises et objectifs compris ?")) return;
+  localStorage.removeItem(SAVE_KEY); S=freshState();
+  $("chooseTitle").textContent="Ouvrir ta première boutique";
+  save(); renderTypeChoices(); render();
+});
+
+// Gains hors-ligne
+(function offline(){
+  const elapsed=(Date.now()-(S.lastSeen||Date.now()))/1000;
+  if(S.type && elapsed>60){
+    const cap=(S.type==="maison"?12:8)*3600;
+    const gain=pps()*Math.min(elapsed,cap)*0.5;
+    if(gain>0){
+      S.money+=gain; S.stats.totalEarned+=gain;
+      const el=$("offline"); el.hidden=false;
+      el.textContent="🌙 Pendant ton absence ("+Math.round(Math.min(elapsed,cap)/60)+
+        " min comptées), la boutique a rapporté "+eur(gain)+" (50 % du rythme normal).";
+    }
+  }
+})();
+
+let last=performance.now(), saveTimer=0, lastRender=0;
+function tick(now){
+  const dt=Math.min(1,(now-last)/1000); last=now;
+  if(S.type){
+    const gain=pps()*dt;
+    S.money+=gain; S.stats.totalEarned+=gain;
+    S.peakPps=Math.max(S.peakPps,shopPps());
+    checkGoals();
+  }
+  saveTimer+=dt;
+  if(saveTimer>5){ saveTimer=0; save(); }
+  if(now-lastRender>100){ lastRender=now; render(); }
+  requestAnimationFrame(tick);
+}
+renderTypeChoices();
+render();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
