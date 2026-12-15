@@ -116,3 +116,12 @@ Notes pour les ajouts courants :
 3. Les points sensibles à retester après un refactor : relance dès 1 article
    du haut, sacrifice à ×2, spécialisation à 10/10 signatures, paliers de
    revenus ×2 à 10/100/1000, gains hors-ligne.
+
+## Cache navigateur (important à chaque version)
+
+`index.html` charge `style.css` et chaque `js/*.js` avec un suffixe
+`?v=<version>` (ex. `js/render.js?v=3.4.1`). **À chaque nouvelle version,
+incrémenter ce suffixe partout** (et le pied de page dans `index.html` +
+`js/i18n.js`). Sans ça, le navigateur peut mélanger un nouvel `index.html`
+avec d'anciens scripts en cache et le jeu casse (vécu en v3.4 : façade
+sans style, pied de page de l'ancienne version, plus rien ne répondait).
