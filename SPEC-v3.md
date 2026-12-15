@@ -130,3 +130,12 @@ affichés sur les cartes de choix, triées de la plus facile à la plus dure.
 Simulation (joueur optimal, idle pur, type frais) : première Signature de
 ~49 s (boulangerie) à ~3,7 min (hypermarché), maîtrise d'un type entre
 2,1 h et 2,4 h pour tous — la difficulté change le profil, pas un mur.
+
+## Plan semaine (décision d'Alexandre, 2026-12-15)
+
+Cible : un joueur acharné (~25 h actives) finit en une semaine.
+Direction choisie : chiffres + Signature Or + défis (+ contrats
+quotidiens, points d'arbre multi-sources). v3.6 = socle chiffres :
+franchise 0,2 % du pic par boutique (0,3 % après l'objectif 5 boutiques),
+objectif de spécialisation ×5 par type déjà maîtrisé, note de version
+dans les réglages. Suite : v3.7 Signature Or, v3.8 défis, v3.9 contrats.

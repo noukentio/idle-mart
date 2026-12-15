@@ -36,6 +36,7 @@ function renderFacade(){
 }
 
 function render(){
+  $("news36").textContent=t("news36");
   renderFacade();
   $("money").textContent = eur(S.money);
   $("pps").textContent = "+"+fmt(pps())+"/s";
@@ -82,7 +83,7 @@ function renderChoices(){
       '<button class="type" data-spec="none"><b>'+t("noSpec")+'</b><span>'+t("noSpecDesc")+'</span></button>'+
       ty.items.map((it,i)=>signed(i)?"":
         '<button class="type" data-spec="'+i+'"><b>'+it[1]+" "+itemName(S.type,i)+'</b><span>'+
-        t("objectiveOf",{v:eur(OBJECTIVE_COST_MULT*COSTS[i]*(hasNode("sig_objectif")?0.7:1))})+"</span></button>").join("");
+        t("objectiveOf",{v:eur(objectiveTargetFor(i))})+"</span></button>").join("");
     document.querySelectorAll("[data-spec]").forEach(b=>
       b.addEventListener("click",()=>{ choicesSig="";
         chooseSpecialization(b.dataset.spec==="none"?null:+b.dataset.spec); }));

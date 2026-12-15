@@ -108,9 +108,16 @@ function relaunchGain(){
   return VIBE_PER_TOP_ARTICLE*S.owned[9]*(hasNode("fr_vibe") ? 1+0.5*treeFactor() : 1);
 }
 function canRelaunch(){ return !!S.type && !S.awaitingSpecialization && S.owned[9]>=1; }
+// Nombre de types maîtrisés (10/10 Signature) : pilote la croissance
+// de l'objectif de spécialisation (x5 par type, plan semaine v3.6).
+function masteredCount(){ return Object.keys(TYPES).filter(mastered).length; }
+function objectiveTargetFor(i){
+  return OBJECTIVE_COST_MULT*COSTS[i]*Math.pow(OBJECTIVE_PER_MASTERY,masteredCount())
+    *(hasNode("sig_objectif") ? 0.7 : 1);
+}
 function objectiveTarget(){
   if(S.specialization===null) return null;
-  return OBJECTIVE_COST_MULT*COSTS[S.specialization]*(hasNode("sig_objectif") ? 0.7 : 1);
+  return objectiveTargetFor(S.specialization);
 }
 function objectiveReached(){
   return S.specialization!==null && S.specRevenue>=objectiveTarget();

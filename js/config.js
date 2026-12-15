@@ -28,8 +28,9 @@ const SPEC_BONUS = 1.25;             // produit spécialisé : +25 % pendant la 
 const SPEC_MALUS = 0.2;              // autres produits : x0,2 pendant la franchise
 const SPEC_MALUS_TREE = 0.4;         // ... x0,4 avec le nœud d'arbre « Malus adouci »
 const OBJECTIVE_COST_MULT = 100;     // objectif de revenus = 100 x prix de base du produit spécialisé
-const FRANCHISE_RATE = 0.01;         // par boutique en franchise : 1 % du pic de production/s
-const FRANCHISE_RATE_GOAL = 0.015;   // ...1,5 % après l'objectif « 5 boutiques »
+const OBJECTIVE_PER_MASTERY = 5;     // ... x5 par type déjà maîtrisé (plan semaine v3.6)
+const FRANCHISE_RATE = 0.002;        // par boutique en franchise : 0,2 % du pic de production/s
+const FRANCHISE_RATE_GOAL = 0.003;   // ...0,3 % après l'objectif « 5 boutiques »
 const OFFLINE_RATE = 0.5;
 const OFFLINE_CAP_HOURS = 8;
 const UNSPENT_POINT_BONUS = 0.10;    // +10 % aux bonus d'arbre par point non dépensé

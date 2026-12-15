@@ -45,7 +45,7 @@ const GOALS = [
    test:s=>Object.keys(s.stats.typesRelaunched).length>=3},
   {id:"stock100", label:"Posséder 100 exemplaires d'un même article", bonus:"coûts -5 %",
    test:s=>s.stats.maxOwnedSingle>=100},
-  {id:"franchise5", label:"Ouvrir 5 boutiques en franchise", bonus:"franchise : 1,5 % du pic/s par boutique au lieu de 1 %",
+  {id:"franchise5", label:"Ouvrir 5 boutiques en franchise", bonus:"franchise : 0,3 % du pic/s par boutique au lieu de 0,2 %",
    test:s=>s.franchise>=5},
   {id:"signature1", label:"Débloquer un premier produit Signature", bonus:"+10 % de production globale",
    test:s=>Object.values(s.signatures||{}).flat().filter(Boolean).length>=1},
