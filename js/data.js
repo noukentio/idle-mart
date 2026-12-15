@@ -67,7 +67,7 @@ const GOALS = [
 // re-verrouille rien.
 const CHALLENGES = [
   // Palier 1 type maîtrisé : les défis « doux », milieu de jeu.
-  {id:"no_click", label:"Sans clic", desc:"La façade ne rapporte rien : que les rayons.", noClick:true, unlockMasteries:1},
+  {id:"no_click", label:"Sans clic", desc:"Ni la façade ni le montant ne rapportent rien : que les rayons.", noClick:true, unlockMasteries:1},
   {id:"mono", label:"Mono-produit", desc:"Achats limités au produit spécialisé.", mono:true, unlockMasteries:1},
   {id:"no_milestones", label:"Sans paliers", desc:"Les bonus de palier x2 sont désactivés.", noMilestones:true, unlockMasteries:1},
   // Palier 3 types maîtrisés.

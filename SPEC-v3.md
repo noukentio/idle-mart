@@ -298,6 +298,16 @@ gênent » — onglets **Boutique / Progression / Compétences / Réglages**.
   inchangé. Transition douce padding/taille d'argent (coupée par
   `prefers-reduced-motion`). Les petits clients ne spawnent pas
   scène masquée et reprennent au retour en Boutique.
+- **Clic sur le montant hors Boutique (v3.13.2, demande
+  d'Alexandre)** : la façade masquée en compact, la ligne
+  argent + rythme entière devient cliquable (zone tactile généreuse,
+  mention « 👆 +X € », aria-label avec le gain réel, focusable
+  Entrée/Espace) et déclenche exactement la même action que le clic
+  façade (10 % de production/s, 15 % après l'objectif relance, ×3
+  avec le nœud arbre ; défi Sans clic bloque les deux zones ;
+  spécialisation et contrat progressent comme un clic normal ;
+  +€ flottant au point de clic). En Boutique, seul la façade est
+  cliquable, le montant ne l'est pas.
 - **Changement d'onglet = retour en haut de page** (v3.13.1,
   `scrollTo` doux, instantané si `prefers-reduced-motion`), y
   compris la bascule forcée vers Boutique quand un choix bloquant
@@ -334,6 +344,7 @@ gênent » — onglets **Boutique / Progression / Compétences / Réglages**.
   `hidden`/classes, aucune liste n'est reconstruite ; les rendus
   continuent de mettre à jour les sections cachées sur place.
 - Note de version v3.13 neutre anti-spoil (ne nomme pas l'onglet
-  Compétences), remplacée en v3.13.1 par une note tout aussi
-  neutre (en-tête discret hors Boutique, bandeau fermable).
+  Compétences), remplacée en v3.13.1 puis v3.13.2 par des notes
+  tout aussi neutres (en-tête discret, bandeau fermable, clic sur
+  le montant hors Boutique).
   Libellés d'onglets FR/EN.

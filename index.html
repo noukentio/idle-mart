@@ -4,15 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title id="pageTitle">Idle Mart — Empire de quartier</title>
-<link rel="stylesheet" href="style.css?v=3.13.1">
+<link rel="stylesheet" href="style.css?v=3.13.2">
 </head>
 <body>
 <main>
   <div id="offline" class="banner" hidden><span id="offlineText"></span><button id="offlineClose" class="bannerClose" aria-label="Fermer">×</button></div>
 
   <section class="card" id="headerCard">
-    <div class="money" id="money">0 €</div>
-    <div class="pps" id="pps"></div>
+    <div class="compactLine" id="compactLine">
+      <div class="money" id="money">0 €</div>
+      <div class="pps" id="pps"></div>
+      <span class="compactHint" id="compactHint" aria-hidden="true"></span>
+    </div>
     <div class="sub" id="breakdown"></div>
     <button class="facade" id="clickBtn" aria-label="Toucher le magasin">
       <span class="facadeSign">
@@ -37,7 +40,8 @@
   <!-- Onglets v3.13 : Boutique / Progression / Compétences / Réglages.
        Barre fixe en bas (pouce, mobile d'abord). En-tête complet en
        Boutique, compact ailleurs (v3.13.1) pour laisser le contenu
-       de l'onglet visible sans scroller.
+       de l'onglet visible sans scroller. Hors Boutique, un clic sur
+       le montant remplace le clic façade (v3.13.2).
        Changer d'onglet ne fait que basculer hidden, aucune reconstruction. -->
   <div id="tabPanelShop" role="tabpanel" aria-labelledby="tabBtnShop">
   <section class="card" id="chooseCard" hidden>
@@ -124,14 +128,14 @@
         <button data-lang="fr">🇫🇷 Français</button>
         <button data-lang="en">🇬🇧 English</button>
       </div>
-      <p class="hint" id="news3131"></p>
+      <p class="hint" id="news3132"></p>
       <p class="hint" id="settingsHint">Le reset doux recommence la franchise sans bonus. Le reset dur recommence le magasin mais garde les signatures, les objectifs et l'arbre de compétences. Supprimer efface tout.</p>
     </div>
   </section>
 
   </div>
 
-  <footer id="footer">Idle Mart v3.13.1 — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h).</footer>
+  <footer id="footer">Idle Mart v3.13.2 — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h).</footer>
 </main>
 <nav id="tabBar" role="tablist" aria-label="Menus">
   <button role="tab" id="tabBtnShop" aria-controls="tabPanelShop" aria-selected="true"><span class="tabIcon">🏪</span><span id="tabLabelShop">Boutique</span><span class="tabBadge" id="badgeShop" hidden></span></button>
@@ -144,14 +148,14 @@
 <!-- Modules du jeu, scripts classiques chargés dans l'ordre des dépendances.
      Aucun build : ouvrir ce fichier ou le publier tel quel sur GitHub Pages.
      Voir ARCHITECTURE.md pour le rôle de chaque fichier. -->
-<script src="js/config.js?v=3.13.1"></script>
-<script src="js/i18n.js?v=3.13.1"></script>
-<script src="js/data.js?v=3.13.1"></script>
-<script src="js/state.js?v=3.13.1"></script>
-<script src="js/save.js?v=3.13.1"></script>
-<script src="js/calculations.js?v=3.13.1"></script>
-<script src="js/render.js?v=3.13.1"></script>
-<script src="js/actions.js?v=3.13.1"></script>
-<script src="js/main.js?v=3.13.1"></script>
+<script src="js/config.js?v=3.13.2"></script>
+<script src="js/i18n.js?v=3.13.2"></script>
+<script src="js/data.js?v=3.13.2"></script>
+<script src="js/state.js?v=3.13.2"></script>
+<script src="js/save.js?v=3.13.2"></script>
+<script src="js/calculations.js?v=3.13.2"></script>
+<script src="js/render.js?v=3.13.2"></script>
+<script src="js/actions.js?v=3.13.2"></script>
+<script src="js/main.js?v=3.13.2"></script>
 </body>
 </html>

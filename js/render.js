@@ -37,7 +37,7 @@ function renderFacade(){
   btn.setAttribute("aria-label",caption);
 }
 
-// --- Onglets (v3.13, en-tête compact v3.13.1) --------------------------
+// --- Onglets (v3.13, compact v3.13.1, clic montant v3.13.2) --------------------------
 // Barre fixe en bas de l'écran (pouce, mobile d'abord). En-tête complet
 // en Boutique ; compact ailleurs (argent + rythme sur une ligne, façade
 // et rayons masqués) pour que le contenu de l'onglet soit visible sans
@@ -105,11 +105,30 @@ function renderTabs(choosing){
   }
   // En-tête compact hors Boutique (v3.13.1) : simple classe, la façade
   // et les rayons sont masqués en CSS, rien n'est reconstruit.
-  $("headerCard").classList.toggle("compact",S.activeTab!=="shop");
+  const compact=S.activeTab!=="shop";
+  $("headerCard").classList.toggle("compact",compact);
+  // Clic sur le montant (v3.13.2) : hors Boutique, la ligne compacte
+  // remplace la façade masquée pour le clic des 10 % (même action,
+  // branchée dans js/main.js). En Boutique, elle redevient un simple
+  // conteneur non focusable : la façade reste le seul bouton.
+  const line=$("compactLine");
+  if(compact){
+    const disabled=challengeFlag("noClick");
+    line.setAttribute("role","button");
+    line.tabIndex=0;
+    line.setAttribute("aria-label",disabled?t("clickDisabled")
+      :t("clickAmount",{v:eur(clickValue())}));
+    const hint=disabled?"🚫":"👆 +"+eur(clickValue());
+    if($("compactHint").textContent!==hint) $("compactHint").textContent=hint;
+  }else{
+    line.setAttribute("role","");
+    line.tabIndex=-1;
+    line.setAttribute("aria-label","");
+  }
 }
 
 function render(){
-  $("news3131").textContent=t("news3131");
+  $("news3132").textContent=t("news3132");
   // Textes statiques sensibles au spoil Or (v3.12) : variantes neutres
   // tant que l'Or n'est pas révélé, mises à jour à la révélation.
   $("masteriesHint").textContent=t(goldRevealed()?"masteriesHint":"masteriesHintEarly");

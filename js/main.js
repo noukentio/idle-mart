@@ -62,8 +62,10 @@ $("tabBar").addEventListener("keydown",e=>{
   if(next){ e.preventDefault(); setActiveTab(next.id); $(next.btn).focus({preventScroll:true}); }
 });
 
-$("clickBtn").addEventListener("click",e=>{
-  if(challengeFlag("noClick")) return; // défi Sans clic
+// Clic des 10 % : façade en Boutique, montant en en-tête compact
+// hors Boutique (v3.13.2). Même action, mêmes règles dans les deux cas.
+function shopClick(e){
+  if(challengeFlag("noClick")) return; // défi Sans clic, les deux zones
   const v=clickValue(); S.money+=v; S.stats.totalEarned+=v;
   const card=$("headerCard"), rect=card.getBoundingClientRect();
   const f=document.createElement("span");
@@ -79,6 +81,14 @@ $("clickBtn").addEventListener("click",e=>{
   if(S.type===contract.type && pps()>0)
     contract.progress=(contract.progress||0)+v*(itemPps(contract.item)/pps());
   render();
+}
+$("clickBtn").addEventListener("click",shopClick);
+$("compactLine").addEventListener("click",e=>{
+  if(S.activeTab!=="shop") shopClick(e); // en Boutique, façade seule
+});
+$("compactLine").addEventListener("keydown",e=>{
+  if(S.activeTab==="shop") return;
+  if(e.key==="Enter" || e.key===" "){ e.preventDefault(); shopClick(e); }
 });
 document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{
   S.buyMode=b.dataset.mode; save(); render();
