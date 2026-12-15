@@ -98,7 +98,7 @@ function renderItems(){
   // En mode MAX, la quantité achetable change avec l'argent : elle fait
   // partie de la signature, sinon le bouton reste figé sur son premier xN.
   const counts=COSTS.map((_,i)=>buyCount(i));
-  const sig=lang()+"|"+S.type+"|"+S.buyMode+"|"+S.owned.join(",")+"|"+S.specialization+"|"+
+  const sig=lang()+"|"+S.type+"|"+S.buyMode+"|"+S.owned.join(",")+"|"+S.claimedMilestones.join(",")+"|"+S.specialization+"|"+
     (S.signatures[S.type]||[]).join("")+"|"+
     (S.buyMode==="max" ? counts.join(",")
       : COSTS.map((_,i)=>S.money>=bulkCost(i,counts[i])?1:0).join(""));
@@ -110,17 +110,21 @@ function renderItems(){
     const shown = count;
     const cost=bulkCost(i,Math.max(1,count));
     const can=S.money>=cost && count>0;
-    const next=nextMilestone(i);
+    const next=nextMilestone(i), claimable=claimableMilestone(i);
     const tags=(signed(i)?" · ⭐ "+t("priceTag",{v:trim(signatureMult())}):"")+
       (S.specialization===i?" · 🎯 +"+Math.round((SPEC_BONUS-1)*100)+" %":
        S.specialization!==null?" · x"+trim(specMalus()):"");
     return '<div class="item'+(signed(i)?" signed":"")+(S.specialization===i?" spec":"")+'"><div class="icon">'+it[1]+'</div><div class="grow">'+
       '<div class="name">'+itemName(S.type,i)+(signed(i)?" Signature ⭐":"")+(S.specialization===i?" 🎯":"")+'</div>'+
       '<div class="meta">'+t("owned",{n:fmt(S.owned[i])})+" · +"+fmt(itemPps(i))+t("realPerSec")+" · "+t("milestones")+" x"+fmt(milestoneMult(i))+tags+"</div>"+
-      (next?'<div class="next">'+t("nextMilestone",{mult:trim(hasNode("rev_paliers")?nodeMult(3):2),n:fmt(next)})+"</div>":"")+
-      '</div><button class="buy" data-buy="'+i+'" '+(can?"":"disabled")+">Buy x"+shown+"<br>"+eur(cost)+"</button></div>";
+      (next&&!claimable?'<div class="next">'+t("nextMilestone",{mult:trim(milestonePer()),n:fmt(next)})+"</div>":"")+
+      '</div>'+(claimable?'<button class="claim" data-claim="'+i+'">'+
+        t("claimBonus",{mult:trim(milestonePer())})+"<br><small>"+
+        t("claimBonusSub",{n:fmt(claimable)})+"</small></button>":"")+
+      '<button class="buy" data-buy="'+i+'" '+(can?"":"disabled")+">Buy x"+shown+"<br>"+eur(cost)+"</button></div>";
   }).join("");
   document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(+b.dataset.buy)));
+  document.querySelectorAll("[data-claim]").forEach(b=>b.addEventListener("click",()=>claimMilestone(+b.dataset.claim)));
 }
 
 function renderRelaunch(){

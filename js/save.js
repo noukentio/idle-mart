@@ -32,6 +32,12 @@ function load(){
       state.vibe=(state.vibe||0)+0.03*levels;
       delete state.masteries;
     }
+    // Migration v3.2 -> v3.3 : les bonus de palier se réclament par un
+    // bouton. Les paliers déjà atteints dans une ancienne sauvegarde sont
+    // considérés réclamés, pour ne pas faire chuter la production.
+    if(!Array.isArray(parsed.claimedMilestones))
+      state.claimedMilestones=(state.owned||[]).map(n=>
+        MILESTONES.filter(th=>n>=th).length);
     state.version=3;
     return state;
   }catch(e){ return freshState(); }

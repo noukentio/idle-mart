@@ -37,15 +37,18 @@ function nodeMult(base){ return 1+(base-1)*treeFactor(); }
 function treeVisible(){ return allMastered() || S.skillPoints>0 || Object.keys(S.skillTree).length>0; }
 
 // --- Production -----------------------------------------------------
-function milestoneMult(i){
-  const per = hasNode("rev_paliers") ? nodeMult(3) : 2;
-  let m = 1;
-  for(const th of MILESTONES) if(S.owned[i]>=th) m*=per;
-  return m;
+// Bonus de palier (10/100/1000…) : gratuit, mais réclamé par un bouton
+// violet quand le palier est atteint (choix d'Alexandre, capture Rezona).
+function milestonePer(){ return hasNode("rev_paliers") ? nodeMult(3) : 2; }
+function milestoneMult(i){ return Math.pow(milestonePer(), S.claimedMilestones[i]||0); }
+function claimableMilestone(i){
+  const claimed=S.claimedMilestones[i]||0;
+  return claimed<MILESTONES.length && S.owned[i]>=MILESTONES[claimed]
+    ? MILESTONES[claimed] : null;
 }
 function nextMilestone(i){
-  for(const th of MILESTONES) if(S.owned[i]<th) return th;
-  return null;
+  const claimed=S.claimedMilestones[i]||0;
+  return claimed<MILESTONES.length ? MILESTONES[claimed] : null;
 }
 function signatureMult(){ return hasNode("sig_prix") ? nodeMult(6) : SIGNATURE_PRICE_MULT; }
 function specMalus(){ return hasNode("sig_malus") ? SPEC_MALUS_TREE : SPEC_MALUS; }

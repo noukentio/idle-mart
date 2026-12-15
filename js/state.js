@@ -13,7 +13,7 @@
 function freshState(){
   return {
     version:3, shopName:"Idle Mart", type:null, money:START_MONEY,
-    owned:Array(10).fill(0), runStartedAt:Date.now(),
+    owned:Array(10).fill(0), claimedMilestones:Array(10).fill(0), runStartedAt:Date.now(),
     // Spécialisation de la franchise en cours (choisie à sa création).
     specialization:null, awaitingSpecialization:false, specRevenue:0,
     vibe:0, franchise:0, peakPps:0,

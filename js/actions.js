@@ -50,8 +50,14 @@ function buy(i){
   if(S.owned.every(n=>n>=1)) S.stats.everComplete=true;
   checkGoals(); save(); render();
 }
+function claimMilestone(i){
+  if(claimableMilestone(i)===null) return;
+  S.claimedMilestones[i]+=1;
+  save(); render();
+  toast(t("milestoneClaimed",{name:itemName(S.type,i),mult:trim(milestoneMult(i))}));
+}
 function resetRun(keepMoney){
-  S.owned=Array(10).fill(0);
+  S.owned=Array(10).fill(0); S.claimedMilestones=Array(10).fill(0);
   S.money=keepMoney?Math.max(S.money,startMoney()):startMoney();
   S.specialization=null; S.specRevenue=0; S.awaitingSpecialization=false;
   S.runStartedAt=Date.now();
