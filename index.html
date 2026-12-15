@@ -87,6 +87,11 @@
       <p class="hint" id="relaunchInfo"></p>
       <button class="primary" id="relaunchBtn">Relancer la boutique</button>
     </section>
+    <section class="card">
+      <h2>⭐ Articles signature</h2>
+      <p class="hint" id="signatureInfo"></p>
+      <div class="grid" id="signatureChoices"></div>
+    </section>
   </section>
 
   <section class="card">
@@ -106,13 +111,13 @@
     <div class="stack">
       <button id="renameBtn">Renommer la boutique</button>
       <button id="softResetBtn">Reset doux (garde franchise, vibe et maîtrises)</button>
-      <button id="hardResetBtn">Reset dur (garde maîtrises et objectifs)</button>
+      <button id="hardResetBtn">Reset dur (garde maîtrises, objectifs et signatures)</button>
       <button class="danger" id="wipeBtn">Supprimer la sauvegarde</button>
-      <p class="hint">Le reset doux recommence le run sans bonus de relance. Le reset dur recommence le magasin mais garde les maîtrises et les objectifs. Supprimer efface tout.</p>
+      <p class="hint">Le reset doux recommence le run sans bonus de relance. Le reset dur recommence le magasin mais garde les maîtrises, les objectifs et les articles signature. Supprimer efface tout.</p>
     </div>
   </section>
 
-  <footer>Idle Mart v1 — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h, 12&nbsp;h en Maison).</footer>
+  <footer>Idle Mart v2 — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h, 12&nbsp;h si la spécialisation Maison est active).</footer>
 </main>
 <div class="toast" id="toast"></div>
 
@@ -122,29 +127,29 @@ const SAVE_KEY = "idle-mart-save-v1";
 const COSTS = [10,80,600,4500,34000,260000,2000000,15000000,110000000,850000000];
 const PRODS = [0.5,2.5,12,60,320,1800,10500,62000,380000,2400000];
 const GROWTH = 1.15;
-const MILESTONES = [25,50,75,100,150,200,300,400,500];
+const MILESTONES = [10,100,1000,10000,100000,1000000]; // bonus de revenus x2 à chaque puissance de 10
 
 const TYPES = {
   quincaillerie:{label:"Quincaillerie",icon:"🔧",perk:"Robuste : coûts −5 %",items:[
-    ["Clous Signature","🔩"],["Marteau","🔨"],["Tournevis","🪛"],["Seau","🪣"],["Règle","📏"],
+    ["Clous","🔩"],["Marteau","🔨"],["Tournevis","🪛"],["Seau","🪣"],["Règle","📏"],
     ["Clé à molette","🔧"],["Lunettes de protection","🥽"],["Boîte à outils","🧰"],["Échelle","🪜"],["Scie électrique","⚙️"]]},
   epicerie:{label:"Épicerie",icon:"🥬",perk:"Fraîcheur : clic ×2",items:[
     ["Pommes du marché","🍎"],["Lait frais","🥛"],["Fromage affiné","🧀"],["Café en grains","☕"],["Miel local","🍯"],
     ["Confiture maison","🍓"],["Huile d'olive","🫒"],["Chocolat fin","🍫"],["Épices rares","🌶️"],["Truffe noire","🍄"]]},
   boulangerie:{label:"Boulangerie",icon:"🥐",perk:"Fournée du matin : +25 % les 10 premières minutes du run",items:[
     ["Baguette","🥖"],["Croissant","🥐"],["Pain au chocolat","🍫"],["Brioche","🍞"],["Tarte au citron","🍋"],
-    ["Éclair","🧁"],["Macarons","🍬"],["Gâteau signature","🍰"],["Pièce montée","🎂"],["Croissant doré","👑"]]},
+    ["Éclair","🧁"],["Macarons","🍬"],["Gâteau maison","🍰"],["Pièce montée","🎂"],["Croissant doré","👑"]]},
   maison:{label:"Maison",icon:"🏠",perk:"Cocon : gains hors-ligne plafonnés à 12 h au lieu de 8 h",items:[
     ["Bougie parfumée","🕯️"],["Plante verte","🪴"],["Coussin moelleux","🛋️"],["Lampe douce","💡"],["Chaise design","🪑"],
     ["Table en chêne","🪵"],["Canapé cosy","🛏️"],["Bibliothèque","📚"],["Piano droit","🎹"],["Véranda","🌿"]]},
-  hypermarche:{label:"Hypermarché",icon:"🛒",perk:"Volume : paliers ×2 dès 20 exemplaires au lieu de 25",items:[
+  hypermarche:{label:"Hypermarché",icon:"🛒",perk:"Volume : paliers de revenus ×2 à 5/50/500 exemplaires au lieu de 10/100/1000",items:[
     ["Caddie","🛒"],["Promo du jour","🏷️"],["Rayon frais","🥩"],["Électroménager","🔌"],["Jouets","🧸"],
     ["Textile","👕"],["Drive","🚗"],["Galerie marchande","🏬"],["Entrepôt géant","🏭"],["Hyper-drive","🚀"]]}
 };
 
 const GOALS = [
-  {id:"rayon25", label:"Posséder 25 exemplaires du premier article", bonus:"+10 % de production globale",
-   test:s=>s.owned[0]>=25},
+  {id:"rayon25", label:"Posséder 10 exemplaires du premier article (premier palier ×2)", bonus:"+10 % de production globale",
+   test:s=>s.owned[0]>=10},
   {id:"complete", label:"Stocker au moins 1 exemplaire de chaque article", bonus:"+10 % de production globale",
    test:s=>s.stats.everComplete},
   {id:"relaunch1", label:"Relancer une première boutique", bonus:"le clic vaut 15 % de la production/s au lieu de 10 %",
@@ -154,7 +159,11 @@ const GOALS = [
   {id:"stock100", label:"Posséder 100 exemplaires d'un même article", bonus:"coûts −5 %",
    test:s=>s.stats.maxOwnedSingle>=100},
   {id:"franchise5", label:"Ouvrir 5 boutiques en franchise", bonus:"franchise : 1,5 % du pic/s par boutique au lieu de 1 %",
-   test:s=>s.franchise>=5}
+   test:s=>s.franchise>=5},
+  {id:"signature1", label:"Débloquer un premier article signature", bonus:"+10 % de production globale",
+   test:s=>Object.values(s.signatures||{}).flat().filter(Boolean).length>=1},
+  {id:"spec1", label:"Compléter les 10 articles signature d'un type de boutique", bonus:"+15 % de production globale, spécialisation du type active",
+   test:s=>Object.values(s.signatures||{}).some(a=>a.length===10 && a.every(Boolean))}
 ];
 
 function freshState(){
@@ -163,6 +172,7 @@ function freshState(){
     owned:Array(10).fill(0), runStartedAt:Date.now(),
     vibe:0, franchise:0, peakPps:0,
     masteries:Object.fromEntries(Object.keys(TYPES).map(k=>[k,0])),
+    signatures:Object.fromEntries(Object.keys(TYPES).map(k=>[k,Array(10).fill(false)])),
     goals:{}, buyMode:"1", lastSeen:Date.now(),
     stats:{relances:0, typesRelaunched:{}, everComplete:false, maxOwnedSingle:0, totalEarned:0}
   };
@@ -175,7 +185,12 @@ function load(){
     if(!raw) return freshState();
     const parsed = JSON.parse(raw);
     const base = freshState();
-    return {...base, ...parsed,
+    const signatures={...base.signatures};
+    for(const k of Object.keys(TYPES)){
+      const arr=(parsed.signatures||{})[k];
+      if(Array.isArray(arr)) signatures[k]=Array.from({length:10},(_,i)=>!!arr[i]);
+    }
+    return {...base, ...parsed, signatures,
       masteries:{...base.masteries, ...(parsed.masteries||{})},
       stats:{...base.stats, ...(parsed.stats||{})}};
   }catch(e){ return freshState(); }
@@ -191,17 +206,22 @@ function fmt(n){
 function trim(n){ return n>=100 ? Math.round(n).toString() : (Math.round(n*10)/10).toString().replace(".",","); }
 function eur(n){ return fmt(n)+" €"; }
 
+function milestoneThresholds(){
+  const base = (S.type==="hypermarche" && specializationActive(S.type)) ? 5 : 10;
+  return MILESTONES.map((_,k)=>base*Math.pow(10,k));
+}
 function milestoneMult(i){
-  const start = S.type==="hypermarche" ? 20 : 25;
   let m = 1;
-  for(const t of MILESTONES){ const th = t===25 ? start : t; if(S.owned[i]>=th) m*=2; }
+  for(const th of milestoneThresholds()) if(S.owned[i]>=th) m*=2;
   return m;
 }
 function nextMilestone(i){
-  const start = S.type==="hypermarche" ? 20 : 25;
-  for(const t of MILESTONES){ const th = t===25 ? start : t; if(S.owned[i]<th) return th; }
+  for(const th of milestoneThresholds()) if(S.owned[i]<th) return th;
   return null;
 }
+function signed(i,type){ return !!(type||S.type) && !!(S.signatures[type||S.type]||[])[i]; }
+function signatureCount(type){ return (S.signatures[type]||[]).filter(Boolean).length; }
+function specializationActive(type){ return !!type && signatureCount(type)>=10; }
 function totalMastery(){ return Object.values(S.masteries).reduce((a,b)=>a+b,0); }
 function globalMult(){
   let m = (1+S.vibe) * (1+0.03*totalMastery());
@@ -209,10 +229,12 @@ function globalMult(){
   if(S.goals.rayon25) m*=1.10;
   if(S.goals.complete) m*=1.10;
   if(S.goals.types3) m*=1.15;
-  if(S.type==="boulangerie" && Date.now()-S.runStartedAt < 10*60*1000) m*=1.25;
+  if(S.goals.signature1) m*=1.10;
+  if(S.goals.spec1) m*=1.15;
+  if(S.type==="boulangerie" && specializationActive(S.type) && Date.now()-S.runStartedAt < 10*60*1000) m*=1.25;
   return m;
 }
-function itemPps(i){ return S.owned[i]*PRODS[i]*milestoneMult(i)*globalMult(); }
+function itemPps(i){ return S.owned[i]*PRODS[i]*milestoneMult(i)*(signed(i)?4:1)*globalMult(); }
 function shopPps(){ return S.type ? COSTS.reduce((sum,_,i)=>sum+itemPps(i),0) : 0; }
 function franchisePps(){
   const rate = S.goals.franchise5 ? 0.015 : 0.01;
@@ -222,12 +244,12 @@ function pps(){ return shopPps()+franchisePps(); }
 function clickValue(){
   const share = S.goals.relaunch1 ? 0.15 : 0.10;
   let v = Math.max(1, pps()*share);
-  if(S.type==="epicerie") v*=2;
+  if(S.type==="epicerie" && specializationActive(S.type)) v*=2;
   return v;
 }
 function costMult(){
   let m = 1;
-  if(S.type==="quincaillerie") m*=0.95;
+  if(S.type==="quincaillerie" && specializationActive(S.type)) m*=0.95;
   if(S.goals.stock100) m*=0.95;
   return m;
 }
@@ -271,7 +293,7 @@ function render(){
   $("clickBtn").textContent = "Toucher le magasin (+"+eur(clickValue())+")";
   $("chooseCard").hidden = !!S.type;
   $("shopSection").hidden = !S.type;
-  renderShelves(); renderItems(); renderRelaunch(); renderMasteries(); renderGoals(); renderModes();
+  renderShelves(); renderItems(); renderRelaunch(); renderSignatures(); renderMasteries(); renderGoals(); renderModes();
 }
 function renderShelves(){
   const items = S.type ? TYPES[S.type].items : TYPES.quincaillerie.items;
@@ -281,8 +303,8 @@ function renderShelves(){
     for(let col=0;col<5;col++){
       const i=row*5+col;
       const owned=S.owned[i];
-      html+='<div class="slot'+(owned?"":" empty")+'" title="'+items[i][0]+'">'+items[i][1]+
-            "<small>"+(owned?fmt(owned):"—")+"</small></div>";
+      html+='<div class="slot'+(owned?"":" empty")+'" title="'+items[i][0]+(signed(i)?" Signature":"")+'">'+items[i][1]+
+            "<small>"+(signed(i)?"⭐":"")+(owned?fmt(owned):"—")+"</small></div>";
     }
     html+="</div>";
   }
@@ -293,7 +315,7 @@ function renderItems(){
   if(!S.type){ if(itemsSig!=="none"){itemsSig="none";$("items").innerHTML="";} return; }
   // Ne reconstruire la liste que si quelque chose de visible change,
   // sinon les boutons seraient recréés sous le doigt/curseur.
-  const sig=S.type+"|"+S.buyMode+"|"+S.owned.join(",")+"|"+
+  const sig=S.type+"|"+S.buyMode+"|"+S.owned.join(",")+"|"+(S.signatures[S.type]||[]).join("")+"|"+
     COSTS.map((_,i)=>S.money>=bulkCost(i,S.buyMode==="max"?Math.max(1,buyCount(i)):buyCount(i))?1:0).join("");
   if(sig===itemsSig) return;
   itemsSig=sig;
@@ -305,34 +327,77 @@ function renderItems(){
     const can=S.money>=cost && count>0;
     const next=nextMilestone(i);
     return '<div class="item"><div class="icon">'+it[1]+'</div><div class="grow">'+
-      '<div class="name">'+it[0]+'</div>'+
-      '<div class="meta">Possédé '+fmt(S.owned[i])+" · +"+fmt(itemPps(i))+"/s · ×"+fmt(milestoneMult(i))+"</div>"+
-      (next?'<div class="next">Palier ×2 à '+next+" exemplaires</div>":"")+
+      '<div class="name">'+it[0]+(signed(i)?" ⭐ Signature":"")+'</div>'+
+      '<div class="meta">Possédé '+fmt(S.owned[i])+" · +"+fmt(itemPps(i))+"/s · ×"+fmt(milestoneMult(i))+(signed(i)?" · prix de vente ×4":"")+"</div>"+
+      (next?'<div class="next">Bonus de revenus ×2 à '+fmt(next)+" exemplaires</div>":"")+
       '</div><button class="buy" data-buy="'+i+'" '+(can?"":"disabled")+">Buy ×"+shown+"<br>"+eur(cost)+"</button></div>";
   }).join("");
   document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(+b.dataset.buy)));
 }
 function relaunchGain(){ return 0.07*S.owned[9]; }
-function canRelaunch(){ return !!S.type && S.owned.every(n=>n>=1); }
+function canRelaunch(){ return !!S.type && S.owned[9]>=1; }
 function renderRelaunch(){
   const info=$("relaunchInfo"), btn=$("relaunchBtn");
   if(!S.type) return;
   if(canRelaunch()){
-    info.innerHTML="Tu as stocké chaque article ! Le rebrand remet les stocks à zéro, ajoute <b>+"+
+    info.innerHTML="Le rebrand remet les stocks à zéro, ajoute <b>+"+
       trim(relaunchGain())+" de vibe</b> (×"+trim(1+S.vibe+relaunchGain())+" au total, soit +0,07 par "+
       TYPES[S.type].items[9][0]+" possédé : "+S.owned[9]+"), <b>+1 boutique en franchise</b> et <b>+1 maîtrise "+
-      TYPES[S.type].label+"</b>. Stocke plus du SKU du haut pour un plus gros bonus.";
+      TYPES[S.type].label+"</b>."+
+      (S.owned[9]<5 ? " <b>Peu rentable pour l'instant</b> : vise 5 articles du haut ou plus avant de relancer." :
+                      " Stocke plus du SKU du haut pour un plus gros bonus.");
     btn.disabled=false;
   }else{
-    const missing=S.owned.filter(n=>n<1).length;
-    info.textContent="Condition concrète : stocker au moins 1 exemplaire de chaque article. Il en manque encore "+missing+". Le bonus vaudra +0,07 de vibe par exemplaire de l'article du haut.";
+    info.textContent="Condition concrète : posséder au moins 1 exemplaire du dernier article ("+
+      TYPES[S.type].items[9][0]+"). Le bonus vaudra +0,07 de vibe par exemplaire — à 1 seul, ce n'est pas rentable.";
     btn.disabled=true;
   }
+}
+let signatureSig="";
+function renderSignatures(){
+  if(!S.type) return;
+  const count=signatureCount(S.type), canSacrifice=(1+S.vibe)>=2;
+  const sig=S.type+"|"+count+"|"+(canSacrifice?1:0)+"|"+trim(1+S.vibe);
+  if(sig===signatureSig) return;
+  signatureSig=sig;
+  const t=TYPES[S.type];
+  let info="Collection "+t.label+" : <b>"+count+"/10</b> articles signature. "+
+    (specializationActive(S.type)
+      ? "Spécialisation <b>active</b> : "+t.perk+"."
+      : "Spécialisation verrouillée ("+t.perk+") — active dès les 10 articles signature débloqués.")+" ";
+  if(count>=10){
+    info+="Collection complète, plus rien à signer dans ce type.";
+    $("signatureChoices").innerHTML="";
+  }else if(canSacrifice){
+    info+="Ton multiplicateur est à <b>×"+trim(1+S.vibe)+"</b> : tu peux le <b>sacrifier</b> (retour à ×1) pour définir un article signature, qui se vendra <b>×4</b> pour toujours. Choisis lequel :";
+    $("signatureChoices").innerHTML=t.items.map((it,i)=>signed(i)?"":
+      '<button class="type" data-sign="'+i+'"><b>'+it[1]+" "+it[0]+"</b><span>Devenir Signature · prix de vente ×4 permanent</span></button>").join("");
+    document.querySelectorAll("[data-sign]").forEach(b=>
+      b.addEventListener("click",()=>sacrificeForSignature(+b.dataset.sign)));
+  }else{
+    info+="À partir d'un multiplicateur <b>×2</b> (actuellement ×"+trim(1+S.vibe)+
+      "), tu pourras le sacrifier pour définir un article signature vendu ×4 pour toujours.";
+    $("signatureChoices").innerHTML="";
+  }
+  $("signatureInfo").innerHTML=info;
+}
+function sacrificeForSignature(i){
+  if(!S.type || signed(i) || (1+S.vibe)<2) return;
+  const name=TYPES[S.type].items[i][0];
+  if(!confirm("Sacrifier ton multiplicateur ×"+trim(1+S.vibe)+" (retour à ×1) pour que « "+name+" » devienne Signature (prix de vente ×4 permanent) ?")) return;
+  S.vibe=0;
+  S.signatures[S.type][i]=true;
+  signatureSig="";
+  checkGoals(); save(); render();
+  toast(specializationActive(S.type)
+    ? "🏆 Collection complète : spécialisation "+TYPES[S.type].label+" active !"
+    : "⭐ "+name+" est maintenant un article Signature ("+signatureCount(S.type)+"/10).");
 }
 function renderMasteries(){
   $("masteries").innerHTML = Object.entries(TYPES).map(([k,t])=>
     '<div class="row"><span>'+t.icon+" "+t.label+'</span><span>maîtrise <b>'+(S.masteries[k]||0)+
-    "</b> · +"+(15*(S.masteries[k]||0))+" % dans ce type</span></div>").join("")+
+    "</b> · +"+(15*(S.masteries[k]||0))+" % · ⭐ "+signatureCount(k)+"/10"+
+    (specializationActive(k)?' · <span class="done">spécialisation active</span>':"")+"</span></div>").join("")+
     '<div class="row"><span>Bonus croisé (tous types)</span><b>+'+(3*totalMastery())+" % global</b></div>";
 }
 function renderGoals(){
@@ -346,7 +411,8 @@ function renderModes(){
 }
 function renderTypeChoices(){
   $("typeGrid").innerHTML = Object.entries(TYPES).map(([k,t])=>
-    '<button class="type" data-type="'+k+'"><b>'+t.icon+" "+t.label+"</b><span>"+t.perk+
+    '<button class="type" data-type="'+k+'"><b>'+t.icon+" "+t.label+"</b><span>"+
+    (specializationActive(k)?"Spécialisation active : ":"Spécialisation (⭐ "+signatureCount(k)+"/10) : ")+t.perk+
     "<br>Maîtrise actuelle : "+(S.masteries[k]||0)+"</span></button>").join("");
   document.querySelectorAll("[data-type]").forEach(b=>
     b.addEventListener("click",()=>openShop(b.dataset.type)));
@@ -402,7 +468,7 @@ $("softResetBtn").addEventListener("click",()=>{
   resetRun(false); save(); render();
 });
 $("hardResetBtn").addEventListener("click",()=>{
-  if(!confirm("Reset dur : perdre franchise et vibe, garder maîtrises et objectifs ?")) return;
+  if(!confirm("Reset dur : perdre franchise et vibe, garder maîtrises, objectifs et articles signature ?")) return;
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null; resetRun(false);
   $("chooseTitle").textContent="Nouveau départ — choisir un type de boutique";
   save(); renderTypeChoices(); render();
@@ -419,7 +485,7 @@ $("wipeBtn").addEventListener("click",()=>{
 (function offline(){
   const elapsed=(Date.now()-(S.lastSeen||Date.now()))/1000;
   if(S.type && elapsed>60){
-    const cap=(S.type==="maison"?12:8)*3600;
+    const cap=((S.type==="maison" && specializationActive(S.type))?12:8)*3600;
     const gain=pps()*Math.min(elapsed,cap)*0.5;
     if(gain>0){
       S.money+=gain; S.stats.totalEarned+=gain;
