@@ -289,6 +289,22 @@ gênent » — onglets **Boutique / Progression / Compétences / Réglages**.
   d'abord ; Alexandre joue sur Android), `safe-area-inset-bottom`
   respectée. L'en-tête (argent, production/s, façade cliquable,
   rayons et petits clients) reste **toujours visible** au-dessus.
+- **En-tête compact hors Boutique (v3.13.1, retour playtest
+  captures)** : sur Progression/Compétences/Réglages, l'en-tête se
+  réduit à argent + production/s sur une ligne (détail
+  rayons/franchise/vibe, façade et rayons/clients masqués en CSS,
+  classe `compact`) pour que le contenu de l'onglet soit visible
+  immédiatement, sans scroller. En Boutique, en-tête complet
+  inchangé. Transition douce padding/taille d'argent (coupée par
+  `prefers-reduced-motion`). Les petits clients ne spawnent pas
+  scène masquée et reprennent au retour en Boutique.
+- **Changement d'onglet = retour en haut de page** (v3.13.1,
+  `scrollTo` doux, instantané si `prefers-reduced-motion`), y
+  compris la bascule forcée vers Boutique quand un choix bloquant
+  apparaît.
+- **Bandeau hors-ligne fermable** (v3.13.1) : bouton × (aria-label
+  FR/EN) et auto-masquage après 12 s, pour ne pas repousser le
+  contenu indéfiniment.
 - **🏪 Boutique** : choix de type/franchise, modes d'achat, articles,
   relance, spécialisation.
 - **📈 Progression** : maîtrises, contrat du jour, défis (section
@@ -318,4 +334,6 @@ gênent » — onglets **Boutique / Progression / Compétences / Réglages**.
   `hidden`/classes, aucune liste n'est reconstruite ; les rendus
   continuent de mettre à jour les sections cachées sur place.
 - Note de version v3.13 neutre anti-spoil (ne nomme pas l'onglet
-  Compétences). Libellés d'onglets FR/EN.
+  Compétences), remplacée en v3.13.1 par une note tout aussi
+  neutre (en-tête discret hors Boutique, bandeau fermable).
+  Libellés d'onglets FR/EN.

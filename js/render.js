@@ -37,9 +37,11 @@ function renderFacade(){
   btn.setAttribute("aria-label",caption);
 }
 
-// --- Onglets (v3.13) ---------------------------------------------------
-// Barre fixe en bas de l'écran (pouce, mobile d'abord) ; l'en-tête
-// (argent, façade, rayons) reste toujours visible au-dessus. Changer
+// --- Onglets (v3.13, en-tête compact v3.13.1) --------------------------
+// Barre fixe en bas de l'écran (pouce, mobile d'abord). En-tête complet
+// en Boutique ; compact ailleurs (argent + rythme sur une ligne, façade
+// et rayons masqués) pour que le contenu de l'onglet soit visible sans
+// scroller. Changer d'onglet remonte en haut de page. Changer
 // d'onglet ne bascule que hidden/class : aucune liste n'est reconstruite,
 // les rendus continuent de mettre à jour les sections cachées sur place.
 // L'onglet Compétences n'existe pas tant que l'arbre n'est pas révélé
@@ -53,17 +55,28 @@ const TABS=[
   {id:"settings",btn:"tabBtnSettings",panel:"tabPanelSettings",label:"tabLabelSettings",badge:"badgeSettings",text:"tabSettings"}
 ];
 let wasChoosing=null;
+function scrollToTabTop(){
+  const reduced=window.matchMedia
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
+}
 function setActiveTab(tab){
   if(tab==="skills" && !treeVisible()) tab="shop";
   S.activeTab=tab;
   if(tab==="progress") S.seenChallengeLevel=challengeMasteryLevel();
-  save(); render();
+  save(); render(); scrollToTabTop();
 }
 function renderTabs(choosing){
+  const previousTab=S.activeTab;
   if(!TABS.some(x=>x.id===S.activeTab)) S.activeTab="shop";
   if(S.activeTab==="skills" && !treeVisible()) S.activeTab="shop";
   if(choosing && wasChoosing!==true) S.activeTab="shop";
   wasChoosing=choosing;
+  // Bascule forcée (choix bloquant qui apparaît) : remonter aussi, le
+  // choix doit être sous les yeux. Au premier rendu, ce scroll est un
+  // no-op (page déjà en haut), sauf restauration de position.
+  if(S.activeTab!==previousTab && previousTab!==undefined
+     && TABS.some(x=>x.id===previousTab)) scrollToTabTop();
   if(S.activeTab==="progress") S.seenChallengeLevel=challengeMasteryLevel();
   ensureContract();
   const unseenChallenges=CHALLENGES.filter(c=>
@@ -90,10 +103,13 @@ function renderTabs(choosing){
     badge.hidden=!value || value==="0";
     if(badge.textContent!==value) badge.textContent=value;
   }
+  // En-tête compact hors Boutique (v3.13.1) : simple classe, la façade
+  // et les rayons sont masqués en CSS, rien n'est reconstruit.
+  $("headerCard").classList.toggle("compact",S.activeTab!=="shop");
 }
 
 function render(){
-  $("news313").textContent=t("news313");
+  $("news3131").textContent=t("news3131");
   // Textes statiques sensibles au spoil Or (v3.12) : variantes neutres
   // tant que l'Or n'est pas révélé, mises à jour à la révélation.
   $("masteriesHint").textContent=t(goldRevealed()?"masteriesHint":"masteriesHintEarly");

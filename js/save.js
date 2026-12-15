@@ -90,7 +90,7 @@ function applyOfflineGains(){
       if(S.contract && S.type===S.contract.type && pps()>0)
         S.contract.progress=(S.contract.progress||0)+gain*(itemPps(S.contract.item)/pps());
       const el=$("offline"); el.hidden=false;
-      el.textContent=t("offline",{min:Math.round(Math.min(elapsed,cap)/60),gain:eur(gain)});
+      $("offlineText").textContent=t("offline",{min:Math.round(Math.min(elapsed,cap)/60),gain:eur(gain)});
     }
   }
 }

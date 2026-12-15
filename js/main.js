@@ -36,6 +36,7 @@ function applyStaticTexts(){
   $("wipeBtn").textContent=t("wipeBtn");
   $("settingsHint").textContent=t("settingsHint");
   $("languageLabel").textContent=t("language");
+  $("offlineClose").setAttribute("aria-label",t("close"));
   $("footer").textContent=t("footer");
   document.querySelectorAll("[data-lang]").forEach(b=>
     b.classList.toggle("on",b.dataset.lang===lang()));
@@ -58,7 +59,7 @@ $("tabBar").addEventListener("keydown",e=>{
   else if(e.key==="ArrowLeft") next=visible[(idx-1+visible.length)%visible.length];
   else if(e.key==="Home") next=visible[0];
   else if(e.key==="End") next=visible[visible.length-1];
-  if(next){ e.preventDefault(); setActiveTab(next.id); $(next.btn).focus(); }
+  if(next){ e.preventDefault(); setActiveTab(next.id); $(next.btn).focus({preventScroll:true}); }
 });
 
 $("clickBtn").addEventListener("click",e=>{
@@ -137,6 +138,10 @@ function tick(now){
 const SHOPPER_FACES=["🧍","🚶","🧑","👩","👨","🧕","👵","👴"];
 let activeShoppers=0;
 function spawnShopper(){
+  // Scène masquée hors Boutique (en-tête compact v3.13.1) : pas de
+  // nouveau client, ceux en cours finissent leurs minuteurs et se
+  // retirent ; l'intervalle reprend tout seul au retour en Boutique.
+  if(S.activeTab!=="shop") return;
   if(!S.type || S.awaitingSpecialization || activeShoppers>=3) return;
   if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const stocked=COSTS.map((_,i)=>i).filter(i=>S.owned[i]>0);
@@ -170,7 +175,12 @@ setTimeout(spawnShopper,700);
 
 // Gains hors-ligne : une seule fois au démarrage, avant le premier rendu
 // (et avant tout save(), qui écraserait S.lastSeen).
+// Bandeau hors-ligne fermable (v3.13.1) + auto-masquage après 12 s :
+// il ne doit pas repousser le contenu indéfiniment.
+$("offlineClose").addEventListener("click",()=>{ $("offline").hidden=true; });
 applyOfflineGains();
+if(!$("offline").hidden)
+  setTimeout(()=>{ $("offline").hidden=true; },12000);
 applyStaticTexts();
 render();
 requestAnimationFrame(tick);

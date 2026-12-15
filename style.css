@@ -13,9 +13,16 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:va
   background:linear-gradient(160deg,#ffeeda,#fff4e3 45%,#ffe9f2);background-attachment:fixed}
 main{max-width:760px;margin:0 auto;padding:16px 14px 110px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);padding:18px;margin-bottom:14px}
-#headerCard{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff,#fff7ea)}
+#headerCard{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff,#fff7ea);transition:padding .25s ease,margin-bottom .25s ease}
+/* En-tête compact hors Boutique (v3.13.1) : argent + rythme sur une
+   ligne, façade et rayons masqués, le contenu de l'onglet est
+   visible immédiatement sans scroller. */
+#headerCard.compact{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:2px 12px;padding:10px 14px;margin-bottom:10px;border-radius:20px}
+#headerCard.compact .money{font-size:1.35rem}
+#headerCard.compact .pps{font-size:.95rem}
+#headerCard.compact .sub,#headerCard.compact .facade,#headerCard.compact .shopScene{display:none}
 h1{font-size:1rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0;text-align:center}
-.money{font-size:2.9rem;font-weight:800;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums}
+.money{transition:font-size .25s ease;font-size:2.9rem;font-weight:800;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums}
 .money.pop{animation:moneyPop .25s ease}
 @keyframes moneyPop{40%{transform:scale(1.06)}}
 .pps{text-align:center;color:var(--accent);font-weight:800;font-size:1.05rem}
@@ -127,7 +134,9 @@ button.type:disabled{opacity:.55}
 .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
 .row:last-child{border-bottom:0}
 .done{color:var(--accent);font-weight:800}
-.banner{background:#e7f7ef;border:1px solid #bfe9d6;border-radius:16px;padding:12px 14px;margin-bottom:14px;font-weight:600}
+.banner{display:flex;align-items:flex-start;gap:10px;background:#e7f7ef;border:1px solid #bfe9d6;border-radius:16px;padding:12px 14px;margin-bottom:14px;font-weight:600}
+.banner span{flex:1}
+.bannerClose{flex:none;width:32px;height:32px;padding:0;border-radius:999px;background:rgba(57,185,138,.18);color:#14532d;font-size:1.15rem;line-height:1}
 /* --- Onglets (v3.13) : barre fixe en bas, pensée pouce sur téléphone --- */
 #tabBar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:6;
   width:min(760px,100%);display:flex;gap:6px;
