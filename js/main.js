@@ -27,8 +27,8 @@ $("relaunchBtn").addEventListener("click",()=>{
   S.stats.typesRelaunched[oldType]=true;
   S.type=null; resetRun(false);
   $("chooseTitle").textContent="Relance réussie ! Choisir le prochain type de boutique";
-  checkGoals(); save(); applyOfflineGains();
-renderTypeChoices(); render();
+  checkGoals(); save();
+  renderTypeChoices(); render();
   window.scrollTo({top:0,behavior:"smooth"});
 });
 $("renameBtn").addEventListener("click",()=>{
@@ -68,6 +68,9 @@ function tick(now){
   if(now-lastRender>100){ lastRender=now; render(); }
   requestAnimationFrame(tick);
 }
+// Gains hors-ligne : une seule fois au démarrage, avant le premier rendu
+// (et avant tout save(), qui écraserait S.lastSeen).
+applyOfflineGains();
 renderTypeChoices();
 render();
 requestAnimationFrame(tick);
