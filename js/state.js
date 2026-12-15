@@ -32,6 +32,9 @@ function freshState(){
     // Arbre de compétences (points multi-sources depuis v3.8).
     skillPoints:0, skillTree:{}, sacrifices:0,
     goals:{}, buyMode:"1", lang:null, lastSeen:Date.now(),
+    // Onglets v3.13 : onglet actif conservé, et palier de défis déjà vu
+    // (badge « nouveaux défis » sur l'onglet Progression).
+    activeTab:"shop", seenChallengeLevel:0,
     stats:{relances:0, typesRelaunched:{}, everComplete:false, maxOwnedSingle:0, totalEarned:0}
   };
 }

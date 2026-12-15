@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title id="pageTitle">Idle Mart — Empire de quartier</title>
-<link rel="stylesheet" href="style.css?v=3.12">
+<link rel="stylesheet" href="style.css?v=3.13">
 </head>
 <body>
 <main>
@@ -34,6 +34,10 @@
     <div class="shopScene"><div class="shelves" id="shelves"></div><div class="customerLayer" id="customerLayer" aria-hidden="true"></div></div>
   </section>
 
+  <!-- Onglets v3.13 : Boutique / Progression / Compétences / Réglages.
+       Barre fixe en bas (pouce, mobile d'abord), en-tête toujours visible.
+       Changer d'onglet ne fait que basculer hidden, aucune reconstruction. -->
+  <div id="tabPanelShop" role="tabpanel" aria-labelledby="tabBtnShop">
   <section class="card" id="chooseCard" hidden>
     <h2 id="chooseTitle">Ouvrir ta première boutique</h2>
     <p class="hint" id="chooseDesc"></p>
@@ -59,14 +63,16 @@
       <button class="primary" id="validateBtn" hidden></button>
     </section>
   </section>
+  </div>
 
-  <section class="card">
+  <div id="tabPanelProgress" role="tabpanel" aria-labelledby="tabBtnProgress" hidden>
+  <section class="card" id="masteriesCard">
     <h2 id="masteriesTitle">Maîtrises</h2>
     <p class="hint" id="masteriesHint">Maîtriser un type = débloquer ses 10 produits Signature. Terminer le jeu = les 50 produits premium.</p>
     <div id="masteries"></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="contractCard">
     <h2 id="contractTitle">📅 Contrat du jour</h2>
     <p class="hint" id="contractHint"></p>
     <p class="hint" id="contractInfo"></p>
@@ -82,6 +88,15 @@
     <div id="challengesList"></div>
   </section>
 
+  <section class="card" id="goalsCard">
+    <h2 id="goalsTitle">Objectifs — bonus permanents</h2>
+    <p class="hint" id="goalsHint">Conditions concrètes, bonus définitifs. Une fois débloqués, ils survivent à toutes les relances et aux resets.</p>
+    <div id="goals"></div>
+  </section>
+
+  </div>
+
+  <div id="tabPanelSkills" role="tabpanel" aria-labelledby="tabBtnSkills" hidden>
   <section class="card" id="skillCard" hidden>
     <h2 id="skillTitle">🌳 Arbre de compétences</h2>
     <p class="hint" id="skillInfo"></p>
@@ -91,13 +106,10 @@
     </div>
   </section>
 
-  <section class="card">
-    <h2 id="goalsTitle">Objectifs — bonus permanents</h2>
-    <p class="hint" id="goalsHint">Conditions concrètes, bonus définitifs. Une fois débloqués, ils survivent à toutes les relances et aux resets.</p>
-    <div id="goals"></div>
-  </section>
+  </div>
 
-  <section class="card">
+  <div id="tabPanelSettings" role="tabpanel" aria-labelledby="tabBtnSettings" hidden>
+  <section class="card" id="settingsCard">
     <h2 id="settingsTitle">Réglages boutique</h2>
     <input id="renameInput" maxlength="32" aria-label="Nom de la boutique" placeholder="Nom de la boutique">
     <div class="stack">
@@ -110,26 +122,34 @@
         <button data-lang="fr">🇫🇷 Français</button>
         <button data-lang="en">🇬🇧 English</button>
       </div>
-      <p class="hint" id="news312"></p>
+      <p class="hint" id="news313"></p>
       <p class="hint" id="settingsHint">Le reset doux recommence la franchise sans bonus. Le reset dur recommence le magasin mais garde les signatures, les objectifs et l'arbre de compétences. Supprimer efface tout.</p>
     </div>
   </section>
 
-  <footer id="footer">Idle Mart v3.12 — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h).</footer>
+  </div>
+
+  <footer id="footer">Idle Mart v3.13 — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h).</footer>
 </main>
+<nav id="tabBar" role="tablist" aria-label="Menus">
+  <button role="tab" id="tabBtnShop" aria-controls="tabPanelShop" aria-selected="true"><span class="tabIcon">🏪</span><span id="tabLabelShop">Boutique</span><span class="tabBadge" id="badgeShop" hidden></span></button>
+  <button role="tab" id="tabBtnProgress" aria-controls="tabPanelProgress" aria-selected="false" tabindex="-1"><span class="tabIcon">📈</span><span id="tabLabelProgress">Progression</span><span class="tabBadge" id="badgeProgress" hidden></span></button>
+  <button role="tab" id="tabBtnSkills" aria-controls="tabPanelSkills" aria-selected="false" tabindex="-1" hidden><span class="tabIcon">🌳</span><span id="tabLabelSkills">Compétences</span><span class="tabBadge" id="badgeSkills" hidden></span></button>
+  <button role="tab" id="tabBtnSettings" aria-controls="tabPanelSettings" aria-selected="false" tabindex="-1"><span class="tabIcon">⚙️</span><span id="tabLabelSettings">Réglages</span><span class="tabBadge" id="badgeSettings" hidden></span></button>
+</nav>
 <div class="toast" id="toast"></div>
 
 <!-- Modules du jeu, scripts classiques chargés dans l'ordre des dépendances.
      Aucun build : ouvrir ce fichier ou le publier tel quel sur GitHub Pages.
      Voir ARCHITECTURE.md pour le rôle de chaque fichier. -->
-<script src="js/config.js?v=3.12"></script>
-<script src="js/i18n.js?v=3.12"></script>
-<script src="js/data.js?v=3.12"></script>
-<script src="js/state.js?v=3.12"></script>
-<script src="js/save.js?v=3.12"></script>
-<script src="js/calculations.js?v=3.12"></script>
-<script src="js/render.js?v=3.12"></script>
-<script src="js/actions.js?v=3.12"></script>
-<script src="js/main.js?v=3.12"></script>
+<script src="js/config.js?v=3.13"></script>
+<script src="js/i18n.js?v=3.13"></script>
+<script src="js/data.js?v=3.13"></script>
+<script src="js/state.js?v=3.13"></script>
+<script src="js/save.js?v=3.13"></script>
+<script src="js/calculations.js?v=3.13"></script>
+<script src="js/render.js?v=3.13"></script>
+<script src="js/actions.js?v=3.13"></script>
+<script src="js/main.js?v=3.13"></script>
 </body>
 </html>

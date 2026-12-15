@@ -279,3 +279,43 @@ n'apparaît qu'à sa maîtrise (10/10 Signature).
   mais est remplacée. Objectifs : aucun ne mentionnait l'Or.
 - Migration inchangée (SAVE_KEY, champs existants) : un joueur ayant
   déjà maîtrises/Or ne voit rien disparaître.
+
+## Interface en onglets (v3.13, décision d'Alexandre 2026-12-15)
+
+« Réorganiser l'interface en menus : les options toujours ouvertes me
+gênent » — onglets **Boutique / Progression / Compétences / Réglages**.
+
+- **Barre d'onglets fixe en bas** de l'écran (pouce, téléphone
+  d'abord ; Alexandre joue sur Android), `safe-area-inset-bottom`
+  respectée. L'en-tête (argent, production/s, façade cliquable,
+  rayons et petits clients) reste **toujours visible** au-dessus.
+- **🏪 Boutique** : choix de type/franchise, modes d'achat, articles,
+  relance, spécialisation.
+- **📈 Progression** : maîtrises, contrat du jour, défis (section
+  toujours masquée avant la 1re maîtrise, v3.11), objectifs.
+- **🌳 Compétences** : arbre + sacrifice. Onglet **absent** tant que
+  l'arbre n'est pas révélé (`treeVisible()`), anti-spoil cohérent
+  avec v3.11/v3.12.
+- **⚙️ Réglages** : renommer, langue, resets, suppression, note de
+  version.
+- **Choix bloquant** (type ou spécialisation en attente) : bascule
+  automatique sur Boutique à son apparition ; le joueur peut ensuite
+  aller voir ailleurs, un badge « ! » sur Boutique le rappelle. Même
+  badge quand l'objectif de spécialisation est atteint (validation
+  prête).
+- **Badges** sobres, mis à jour sur place, masqués sur l'onglet
+  actif : Progression = contrat réclamable + défis nouvellement
+  débloqués non vus (palier vu conservé dans la sauvegarde,
+  `seenChallengeLevel`, effacé en ouvrant Progression) ;
+  Compétences = points de compétence disponibles.
+- **Onglet actif conservé** dans la sauvegarde (`activeTab`,
+  migration v3.12 : défaut Boutique, valeur inconnue → Boutique,
+  Compétences sauvegardé mais arbre non révélé → Boutique au rendu,
+  pas de badge défis rétroactif). Sauvegarde supprimée → Boutique.
+- Accessibilité : `role=tablist/tab/tabpanel`, `aria-selected`,
+  tabindex itinérant, flèches ←/→ et Début/Fin.
+- Anti-clignotement strict : changer d'onglet ne bascule que
+  `hidden`/classes, aucune liste n'est reconstruite ; les rendus
+  continuent de mettre à jour les sections cachées sur place.
+- Note de version v3.13 neutre anti-spoil (ne nomme pas l'onglet
+  Compétences). Libellés d'onglets FR/EN.

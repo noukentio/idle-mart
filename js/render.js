@@ -37,8 +37,63 @@ function renderFacade(){
   btn.setAttribute("aria-label",caption);
 }
 
+// --- Onglets (v3.13) ---------------------------------------------------
+// Barre fixe en bas de l'écran (pouce, mobile d'abord) ; l'en-tête
+// (argent, façade, rayons) reste toujours visible au-dessus. Changer
+// d'onglet ne bascule que hidden/class : aucune liste n'est reconstruite,
+// les rendus continuent de mettre à jour les sections cachées sur place.
+// L'onglet Compétences n'existe pas tant que l'arbre n'est pas révélé
+// (anti-spoil v3.11/v3.12). Un choix bloquant en attente (type ou
+// spécialisation) ramène automatiquement sur Boutique à son apparition ;
+// le joueur peut ensuite aller voir ailleurs, le badge « ! » le rappelle.
+const TABS=[
+  {id:"shop",    btn:"tabBtnShop",    panel:"tabPanelShop",    label:"tabLabelShop",    badge:"badgeShop",    text:"tabShop"},
+  {id:"progress",btn:"tabBtnProgress",panel:"tabPanelProgress",label:"tabLabelProgress",badge:"badgeProgress",text:"tabProgress"},
+  {id:"skills",  btn:"tabBtnSkills",  panel:"tabPanelSkills",  label:"tabLabelSkills",  badge:"badgeSkills",  text:"tabSkills"},
+  {id:"settings",btn:"tabBtnSettings",panel:"tabPanelSettings",label:"tabLabelSettings",badge:"badgeSettings",text:"tabSettings"}
+];
+let wasChoosing=null;
+function setActiveTab(tab){
+  if(tab==="skills" && !treeVisible()) tab="shop";
+  S.activeTab=tab;
+  if(tab==="progress") S.seenChallengeLevel=challengeMasteryLevel();
+  save(); render();
+}
+function renderTabs(choosing){
+  if(!TABS.some(x=>x.id===S.activeTab)) S.activeTab="shop";
+  if(S.activeTab==="skills" && !treeVisible()) S.activeTab="shop";
+  if(choosing && wasChoosing!==true) S.activeTab="shop";
+  wasChoosing=choosing;
+  if(S.activeTab==="progress") S.seenChallengeLevel=challengeMasteryLevel();
+  ensureContract();
+  const unseenChallenges=CHALLENGES.filter(c=>
+    (c.unlockMasteries||0)>(S.seenChallengeLevel||0)
+    && (c.unlockMasteries||0)<=challengeMasteryLevel()
+    && !S.challengesDone[c.id] && S.activeChallenge!==c.id).length;
+  const badges={
+    shop:(choosing||objectiveReached())?"!":"",
+    progress:String((contractReached()?1:0)+unseenChallenges),
+    skills:String(S.skillPoints>0?S.skillPoints:0),
+    settings:""
+  };
+  for(const tab of TABS){
+    const active=S.activeTab===tab.id;
+    $(tab.panel).hidden=!active;
+    const btn=$(tab.btn);
+    btn.hidden = tab.id==="skills" && !treeVisible();
+    btn.classList.toggle("on",active);
+    btn.setAttribute("aria-selected",active?"true":"false");
+    btn.tabIndex=active?0:-1;
+    const label=t(tab.text);
+    if($(tab.label).textContent!==label) $(tab.label).textContent=label;
+    const badge=$(tab.badge), value=active?"":badges[tab.id];
+    badge.hidden=!value || value==="0";
+    if(badge.textContent!==value) badge.textContent=value;
+  }
+}
+
 function render(){
-  $("news312").textContent=t("news312");
+  $("news313").textContent=t("news313");
   // Textes statiques sensibles au spoil Or (v3.12) : variantes neutres
   // tant que l'Or n'est pas révélé, mises à jour à la révélation.
   $("masteriesHint").textContent=t(goldRevealed()?"masteriesHint":"masteriesHintEarly");
@@ -53,6 +108,7 @@ function render(){
     (S.specialization!==null && S.type ? " · 🎯 "+itemName(S.type,S.specialization) : "");
 
   const choosing = !S.type || S.awaitingSpecialization;
+  renderTabs(choosing);
   $("chooseCard").hidden = !choosing;
   $("shopSection").hidden = choosing;
   if(choosing) renderChoices();

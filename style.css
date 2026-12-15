@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
   background:linear-gradient(160deg,#ffeeda,#fff4e3 45%,#ffe9f2);background-attachment:fixed}
-main{max-width:760px;margin:0 auto;padding:16px 14px 48px}
+main{max-width:760px;margin:0 auto;padding:16px 14px 110px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);padding:18px;margin-bottom:14px}
 #headerCard{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff,#fff7ea)}
 h1{font-size:1rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0;text-align:center}
@@ -128,7 +128,21 @@ button.type:disabled{opacity:.55}
 .row:last-child{border-bottom:0}
 .done{color:var(--accent);font-weight:800}
 .banner{background:#e7f7ef;border:1px solid #bfe9d6;border-radius:16px;padding:12px 14px;margin-bottom:14px;font-weight:600}
-.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);background:#3d2b52;color:#fff;
+/* --- Onglets (v3.13) : barre fixe en bas, pensée pouce sur téléphone --- */
+#tabBar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:6;
+  width:min(760px,100%);display:flex;gap:6px;
+  padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(255,250,241,.94);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(122,84,50,.12)}
+#tabBar button{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;
+  padding:8px 4px;border-radius:16px;background:transparent;color:var(--muted);
+  font-size:.78rem;font-weight:800}
+#tabBar button .tabIcon{font-size:1.35rem;line-height:1.1}
+#tabBar button.on{background:var(--mint);color:#14532d;box-shadow:0 4px 12px rgba(57,185,138,.3)}
+.tabBadge{position:absolute;top:4px;right:calc(50% - 26px);min-width:20px;height:20px;
+  padding:0 5px;border-radius:999px;background:#e5484d;color:#fff;
+  font-size:.72rem;font-weight:900;line-height:20px;text-align:center}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);background:#3d2b52;color:#fff;
   padding:12px 18px;border-radius:16px;box-shadow:var(--shadow);opacity:0;pointer-events:none;
   transition:opacity .25s,transform .25s;max-width:92vw;text-align:center;z-index:5}
 .toast.show{opacity:1;transform:translate(-50%,0)}

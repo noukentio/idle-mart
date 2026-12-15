@@ -48,6 +48,14 @@ function load(){
       .map(c=>c.unlockMasteries||0));
     state.maxMasteries=Math.max(parsed.maxMasteries||0, masteredNow,
       challengeTier, (parsed.sacrifices||0)>0?5:0);
+    // Migration v3.12 -> v3.13 : onglets. Onglet inconnu -> Boutique
+    // (le repli Compétences non révélé est fait au rendu, treeVisible
+    // dépendant de S). Palier de défis déjà vu : une ancienne sauvegarde
+    // ne reçoit pas de badge rétroactif pour ses déblocages passés.
+    if(!["shop","progress","skills","settings"].includes(state.activeTab))
+      state.activeTab="shop";
+    if(typeof parsed.seenChallengeLevel!=="number")
+      state.seenChallengeLevel=state.maxMasteries;
     // Migration v2 -> v3 : les niveaux de maîtrise disparaissent
     // (maîtrise = 10/10 Signature). Leur valeur est convertie en vibe
     // (+0,03 par niveau, l'ancien bonus global) pour ne rien perdre.

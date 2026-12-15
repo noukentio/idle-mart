@@ -46,6 +46,21 @@ document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",(
   save(); applyStaticTexts(); render();
 }));
 
+// Onglets v3.13 : clic + navigation clavier (flèches, Début/Fin),
+// onglets masqués (Compétences non révélé) sautés.
+for(const tab of TABS)
+  $(tab.btn).addEventListener("click",()=>setActiveTab(tab.id));
+$("tabBar").addEventListener("keydown",e=>{
+  const visible=TABS.filter(x=>x.id!=="skills" || treeVisible());
+  const idx=visible.findIndex(x=>x.id===S.activeTab);
+  let next=null;
+  if(e.key==="ArrowRight") next=visible[(idx+1)%visible.length];
+  else if(e.key==="ArrowLeft") next=visible[(idx-1+visible.length)%visible.length];
+  else if(e.key==="Home") next=visible[0];
+  else if(e.key==="End") next=visible[visible.length-1];
+  if(next){ e.preventDefault(); setActiveTab(next.id); $(next.btn).focus(); }
+});
+
 $("clickBtn").addEventListener("click",e=>{
   if(challengeFlag("noClick")) return; // défi Sans clic
   const v=clickValue(); S.money+=v; S.stats.totalEarned+=v;
