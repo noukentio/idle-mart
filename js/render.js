@@ -96,16 +96,20 @@ function renderItems(){
     if(itemsSig!=="none"){ itemsSig="none"; $("items").innerHTML=""; }
     return;
   }
+  // En mode MAX, la quantité achetable change avec l'argent : elle fait
+  // partie de la signature, sinon le bouton reste figé sur son premier xN.
+  const counts=COSTS.map((_,i)=>buyCount(i));
   const sig=S.type+"|"+S.buyMode+"|"+S.owned.join(",")+"|"+S.specialization+"|"+
     (S.signatures[S.type]||[]).join("")+"|"+
-    COSTS.map((_,i)=>S.money>=bulkCost(i,S.buyMode==="max"?Math.max(1,buyCount(i)):buyCount(i))?1:0).join("");
+    (S.buyMode==="max" ? counts.join(",")
+      : COSTS.map((_,i)=>S.money>=bulkCost(i,counts[i])?1:0).join(""));
   if(sig===itemsSig) return;
   itemsSig=sig;
   const items=TYPES[S.type].items;
   $("items").innerHTML = items.map((it,i)=>{
-    const count=buyCount(i);
-    const shown = S.buyMode==="max" ? Math.max(1,count) : count;
-    const cost=bulkCost(i,shown);
+    const count=counts[i];
+    const shown = count;
+    const cost=bulkCost(i,Math.max(1,count));
     const can=S.money>=cost && count>0;
     const next=nextMilestone(i);
     const tags=(signed(i)?" · ⭐ prix x"+trim(signatureMult()):"")+
