@@ -16,6 +16,7 @@ idle-mart/
 ├── ARCHITECTURE.md     ce document
 └── js/
     ├── config.js       constantes d'équilibrage (prix, productions, bonus…)
+    ├── i18n.js         traductions français / anglais de toute l'interface
     ├── data.js         types de boutique, leurs 10 articles, objectifs, arbre de compétences
     ├── state.js        forme de l'état de partie S et valeurs de départ
     ├── save.js         chargement/migration de la sauvegarde, écriture, hors-ligne
@@ -30,14 +31,15 @@ idle-mart/
 `index.html` charge les scripts dans cet ordre, et **l'ordre compte** :
 
 1. `config.js` — ne dépend de rien.
-2. `data.js` — lit les constantes (indirectement, via les objectifs).
-3. `state.js` — définit `freshState()` et déclare l'état global `S`.
-4. `save.js` — charge la sauvegarde dans `S` dès son exécution.
-5. `calculations.js` — fonctions pures sur `S`, aucun accès au DOM.
-6. `render.js` — lit `S` et les calculs, écrit dans le DOM. Les boutons
+2. `i18n.js` — traductions ; la langue choisie vit dans la sauvegarde (`S.lang`), sinon celle du navigateur.
+3. `data.js` — lit les constantes (indirectement, via les objectifs).
+4. `state.js` — définit `freshState()` et déclare l'état global `S`.
+5. `save.js` — charge la sauvegarde dans `S` dès son exécution.
+6. `calculations.js` — fonctions pures sur `S`, aucun accès au DOM.
+7. `render.js` — lit `S` et les calculs, écrit dans le DOM. Les boutons
    qu'il crée appellent `actions.js`, mais seulement au clic.
-7. `actions.js` — modifie `S`, puis appelle `save()` et `render()`.
-8. `main.js` — branche les boutons statiques, applique les gains hors-ligne,
+8. `actions.js` — modifie `S`, puis appelle `save()` et `render()`.
+9. `main.js` — branche les boutons statiques, applique les gains hors-ligne,
    lance la boucle (`requestAnimationFrame`, rendu throttlé à 10/s,
    sauvegarde toutes les 5 s).
 
@@ -84,6 +86,7 @@ boucle main.js ──► calculations.js (production/s) ──► render.js (DOM
 |---|---|
 | Régler un chiffre (prix, production, bonus, seuils) | `js/config.js` |
 | Ajouter un type de boutique ou renommer un article | `js/data.js` (`TYPES`) |
+| Corriger un texte ou ajouter une langue | `js/i18n.js` |
 | Ajouter un objectif permanent | `js/data.js` (`GOALS`) + son effet dans `js/calculations.js` |
 | Changer une formule (paliers, vibe, franchise…) | `js/calculations.js` |
 | Changer ce qui se passe au clic (achat, relance, sacrifice) | `js/actions.js` |

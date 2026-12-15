@@ -20,7 +20,7 @@ function freshState(){
     signatures:Object.fromEntries(Object.keys(TYPES).map(k=>[k,Array(10).fill(false)])),
     // Arbre de compétences (révélé aux 5 maîtrises).
     skillPoints:0, skillTree:{}, sacrifices:0,
-    goals:{}, buyMode:"1", lastSeen:Date.now(),
+    goals:{}, buyMode:"1", lang:null, lastSeen:Date.now(),
     stats:{relances:0, typesRelaunched:{}, everComplete:false, maxOwnedSingle:0, totalEarned:0}
   };
 }

@@ -50,8 +50,7 @@ function applyOfflineGains(){
       if(S.specialization!==null && pps()>0)
         S.specRevenue+=gain*(itemPps(S.specialization)/pps());
       const el=$("offline"); el.hidden=false;
-      el.textContent="🌙 Pendant ton absence ("+Math.round(Math.min(elapsed,cap)/60)+
-        " min comptées), la boutique a rapporté "+eur(gain)+" (50 % du rythme normal).";
+      el.textContent=t("offline",{min:Math.round(Math.min(elapsed,cap)/60),gain:eur(gain)});
     }
   }
 }

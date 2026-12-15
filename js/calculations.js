@@ -16,7 +16,8 @@ function fmt(n){
   for(const [v,u] of units) if(Math.abs(n)>=v) return trim(n/v)+u;
   return trim(n);
 }
-function trim(n){ return n>=100 ? Math.round(n).toString() : (Math.round(n*10)/10).toString().replace(".",","); }
+function trim(n){ const s=n>=100 ? Math.round(n).toString() : (Math.round(n*10)/10).toString();
+  return lang()==="fr" ? s.replace(".",",") : s; }
 function eur(n){ return fmt(n)+" €"; }
 
 // --- Signatures et maîtrises -------------------------------------

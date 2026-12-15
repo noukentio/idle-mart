@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Idle Mart — Empire de quartier</title>
+<title id="pageTitle">Idle Mart — Empire de quartier</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,19 +26,19 @@
   </section>
 
   <section id="shopSection" hidden>
-    <div class="modes" role="group" aria-label="Quantité d'achat">
+    <div class="modes" id="modesGroup" role="group" aria-label="Quantité d'achat">
       <button data-mode="1">×1</button>
       <button data-mode="10">×10</button>
       <button data-mode="max">MAX</button>
     </div>
     <div id="items"></div>
     <section class="card">
-      <h2>✨ Relancer la boutique</h2>
+      <h2 id="relaunchTitle">✨ Relancer la boutique</h2>
       <p class="hint" id="relaunchInfo"></p>
       <button class="primary" id="relaunchBtn">Relancer la boutique</button>
     </section>
     <section class="card">
-      <h2>🎯 Spécialisation &amp; Signature</h2>
+      <h2 id="specTitle">🎯 Spécialisation &amp; Signature</h2>
       <p class="hint" id="specInfo"></p>
       <div class="progress" id="specBar" hidden><div></div></div>
       <button class="primary" id="validateBtn" hidden></button>
@@ -46,13 +46,13 @@
   </section>
 
   <section class="card">
-    <h2>Maîtrises</h2>
-    <p class="hint">Maîtriser un type = débloquer ses 10 produits Signature. Terminer le jeu = les 50 produits premium.</p>
+    <h2 id="masteriesTitle">Maîtrises</h2>
+    <p class="hint" id="masteriesHint">Maîtriser un type = débloquer ses 10 produits Signature. Terminer le jeu = les 50 produits premium.</p>
     <div id="masteries"></div>
   </section>
 
   <section class="card" id="skillCard" hidden>
-    <h2>🌳 Arbre de compétences</h2>
+    <h2 id="skillTitle">🌳 Arbre de compétences</h2>
     <p class="hint" id="skillInfo"></p>
     <div class="grid" id="skillGrid"></div>
     <div class="stack" style="margin-top:12px">
@@ -61,24 +61,29 @@
   </section>
 
   <section class="card">
-    <h2>Objectifs — bonus permanents</h2>
-    <p class="hint">Conditions concrètes, bonus définitifs. Une fois débloqués, ils survivent à toutes les relances et aux resets.</p>
+    <h2 id="goalsTitle">Objectifs — bonus permanents</h2>
+    <p class="hint" id="goalsHint">Conditions concrètes, bonus définitifs. Une fois débloqués, ils survivent à toutes les relances et aux resets.</p>
     <div id="goals"></div>
   </section>
 
   <section class="card">
-    <h2>Réglages boutique</h2>
+    <h2 id="settingsTitle">Réglages boutique</h2>
     <input id="renameInput" maxlength="32" aria-label="Nom de la boutique" placeholder="Nom de la boutique">
     <div class="stack">
       <button id="renameBtn">Renommer la boutique</button>
       <button id="softResetBtn">Reset doux (garde franchise, vibe, signatures et arbre)</button>
       <button id="hardResetBtn">Reset dur (garde signatures, objectifs et arbre)</button>
       <button class="danger" id="wipeBtn">Supprimer la sauvegarde</button>
-      <p class="hint">Le reset doux recommence la franchise sans bonus. Le reset dur recommence le magasin mais garde les signatures, les objectifs et l'arbre de compétences. Supprimer efface tout.</p>
+      <p class="hint" id="languageLabel">Langue</p>
+      <div class="modes">
+        <button data-lang="fr">🇫🇷 Français</button>
+        <button data-lang="en">🇬🇧 English</button>
+      </div>
+      <p class="hint" id="settingsHint">Le reset doux recommence la franchise sans bonus. Le reset dur recommence le magasin mais garde les signatures, les objectifs et l'arbre de compétences. Supprimer efface tout.</p>
     </div>
   </section>
 
-  <footer>Idle Mart v3.1.1 — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h).</footer>
+  <footer id="footer">Idle Mart v3.2 — sauvegarde automatique locale, gains hors-ligne à 50&nbsp;% (plafond 8&nbsp;h).</footer>
 </main>
 <div class="toast" id="toast"></div>
 
@@ -86,6 +91,7 @@
      Aucun build : ouvrir ce fichier ou le publier tel quel sur GitHub Pages.
      Voir ARCHITECTURE.md pour le rôle de chaque fichier. -->
 <script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/data.js"></script>
 <script src="js/state.js"></script>
 <script src="js/save.js"></script>

@@ -14,7 +14,7 @@ function checkGoals(){
   for(const g of GOALS){
     if(!S.goals[g.id] && g.test(S)){
       S.goals[g.id]=true;
-      toast("🎯 Objectif débloqué : "+g.label+" — "+g.bonus);
+      toast(t("goalUnlocked",{label:goalText(g)[0],bonus:goalText(g)[1]}));
     }
   }
 }
@@ -35,10 +35,9 @@ function chooseSpecialization(i){
   S.specialization=i; S.specRevenue=0; S.awaitingSpecialization=false;
   S.runStartedAt=Date.now();
   save(); render();
-  toast(i===null
-    ? "Franchise sans spécialisation : aucune variante à gagner cette fois."
-    : "🎯 Spécialisation : "+TYPES[S.type].items[i][0]+" (+"+Math.round((SPEC_BONUS-1)*100)+
-      " %, autres produits x"+trim(specMalus())+"). Objectif : "+eur(objectiveTarget())+" de revenus sur ce produit.");
+  toast(i===null ? t("noSpecToast")
+    : t("specToast",{name:itemName(S.type,i),bonus:Math.round((SPEC_BONUS-1)*100),
+        malus:trim(specMalus()),target:eur(objectiveTarget())}));
 }
 
 function buy(i){
@@ -68,14 +67,14 @@ function endFranchise(unlockSignature){
   if(unlockSignature && spec!==null) S.signatures[oldType][spec]=true;
   S.type=null; resetRun(false);
   $("chooseTitle").textContent = unlockSignature
-    ? "⭐ "+TYPES[oldType].items[spec][0]+" Signature débloqué ! Nouvelle franchise"
-    : "Relance réussie ! Nouvelle franchise";
+    ? t("newFranchiseAfterSignature",{name:itemName(oldType,spec)})
+    : t("newFranchiseAfterRelaunch");
   checkGoals(); save(); render();
   window.scrollTo({top:0,behavior:"smooth"});
   if(unlockSignature && mastered(oldType))
-    toast("🏆 "+TYPES[oldType].label+" maîtrisée (10/10 Signature) !");
+    toast(t("typeMasteredToast",{type:typeLabel(oldType)}));
   if(allMastered() && !Object.keys(S.skillTree).length && S.skillPoints===0)
-    toast("🌳 Toutes les maîtrises obtenues : l'arbre de compétences est révélé !");
+    toast(t("treeRevealedToast"));
 }
 function validatePrestige(){
   if(!objectiveReached()) return;
@@ -88,19 +87,19 @@ function buySkillNode(id){
   S.skillPoints-=1; S.skillTree[id]=true;
   save(); render();
   const node=SKILL_TREE.find(n=>n.id===id);
-  toast("🌳 "+node.label+" débloqué. Points restants : "+S.skillPoints+
-        " (bonus d'arbre x"+trim(treeFactor())+").");
+  toast(t("nodeUnlockedToast",{label:nodeText(node)[1],n:S.skillPoints,
+        factor:trim(treeFactor())}));
 }
 // Sacrifier ses boutiques : maîtrises réinitialisées, +1 point de compétence.
 function sacrificeShops(){
   if(!allMastered()) return;
-  if(!confirm("Sacrifier toutes tes boutiques ? Signatures, maîtrises, vibe et franchise repartent de zéro, en échange d'1 point de compétence. L'arbre et ses points sont conservés.")) return;
+  if(!confirm(t("sacrificeConfirm"))) return;
   for(const k of Object.keys(TYPES)) S.signatures[k]=Array(10).fill(false);
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
   S.skillPoints+=1; S.sacrifices+=1;
   resetRun(false);
-  $("chooseTitle").textContent="Nouveau départ — créer une franchise";
+  $("chooseTitle").textContent=t("newStart");
   save(); render();
   window.scrollTo({top:0,behavior:"smooth"});
-  toast("🌳 Boutiques sacrifiées : +1 point de compétence ("+S.skillPoints+" en réserve).");
+  toast(t("sacrificeToast",{n:S.skillPoints}));
 }

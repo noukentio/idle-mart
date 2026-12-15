@@ -10,6 +10,38 @@
 "use strict";
 
 
+// Textes statiques d'index.html, dans la langue courante.
+function applyStaticTexts(){
+  document.documentElement.lang=lang();
+  document.title=t("title");
+  $("modesGroup").setAttribute("aria-label",t("buyQty"));
+  $("relaunchTitle").textContent=t("relaunchTitle");
+  $("relaunchBtn").textContent=t("relaunchBtn");
+  $("specTitle").textContent=t("specTitle");
+  $("masteriesTitle").textContent=t("masteriesTitle");
+  $("masteriesHint").textContent=t("masteriesHint");
+  $("skillTitle").textContent=t("skillTitle");
+  $("goalsTitle").textContent=t("goalsTitle");
+  $("goalsHint").textContent=t("goalsHint");
+  $("settingsTitle").textContent=t("settingsTitle");
+  $("renameInput").placeholder=t("shopNamePlaceholder");
+  $("renameInput").setAttribute("aria-label",t("shopNamePlaceholder"));
+  $("renameBtn").textContent=t("renameBtn");
+  $("softResetBtn").textContent=t("softResetBtn");
+  $("hardResetBtn").textContent=t("hardResetBtn");
+  $("wipeBtn").textContent=t("wipeBtn");
+  $("settingsHint").textContent=t("settingsHint");
+  $("languageLabel").textContent=t("language");
+  $("footer").textContent=t("footer");
+  document.querySelectorAll("[data-lang]").forEach(b=>
+    b.classList.toggle("on",b.dataset.lang===lang()));
+}
+document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>{
+  S.lang=b.dataset.lang;
+  choicesSig=""; itemsSig=""; skillSig=""; shelvesSig="";
+  save(); applyStaticTexts(); render();
+}));
+
 $("clickBtn").addEventListener("click",e=>{
   const v=clickValue(); S.money+=v; S.stats.totalEarned+=v;
   const card=$("headerCard"), rect=card.getBoundingClientRect();
@@ -30,30 +62,30 @@ document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",(
 $("relaunchBtn").addEventListener("click",()=>{
   if(!canRelaunch()) return;
   if(S.specialization!==null && !objectiveReached() &&
-     !confirm("Relancer abandonne la spécialisation en cours, sans variante. Continuer ?")) return;
+     !confirm(t("relaunchConfirm"))) return;
   endFranchise(false);
 });
 $("validateBtn").addEventListener("click",validatePrestige);
 $("sacrificeBtn").addEventListener("click",()=>{ skillSig=""; sacrificeShops(); });
 $("renameBtn").addEventListener("click",()=>{
   const name=$("renameInput").value.trim();
-  if(name){ S.shopName=name; save(); render(); toast("Boutique renommée : "+name); }
+  if(name){ S.shopName=name; save(); render(); toast(t("renamedToast",{name:name})); }
 });
 $("softResetBtn").addEventListener("click",()=>{
   if(!S.type || S.awaitingSpecialization ||
-     !confirm("Reset doux : recommencer cette franchise sans bonus ? Franchise, vibe, signatures et arbre sont gardés.")) return;
+     !confirm(t("softResetConfirm"))) return;
   resetRun(false); S.awaitingSpecialization=true; choicesSig=""; save(); render();
 });
 $("hardResetBtn").addEventListener("click",()=>{
-  if(!confirm("Reset dur : perdre franchise et vibe, garder signatures, objectifs et arbre de compétences ?")) return;
+  if(!confirm(t("hardResetConfirm"))) return;
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null; resetRun(false);
   choicesSig=""; save(); render();
 });
 $("wipeBtn").addEventListener("click",()=>{
-  if(!confirm("Supprimer définitivement la sauvegarde Idle Mart ?")) return;
-  if(!confirm("Vraiment tout effacer, signatures et arbre de compétences compris ?")) return;
-  localStorage.removeItem(SAVE_KEY); S=freshState();
-  choicesSig=""; itemsSig=""; skillSig=""; shelvesSig=""; save(); render();
+  if(!confirm(t("wipeConfirm1"))) return;
+  if(!confirm(t("wipeConfirm2"))) return;
+  localStorage.removeItem(SAVE_KEY); const keepLang=S.lang; S=freshState(); S.lang=keepLang;
+  choicesSig=""; itemsSig=""; skillSig=""; shelvesSig=""; save(); applyStaticTexts(); render();
 });
 
 let last=performance.now(), saveTimer=0, lastRender=0;
@@ -110,5 +142,6 @@ setTimeout(spawnShopper,700);
 // Gains hors-ligne : une seule fois au démarrage, avant le premier rendu
 // (et avant tout save(), qui écraserait S.lastSeen).
 applyOfflineGains();
+applyStaticTexts();
 render();
 requestAnimationFrame(tick);
