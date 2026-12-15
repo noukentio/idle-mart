@@ -17,6 +17,15 @@ function toast(msg){
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),3600);
 }
 
+// Thème de page (v3.14) : les accents CSS suivent la couleur du type
+// de boutique en cours (body[data-theme], palettes dans style.css —
+// quincaillerie orange, comme sa façade). Sans boutique, thème neutre
+// menthe. Simple attribut : aucune liste n'est reconstruite, la
+// transition CSS adoucit le changement (coupée en reduced-motion).
+function renderTheme(){
+  if(document.body) document.body.dataset.theme=S.type||"";
+}
+
 // Façade de la boutique : enseigne au nom choisi, logo et couleur selon
 // le type, vitrines aux couleurs des articles. Toute la façade est le
 // bouton des 10 % de revenus (clic branché dans js/main.js).
@@ -128,7 +137,8 @@ function renderTabs(choosing){
 }
 
 function render(){
-  $("news3132").textContent=t("news3132");
+  $("news314").textContent=t("news314");
+  renderTheme();
   // Textes statiques sensibles au spoil Or (v3.12) : variantes neutres
   // tant que l'Or n'est pas révélé, mises à jour à la révélation.
   $("masteriesHint").textContent=t(goldRevealed()?"masteriesHint":"masteriesHintEarly");

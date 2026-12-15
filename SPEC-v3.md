@@ -348,3 +348,23 @@ gênent » — onglets **Boutique / Progression / Compétences / Réglages**.
   tout aussi neutres (en-tête discret, bandeau fermable, clic sur
   le montant hors Boutique).
   Libellés d'onglets FR/EN.
+- **Thème de page par type (v3.14, demande d'Alexandre sur capture :
+  quincaillerie = accents orange)** : les accents CSS suivent la
+  couleur de façade du type en cours, via variables
+  (`--accent`, `--accent-dark` lisible en texte, `--accent-soft`,
+  `--accent-softer`, `--accent-ink`, `--accent-glow`) posées par
+  `body[data-theme="<type>"]` dans `style.css`, attribut mis à jour
+  par `renderTheme()` à chaque rendu — simple attribut, aucune
+  reconstruction. Palettes : quincaillerie orange `#e8a13d`,
+  épicerie vert `#57b96a`, boulangerie rose `#f2a7c3`, maison bleu
+  `#6aa9e8`, hypermarché violet `#a678e8` ; sans boutique ouverte,
+  thème neutre menthe d'origine (`#39b98a`). Repeints : onglet
+  actif, boutons primaires et d'achat, modes d'achat sélectionnés,
+  barres de progression, titres de cartes, bordures de cartes,
+  ligne compacte cliquable, badges d'onglets, focus, fond de page
+  très légèrement teinté. **Couleurs sémantiques conservées** :
+  danger/sacrifice rouge, bonus palier violet, Signature Or doré,
+  vibe violet. Le thème suit le type courant : nouvelle franchise
+  d'un autre type = nouveau thème, relance même type inchangée,
+  reset/sacrifice sans boutique = neutre. Transition douce,
+  coupée par `prefers-reduced-motion`.
