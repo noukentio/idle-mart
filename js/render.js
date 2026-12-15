@@ -69,24 +69,36 @@ function renderChoices(){
 
 let shelvesSig="";
 function renderShelves(){
-  const sig=lang()+"|"+(S.type||"")+"|"+S.owned.join(",")+"|"+S.specialization+"|"+
+  // Structure seulement : les compteurs des rayons sont mis à jour sur
+  // place, sinon l'achat relançait les animations des étagères.
+  const sig=lang()+"|"+(S.type||"")+"|"+S.specialization+"|"+
     (S.type?(S.signatures[S.type]||[]).join(""):"");
-  if(sig===shelvesSig) return;
-  shelvesSig=sig;
-  const items = S.type ? TYPES[S.type].items : TYPES.quincaillerie.items;
-  let html="";
-  for(let row=0;row<2;row++){
-    html+='<div class="shelf">';
-    for(let col=0;col<5;col++){
-      const i=row*5+col, owned=S.owned[i];
-      html+='<div class="slot'+(owned?"":" empty")+'" title="'+(S.type?itemName(S.type,i):items[i][0])+(signed(i)?" Signature":"")+
-            (S.specialization===i?" ("+t("specializationTag")+")":"")+
-            '"><span class="bob" style="animation-delay:'+(i*0.23)+'s">'+items[i][1]+"</span>"+
-            "<small>"+(S.specialization===i?"🎯":signed(i)?"⭐":"")+(owned?fmt(owned):"—")+"</small></div>";
+  if(sig!==shelvesSig){
+    shelvesSig=sig;
+    const items = S.type ? TYPES[S.type].items : TYPES.quincaillerie.items;
+    let html="";
+    for(let row=0;row<2;row++){
+      html+='<div class="shelf">';
+      for(let col=0;col<5;col++){
+        const i=row*5+col;
+        html+='<div class="slot" data-slot="'+i+'" title="'+(S.type?itemName(S.type,i):items[i][0])+(signed(i)?" Signature":"")+
+              (S.specialization===i?" ("+t("specializationTag")+")":"")+
+              '"><span class="bob" style="animation-delay:'+(i*0.23)+'s">'+items[i][1]+"</span>"+
+              '<small data-slot-count="'+i+'"></small></div>';
+      }
+      html+="</div>";
     }
-    html+="</div>";
+    $("shelves").innerHTML=html;
   }
-  $("shelves").innerHTML=html;
+  document.querySelectorAll("[data-slot]").forEach(el=>{
+    const i=+el.dataset.slot;
+    el.classList.toggle("empty",!S.owned[i]);
+  });
+  document.querySelectorAll("[data-slot-count]").forEach(el=>{
+    const i=+el.dataset.slotCount;
+    const label=(S.specialization===i?"🎯":signed(i)?"⭐":"")+(S.owned[i]?fmt(S.owned[i]):"—");
+    if(el.textContent!==label) el.textContent=label;
+  });
 }
 
 let itemsSig="";
@@ -95,46 +107,64 @@ function renderItems(){
     if(itemsSig!=="none"){ itemsSig="none"; $("items").innerHTML=""; }
     return;
   }
-  // La liste n'est reconstruite que si sa STRUCTURE change (type, stocks,
-  // paliers réclamés, spécialisation, langue). Les valeurs qui bougent
-  // avec l'argent (quantité MAX, prix, bouton actif ou non) sont mises à
-  // jour sur place ci-dessous : reconstruire relançait l'animation
-  // d'entrée des cartes en boucle, d'où le clignotement.
+  // La liste n'est reconstruite que si sa STRUCTURE change (type,
+  // spécialisation, signatures, langue). Tout ce qui bouge en jouant —
+  // stocks, quantité MAX, prix, paliers réclamés ou à réclamer — est mis
+  // à jour sur place : reconstruire relançait l'animation d'entrée des
+  // cartes à chaque achat, d'où le clignotement.
   const counts=COSTS.map((_,i)=>buyCount(i));
-  const sig=lang()+"|"+S.type+"|"+S.buyMode+"|"+S.owned.join(",")+"|"+S.claimedMilestones.join(",")+"|"+S.specialization+"|"+
+  const sig=lang()+"|"+S.type+"|"+S.specialization+"|"+
     (S.signatures[S.type]||[]).join("");
-  if(sig===itemsSig){ updateBuyButtons(counts); return; }
-  itemsSig=sig;
-  const items=TYPES[S.type].items;
-  $("items").innerHTML = items.map((it,i)=>{
-    const count=counts[i];
-    const shown = count;
-    const cost=bulkCost(i,Math.max(1,count));
-    const can=S.money>=cost && count>0;
-    const next=nextMilestone(i), claimable=claimableMilestone(i);
-    const tags=(signed(i)?" · ⭐ "+t("priceTag",{v:trim(signatureMult())}):"")+
-      (S.specialization===i?" · 🎯 +"+Math.round((SPEC_BONUS-1)*100)+" %":
-       S.specialization!==null?" · x"+trim(specMalus()):"");
-    return '<div class="item'+(signed(i)?" signed":"")+(S.specialization===i?" spec":"")+'"><div class="icon">'+it[1]+'</div><div class="grow">'+
+  if(sig!==itemsSig){
+    itemsSig=sig;
+    const items=TYPES[S.type].items;
+    $("items").innerHTML = items.map((it,i)=>
+      '<div class="item'+(signed(i)?" signed":"")+(S.specialization===i?" spec":"")+'"><div class="icon">'+it[1]+'</div><div class="grow">'+
       '<div class="name">'+itemName(S.type,i)+(signed(i)?" Signature ⭐":"")+(S.specialization===i?" 🎯":"")+'</div>'+
-      '<div class="meta">'+t("owned",{n:fmt(S.owned[i])})+" · +"+fmt(itemPps(i))+t("realPerSec")+" · "+t("milestones")+" x"+fmt(milestoneMult(i))+tags+"</div>"+
-      (next&&!claimable?'<div class="next">'+t("nextMilestone",{mult:trim(milestonePer()),n:fmt(next)})+"</div>":"")+
-      '</div>'+(claimable?'<button class="claim" data-claim="'+i+'">'+
-        t("claimBonus",{mult:trim(milestonePer())})+"<br><small>"+
-        t("claimBonusSub",{n:fmt(claimable)})+"</small></button>":"")+
-      '<button class="buy" data-buy="'+i+'" '+(can?"":"disabled")+">Buy x"+shown+"<br>"+eur(cost)+"</button></div>";
-  }).join("");
-  document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(+b.dataset.buy)));
-  document.querySelectorAll("[data-claim]").forEach(b=>b.addEventListener("click",()=>claimMilestone(+b.dataset.claim)));
+      '<div class="meta" data-meta="'+i+'"></div>'+
+      '<div class="next" data-next="'+i+'"></div>'+
+      '</div><button class="claim" data-claim="'+i+'" hidden></button>'+
+      '<button class="buy" data-buy="'+i+'"></button></div>').join("");
+    document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(+b.dataset.buy)));
+    document.querySelectorAll("[data-claim]").forEach(b=>b.addEventListener("click",()=>claimMilestone(+b.dataset.claim)));
+  }
+  updateItemsDynamic(counts);
 }
-// Mise à jour sur place des boutons d'achat, sans toucher au DOM des cartes.
-function updateBuyButtons(counts){
+// Mise à jour sur place, sans toucher à la structure des cartes.
+function updateItemsDynamic(counts){
   document.querySelectorAll("[data-buy]").forEach(b=>{
     const i=+b.dataset.buy, count=counts[i];
     const cost=bulkCost(i,Math.max(1,count));
     const label="Buy x"+count+"<br>"+eur(cost);
     if(b.innerHTML!==label) b.innerHTML=label;
     b.disabled=!(S.money>=cost && count>0);
+  });
+  document.querySelectorAll("[data-meta]").forEach(el=>{
+    const i=+el.dataset.meta;
+    const tags=(signed(i)?" · ⭐ "+t("priceTag",{v:trim(signatureMult())}):"")+
+      (S.specialization===i?" · 🎯 +"+Math.round((SPEC_BONUS-1)*100)+" %":
+       S.specialization!==null?" · x"+trim(specMalus()):"");
+    const label=t("owned",{n:fmt(S.owned[i])})+" · +"+fmt(itemPps(i))+t("realPerSec")+
+      " · "+t("milestones")+" x"+fmt(milestoneMult(i))+tags;
+    if(el.textContent!==label) el.textContent=label;
+  });
+  document.querySelectorAll("[data-next]").forEach(el=>{
+    const i=+el.dataset.next, next=nextMilestone(i);
+    const show=next && !claimableMilestone(i);
+    el.hidden=!show;
+    if(show){
+      const label=t("nextMilestone",{mult:trim(milestonePer()),n:fmt(next)});
+      if(el.textContent!==label) el.textContent=label;
+    }
+  });
+  document.querySelectorAll("[data-claim]").forEach(b=>{
+    const i=+b.dataset.claim, claimable=claimableMilestone(i);
+    b.hidden=!claimable;
+    if(claimable){
+      const label=t("claimBonus",{mult:trim(milestonePer())})+"<br><small>"+
+        t("claimBonusSub",{n:fmt(claimable)})+"</small>";
+      if(b.innerHTML!==label) b.innerHTML=label;
+    }
   });
 }
 
