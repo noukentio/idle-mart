@@ -31,12 +31,14 @@ function renderFacade(){
   const items=S.type?TYPES[S.type].items:TYPES.quincaillerie.items;
   $("facadeWindow1").textContent=items[0][1]+" "+items[4][1];
   $("facadeWindow2").textContent=items[5][1]+" "+items[9][1];
-  $("facadeCaption").textContent=t("clickShop",{v:eur(clickValue())});
-  btn.setAttribute("aria-label",t("clickShop",{v:eur(clickValue())}));
+  const caption=challengeFlag("noClick") ? t("clickDisabled")
+    : t("clickShop",{v:eur(clickValue())});
+  $("facadeCaption").textContent=caption;
+  btn.setAttribute("aria-label",caption);
 }
 
 function render(){
-  $("news36").textContent=t("news36");
+  $("news39").textContent=t("news39");
   renderFacade();
   $("money").textContent = eur(S.money);
   $("pps").textContent = "+"+fmt(pps())+"/s";
@@ -50,14 +52,14 @@ function render(){
   $("shopSection").hidden = choosing;
   if(choosing) renderChoices();
   renderShelves(); renderItems(); renderRelaunch(); renderSpecialization();
-  renderMasteries(); renderSkillTree(); renderGoals(); renderModes();
+  renderMasteries(); renderChallenges(); renderContract(); renderSkillTree(); renderGoals(); renderModes();
 }
 
 // --- Choix de franchise : type, puis spécialisation -------------------
 let choicesSig="";
 function renderChoices(){
-  const sig = lang()+"|"+(!S.type ? "type|"+Object.keys(TYPES).map(signatureCount).join(",")
-                      : "spec|"+S.type+"|"+signatureCount(S.type));
+  const sig = lang()+"|"+(!S.type ? "type|"+Object.keys(TYPES).map(k=>signatureCount(k)+"/"+goldCount(k)).join(",")
+                      : "spec|"+S.type+"|"+signatureCount(S.type)+"|"+goldCount(S.type));
   if(sig===choicesSig) return;
   choicesSig=sig;
   if(!S.type){
@@ -70,7 +72,7 @@ function renderChoices(){
       '<span class="difficulty">'+t("difficulty")+" "+"★".repeat(ty.difficulty)+"☆".repeat(5-ty.difficulty)+
       " · "+t("diff_"+ty.difficulty)+"</span>"+
       "<span>"+t("profile_"+k)+"</span>"+
-      "<span>⭐ "+signatureCount(k)+"/10 "+t("signatureProducts")+
+      "<span>⭐ "+signatureCount(k)+"/10 "+t("signatureProducts")+" · 🏆 "+goldCount(k)+"/10 "+t("goldProducts")+
       (mastered(k)?' · <span class="done">'+t("mastered")+'</span>':"")+"</span></button>").join("");
     document.querySelectorAll("[data-type]").forEach(b=>
       b.addEventListener("click",()=>{ choicesSig=""; openShop(b.dataset.type); }));
@@ -81,9 +83,12 @@ function renderChoices(){
       bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()), mult:trim(signatureMult())});
     $("typeGrid").innerHTML =
       '<button class="type" data-spec="none"><b>'+t("noSpec")+'</b><span>'+t("noSpecDesc")+'</span></button>'+
-      ty.items.map((it,i)=>signed(i)?"":
-        '<button class="type" data-spec="'+i+'"><b>'+it[1]+" "+itemName(S.type,i)+'</b><span>'+
-        t("objectiveOf",{v:eur(objectiveTargetFor(i))})+"</span></button>").join("");
+      ty.items.map((it,i)=>goldSigned(i)?"":
+        '<button class="type" data-spec="'+i+'"><b>'+it[1]+" "+itemName(S.type,i)+
+        (signed(i)?" ⭐":"")+'</b><span>'+
+        (signed(i) ? t("goldObjectiveOf",{v:eur(objectiveTargetFor(i)),g:trim(goldMult())})
+                   : t("objectiveOf",{v:eur(objectiveTargetFor(i))}))+
+        "</span></button>").join("");
     document.querySelectorAll("[data-spec]").forEach(b=>
       b.addEventListener("click",()=>{ choicesSig="";
         chooseSpecialization(b.dataset.spec==="none"?null:+b.dataset.spec); }));
@@ -95,7 +100,7 @@ function renderShelves(){
   // Structure seulement : les compteurs des rayons sont mis à jour sur
   // place, sinon l'achat relançait les animations des étagères.
   const sig=lang()+"|"+(S.type||"")+"|"+S.specialization+"|"+
-    (S.type?(S.signatures[S.type]||[]).join(""):"");
+    (S.type?(S.signatures[S.type]||[]).join("")+"|"+(S.gold[S.type]||[]).join(""):"");
   if(sig!==shelvesSig){
     shelvesSig=sig;
     const items = S.type ? TYPES[S.type].items : TYPES.quincaillerie.items;
@@ -104,7 +109,7 @@ function renderShelves(){
       html+='<div class="shelf">';
       for(let col=0;col<5;col++){
         const i=row*5+col;
-        html+='<div class="slot" data-slot="'+i+'" title="'+(S.type?itemName(S.type,i):items[i][0])+(signed(i)?" Signature":"")+
+        html+='<div class="slot" data-slot="'+i+'" title="'+(S.type?itemName(S.type,i):items[i][0])+(goldSigned(i)?t("goldSuffix"):signed(i)?t("signatureSuffix"):"")+
               (S.specialization===i?" ("+t("specializationTag")+")":"")+
               '"><span class="bob" style="animation-delay:'+(i*0.23)+'s">'+items[i][1]+"</span>"+
               '<small data-slot-count="'+i+'"></small></div>';
@@ -119,7 +124,7 @@ function renderShelves(){
   });
   document.querySelectorAll("[data-slot-count]").forEach(el=>{
     const i=+el.dataset.slotCount;
-    const label=(S.specialization===i?"🎯":signed(i)?"⭐":"")+(S.owned[i]?fmt(S.owned[i]):"—");
+    const label=(S.specialization===i?"🎯":goldSigned(i)?"🏆":signed(i)?"⭐":"")+(S.owned[i]?fmt(S.owned[i]):"—");
     if(el.textContent!==label) el.textContent=label;
   });
 }
@@ -137,13 +142,13 @@ function renderItems(){
   // cartes à chaque achat, d'où le clignotement.
   const counts=COSTS.map((_,i)=>buyCount(i));
   const sig=lang()+"|"+S.type+"|"+S.specialization+"|"+
-    (S.signatures[S.type]||[]).join("");
+    (S.signatures[S.type]||[]).join("")+"|"+(S.gold[S.type]||[]).join("")+"|"+(S.activeChallenge||"");
   if(sig!==itemsSig){
     itemsSig=sig;
     const items=TYPES[S.type].items;
     $("items").innerHTML = items.map((it,i)=>
-      '<div class="item'+(signed(i)?" signed":"")+(S.specialization===i?" spec":"")+'"><div class="icon">'+it[1]+'</div><div class="grow">'+
-      '<div class="name">'+itemName(S.type,i)+(signed(i)?" Signature ⭐":"")+(S.specialization===i?" 🎯":"")+'</div>'+
+      '<div class="item'+(goldSigned(i)?" gold":signed(i)?" signed":"")+(S.specialization===i?" spec":"")+'"><div class="icon">'+it[1]+'</div><div class="grow">'+
+      '<div class="name">'+itemName(S.type,i)+(goldSigned(i)?t("goldSuffix")+" 🏆":signed(i)?t("signatureSuffix")+" ⭐":"")+(S.specialization===i?" 🎯":"")+'</div>'+
       '<div class="meta" data-meta="'+i+'"></div>'+
       '<div class="next" data-next="'+i+'"></div>'+
       '</div><button class="claim" data-claim="'+i+'" hidden></button>'+
@@ -160,11 +165,14 @@ function updateItemsDynamic(counts){
     const cost=bulkCost(i,Math.max(1,count));
     const label="Buy x"+count+"<br>"+eur(cost);
     if(b.innerHTML!==label) b.innerHTML=label;
-    b.disabled=!(S.money>=cost && count>0);
+    const forbidden=(challengeFlag("mono") && i!==S.specialization) ||
+      (challengeFlag("noTop") && i===9);
+    b.disabled=forbidden || !(S.money>=cost && count>0);
   });
   document.querySelectorAll("[data-meta]").forEach(el=>{
     const i=+el.dataset.meta;
-    const tags=(signed(i)?" · ⭐ "+t("priceTag",{v:trim(signatureMult())}):"")+
+    const tags=(goldSigned(i)?" · 🏆 "+t("priceTag",{v:trim(goldMult())})
+      : signed(i)?" · ⭐ "+t("priceTag",{v:trim(signatureMult())}):"")+
       (S.specialization===i?" · 🎯 +"+Math.round((SPEC_BONUS-1)*100)+" %":
        S.specialization!==null?" · x"+trim(specMalus()):"");
     const label=t("owned",{n:fmt(S.owned[i])})+" · +"+fmt(itemPps(i))+t("realPerSec")+
@@ -181,7 +189,8 @@ function updateItemsDynamic(counts){
     }
   });
   document.querySelectorAll("[data-claim]").forEach(b=>{
-    const i=+b.dataset.claim, claimable=claimableMilestone(i);
+    const i=+b.dataset.claim,
+      claimable=challengeFlag("noMilestones") ? null : claimableMilestone(i);
     b.hidden=!claimable;
     if(claimable){
       const label=t("claimBonus",{mult:trim(milestonePer())})+"<br><small>"+
@@ -220,23 +229,75 @@ function renderSpecialization(){
   }
   const name=itemName(S.type,S.specialization), target=objectiveTarget();
   const pct=Math.min(100,100*S.specRevenue/target);
-  $("specInfo").innerHTML=t("specActive",{name:name,
+  const goldRun=signed(S.specialization) && !goldSigned(S.specialization);
+  $("specInfo").innerHTML=t(goldRun?"specActiveGold":"specActive",{name:name,
     bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()),
     rev:eur(S.specRevenue), target:eur(target), pct:trim(pct),
-    type:typeLabel(S.type), n:count});
+    type:typeLabel(S.type), n:count, g:goldCount(S.type)});
   bar.hidden=false;
   bar.firstElementChild.style.width=pct+"%";
   btn.hidden=false;
   btn.disabled=!objectiveReached();
   btn.textContent=objectiveReached()
-    ? t("validateBtn",{name:name}) : t("validateLocked");
+    ? t(goldRun?"validateBtnGold":"validateBtn",{name:name}) : t("validateLocked");
 }
 
 function renderMasteries(){
   $("masteries").innerHTML = Object.entries(TYPES).map(([k,ty])=>
     '<div class="row"><span>'+ty.icon+" "+typeLabel(k)+'</span><span>⭐ '+signatureCount(k)+"/10"+
+    " · 🏆 "+goldCount(k)+"/10"+
     (mastered(k)?' · <span class="done">'+t("mastered")+'</span>':"")+"</span></div>").join("")+
-    '<div class="row"><span>'+t("premiumUnlocked")+'</span><b>'+totalSignatures()+"/50</b></div>";
+    '<div class="row"><span>'+t("premiumUnlocked")+'</span><b>'+totalSignatures()+"/50</b></div>"+
+    '<div class="row"><span>'+t("goldUnlocked")+'</span><b>'+totalGold()+"/50</b></div>";
+}
+
+// --- Défis de franchise (v3.8) ------------------------------------------
+// Liste reconstruite seulement si l'état des défis change ; la ligne
+// « en cours » (chrono express) est mise à jour sur place.
+let challengesSig="";
+function renderChallenges(){
+  const sig=lang()+"|"+(S.activeChallenge||"")+"|"+
+    CHALLENGES.map(c=>S.challengesDone[c.id]?1:0).join("");
+  if(sig!==challengesSig){
+    challengesSig=sig;
+    $("challengesList").innerHTML=CHALLENGES.map(c=>{
+      const done=!!S.challengesDone[c.id], active=S.activeChallenge===c.id;
+      const state=done?t("challengeDone"):active?t("challengeDoing"):t("challengeTodo");
+      return '<div class="row"><span>'+(done?"✅":active?"🏅":"⬜")+" <b>"+challengeText(c)[0]+"</b><br><small>"+
+        challengeText(c)[1]+" · "+t("challengeReward")+" · "+state+"</small></span>"+
+        (done?"":active
+          ? '<button data-abandon-challenge="1">'+t("challengeAbandon")+"</button>"
+          : '<button data-start-challenge="'+c.id+'" '+(S.activeChallenge?"disabled":"")+">"+t("challengeStart")+"</button>")+
+        "</div>";
+    }).join("");
+    document.querySelectorAll("[data-start-challenge]").forEach(b=>
+      b.addEventListener("click",()=>startChallenge(b.dataset.startChallenge)));
+    document.querySelectorAll("[data-abandon-challenge]").forEach(b=>
+      b.addEventListener("click",abandonChallenge));
+  }
+  const info=$("challengeActiveInfo"), ch=activeChallengeDef();
+  if(!ch){ info.hidden=true; return; }
+  info.hidden=false;
+  let timer="";
+  if(ch.timeLimit){
+    const left=Math.max(0,Math.ceil(ch.timeLimit-(Date.now()-S.challengeStartedAt)/1000));
+    timer=t("challengeTimer",{min:Math.floor(left/60),sec:String(left%60).padStart(2,"0")});
+  }
+  info.innerHTML=t("challengeActiveInfo",{label:challengeText(ch)[0],desc:challengeText(ch)[1],timer:timer});
+}
+
+// --- Contrat quotidien (v3.9) : mise à jour sur place --------------------
+function renderContract(){
+  const c=ensureContract();
+  const pct=Math.min(100,100*(c.progress||0)/c.target);
+  $("contractInfo").innerHTML=t("contractInfo",{type:typeLabel(c.type),
+    name:itemName(c.type,c.item), rev:eur(c.progress||0),
+    target:eur(c.target), pct:trim(pct)});
+  $("contractBar").firstElementChild.style.width=pct+"%";
+  const btn=$("contractBtn");
+  btn.textContent=c.claimed ? t("contractClaimed")
+    : t("contractClaim",{vibe:trim(CONTRACT_VIBE)});
+  btn.disabled=!contractReached();
 }
 
 // Valeur RÉELLE d'un nœud, majorée par les points non dépensés.
@@ -249,7 +310,7 @@ function nodeRealDesc(id){
     case "fr_vibe": return t("node_fr_vibe",{v:trim(50*f)});
     case "fr_revenu": return t("node_fr_revenu",{v:trim(nodeMult(2))});
     case "fr_depart": return t("node_fr_depart");
-    case "sig_prix": return t("node_sig_prix",{v:trim(nodeMult(6))});
+    case "sig_prix": return t("node_sig_prix",{v:trim(nodeMult(6)),g:trim(nodeMult(GOLD_PRICE_MULT_TREE))});
     case "sig_malus": return t("node_sig_malus",{v:trim(SPEC_MALUS_TREE),base:trim(SPEC_MALUS)});
     case "sig_objectif": return t("node_sig_objectif");
   }

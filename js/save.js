@@ -21,7 +21,19 @@ function load(){
       const arr=(parsed.signatures||{})[k];
       if(Array.isArray(arr)) signatures[k]=Array.from({length:10},(_,i)=>!!arr[i]);
     }
-    const state={...base, ...parsed, signatures,
+    // Migration v3.6 -> v3.9 : Signature Or, défis, contrat quotidien.
+    // Les champs absents des anciennes sauvegardes partent à zéro, rien
+    // d'existant n'est perdu.
+    const gold={...base.gold};
+    for(const k of Object.keys(TYPES)){
+      const arr=(parsed.gold||{})[k];
+      if(Array.isArray(arr)) gold[k]=Array.from({length:10},(_,i)=>!!arr[i] && signatures[k][i]);
+    }
+    const state={...base, ...parsed, signatures, gold,
+      goldPointAwarded:{...(parsed.goldPointAwarded||{})},
+      challengesDone:{...(parsed.challengesDone||{})},
+      activeChallenge:CHALLENGES.some(c=>c.id===parsed.activeChallenge)?parsed.activeChallenge:null,
+      contract:(parsed.contract && typeof parsed.contract==="object")?parsed.contract:null,
       skillTree:{...(parsed.skillTree||{})},
       stats:{...base.stats, ...(parsed.stats||{})}};
     // Migration v2 -> v3 : les niveaux de maîtrise disparaissent
@@ -55,6 +67,8 @@ function applyOfflineGains(){
       // La part du produit spécialisé compte pour son objectif de revenus.
       if(S.specialization!==null && pps()>0)
         S.specRevenue+=gain*(itemPps(S.specialization)/pps());
+      if(S.contract && S.type===S.contract.type && pps()>0)
+        S.contract.progress=(S.contract.progress||0)+gain*(itemPps(S.contract.item)/pps());
       const el=$("offline"); el.hidden=false;
       el.textContent=t("offline",{min:Math.round(Math.min(elapsed,cap)/60),gain:eur(gain)});
     }

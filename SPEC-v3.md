@@ -138,4 +138,37 @@ Direction choisie : chiffres + Signature Or + défis (+ contrats
 quotidiens, points d'arbre multi-sources). v3.6 = socle chiffres :
 franchise 0,2 % du pic par boutique (0,3 % après l'objectif 5 boutiques),
 objectif de spécialisation ×5 par type déjà maîtrisé, note de version
-dans les réglages. Suite : v3.7 Signature Or, v3.8 défis, v3.9 contrats.
+dans les réglages.
+
+## Signature Or (v3.7), défis (v3.8), contrats (v3.9) — implémentés 2026-12-15
+
+- **Signature Or** : un produit déjà Signature peut être re-spécialisé ;
+  objectif = x50 l'objectif normal du moment (donc aussi x5 par type
+  maîtrisé), validation = version Or permanente **x12** au lieu de x4
+  (x18 avec le nœud « Édition limitée », qui donne Signature x6 : le
+  rapport Or/Signature reste x3). Carte dorée, nom « … Signature Or »,
+  compteurs Or /10 par type et /50. Un type 10/10 Or donne **+1 point
+  d'arbre, une seule fois par type** (suivi `goldPointAwarded`, conservé
+  même après sacrifice). Le sacrifice réinitialise Signatures ET Or.
+- **Défis de franchise** (10) : Sans clic, Mono-produit, Malus extrême
+  (x0,05), Hypermarché sans franchise, Boulangerie express (prestige
+  en < 10 min, chrono au choix de la spécialisation), Sans Signature,
+  Sans paliers, Sans vibe, Petits articles (dernier article interdit),
+  Objectif doublé. Démarrer abandonne la franchise en cours
+  (confirmation), type imposé ou au choix, abandon possible sans
+  pénalité. Réussi en validant un prestige sous contrainte : **+1 point
+  d'arbre**, une fois par défi. Relancer sans valider abandonne le défi.
+- **Contrat quotidien** : un par jour, graine déterministe par date
+  locale (même contrat pour tous ce jour-là, aucun serveur) : type +
+  produit + objectif de revenus du produit = 20 x prix de base, x5 par
+  type maîtrisé au moment de la génération, puis figé. Progression
+  suivie en jeu, au clic et hors-ligne quand on joue le bon type.
+  Récompense **+0,05 de vibe**, réclamable une fois ; non réclamé à
+  minuit = perdu, nouveau contrat le lendemain.
+- **Points d'arbre multi-sources** : sacrifice des 5 maîtrises **+3**
+  (au lieu de +1), chaque défi +1, chaque type 10/10 Or +1. L'arbre
+  est visible dès qu'on détient des points, sans attendre les 5
+  maîtrises. Finir le jeu = 50 Signature + 50 Or + 10 défis + arbre
+  complet.
+- Sauvegardes v3.6 migrées sans perte (champs Or/défis/contrat à zéro),
+  SAVE_KEY inchangée, note de version v3.9 dans les réglages.

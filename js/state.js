@@ -18,7 +18,14 @@ function freshState(){
     specialization:null, awaitingSpecialization:false, specRevenue:0,
     vibe:0, franchise:0, peakPps:0,
     signatures:Object.fromEntries(Object.keys(TYPES).map(k=>[k,Array(10).fill(false)])),
-    // Arbre de compétences (révélé aux 5 maîtrises).
+    // Signature Or (v3.7) : re-spécialiser un produit Signature, objectif x50.
+    gold:Object.fromEntries(Object.keys(TYPES).map(k=>[k,Array(10).fill(false)])),
+    goldPointAwarded:{}, // +1 point d'arbre, une seule fois par type 10/10 Or
+    // Défis de franchise (v3.8) : contrainte active et défis réussis.
+    challengesDone:{}, activeChallenge:null, challengeStartedAt:0,
+    // Contrat quotidien (v3.9) : généré par date locale, voir calculations.js.
+    contract:null,
+    // Arbre de compétences (points multi-sources depuis v3.8).
     skillPoints:0, skillTree:{}, sacrifices:0,
     goals:{}, buyMode:"1", lang:null, lastSeen:Date.now(),
     stats:{relances:0, typesRelaunched:{}, everComplete:false, maxOwnedSingle:0, totalEarned:0}

@@ -31,9 +31,12 @@ function openShop(type){
 }
 function chooseSpecialization(i){
   if(!S.type || !S.awaitingSpecialization) return;
-  if(i!==null && signed(i)) return; // déjà Signature : rien à gagner
+  if(i!==null && goldSigned(i)) return; // déjà Signature Or : rien à gagner
   S.specialization=i; S.specRevenue=0; S.awaitingSpecialization=false;
   S.runStartedAt=Date.now();
+  // Le chrono d'un défi express démarre au choix de la spécialisation.
+  const ch=activeChallengeDef();
+  if(ch && ch.timeLimit) S.challengeStartedAt=Date.now();
   save(); render();
   toast(i===null ? t("noSpecToast")
     : t("specToast",{name:itemName(S.type,i),bonus:Math.round((SPEC_BONUS-1)*100),
@@ -41,6 +44,9 @@ function chooseSpecialization(i){
 }
 
 function buy(i){
+  // Contraintes de défi : mono-produit et interdiction du dernier article.
+  if(challengeFlag("mono") && i!==S.specialization) return;
+  if(challengeFlag("noTop") && i===9) return;
   const count=buyCount(i);
   if(count<=0) return;
   const cost=bulkCost(i,count);
@@ -51,6 +57,7 @@ function buy(i){
   checkGoals(); save(); render();
 }
 function claimMilestone(i){
+  if(challengeFlag("noMilestones")) return;
   if(claimableMilestone(i)===null) return;
   S.claimedMilestones[i]+=1;
   save(); render();
@@ -66,25 +73,86 @@ function resetRun(keepMoney){
 // Fin de franchise commune : relance classique ou validation du prestige.
 function endFranchise(unlockSignature){
   const oldType=S.type, spec=S.specialization;
+  const goldRun = unlockSignature && spec!==null && signed(spec,oldType) && !goldSigned(spec,oldType);
   S.vibe+=relaunchGain();
   S.franchise+=1;
   S.stats.relances+=1;
   S.stats.typesRelaunched[oldType]=true;
-  if(unlockSignature && spec!==null) S.signatures[oldType][spec]=true;
+  if(unlockSignature && spec!==null){
+    if(goldRun) S.gold[oldType][spec]=true;
+    else S.signatures[oldType][spec]=true;
+  }
+  // Type 10/10 Or : +1 point d'arbre, une seule fois par type.
+  let goldPoint=false;
+  if(goldRun && goldCount(oldType)>=10 && !S.goldPointAwarded[oldType]){
+    S.goldPointAwarded[oldType]=true; S.skillPoints+=1; goldPoint=true;
+  }
+  // Défi de franchise : réussi en validant le prestige sous contrainte
+  // (express : dans le temps imparti). Relancer sans valider l'abandonne.
+  const ch=activeChallengeDef();
+  let challengeToast=null;
+  if(ch){
+    if(unlockSignature && spec!==null){
+      const inTime=!ch.timeLimit || (Date.now()-S.challengeStartedAt)<=ch.timeLimit*1000;
+      if(inTime && !S.challengesDone[ch.id]){
+        S.challengesDone[ch.id]=true; S.skillPoints+=1;
+        challengeToast=t("challengeDoneToast",{label:challengeText(ch)[0],n:S.skillPoints});
+      }else if(!inTime){
+        challengeToast=t("challengeFailedToast",{label:challengeText(ch)[0]});
+      }
+    }
+    S.activeChallenge=null; S.challengeStartedAt=0;
+  }
   S.type=null; resetRun(false);
   $("chooseTitle").textContent = unlockSignature
-    ? t("newFranchiseAfterSignature",{name:itemName(oldType,spec)})
+    ? t(goldRun?"newFranchiseAfterGold":"newFranchiseAfterSignature",{name:itemName(oldType,spec)})
     : t("newFranchiseAfterRelaunch");
   checkGoals(); save(); render();
   window.scrollTo({top:0,behavior:"smooth"});
-  if(unlockSignature && mastered(oldType))
+  if(goldPoint)
+    toast(t("goldTypeToast",{type:typeLabel(oldType),n:S.skillPoints}));
+  else if(challengeToast) toast(challengeToast);
+  else if(unlockSignature && mastered(oldType) && !goldRun)
     toast(t("typeMasteredToast",{type:typeLabel(oldType)}));
   if(allMastered() && !Object.keys(S.skillTree).length && S.skillPoints===0)
     toast(t("treeRevealedToast"));
 }
+
+// --- Défis de franchise (v3.8) ------------------------------------------
+// Démarrer un défi abandonne la franchise en cours (confirmation) et en
+// ouvre une nouvelle sous contrainte, type imposé ou au choix.
+function startChallenge(id){
+  const ch=CHALLENGES.find(c=>c.id===id);
+  if(!ch || S.challengesDone[id] || S.activeChallenge) return;
+  if(S.type && !confirm(t("challengeStartConfirm",{label:challengeText(ch)[0]}))) return;
+  S.activeChallenge=id; S.challengeStartedAt=Date.now();
+  S.type=null; resetRun(false);
+  choicesSig=""; itemsSig=""; shelvesSig="";
+  if(ch.type) openShop(ch.type);
+  else { save(); render(); }
+  window.scrollTo({top:0,behavior:"smooth"});
+  toast(t("challengeStartedToast",{label:challengeText(ch)[0]}));
+}
+function abandonChallenge(){
+  const ch=activeChallengeDef();
+  if(!ch) return;
+  S.activeChallenge=null; S.challengeStartedAt=0;
+  save(); render();
+  toast(t("challengeAbandonedToast",{label:challengeText(ch)[0]}));
+}
+
 function validatePrestige(){
   if(!objectiveReached()) return;
   endFranchise(true);
+}
+
+// --- Contrat quotidien (v3.9) --------------------------------------------
+function claimContract(){
+  ensureContract();
+  if(!contractReached()) return;
+  S.contract.claimed=true; S.vibe+=CONTRACT_VIBE;
+  save(); render();
+  toast(t("contractClaimedToast",{vibe:trim(CONTRACT_VIBE)}));
 }
 
 // --- Arbre de compétences ----------------------------------------------
@@ -96,13 +164,17 @@ function buySkillNode(id){
   toast(t("nodeUnlockedToast",{label:nodeText(node)[1],n:S.skillPoints,
         factor:trim(treeFactor())}));
 }
-// Sacrifier ses boutiques : maîtrises réinitialisées, +1 point de compétence.
+// Sacrifier ses boutiques : maîtrises et Or réinitialisés, +3 points.
 function sacrificeShops(){
   if(!allMastered()) return;
   if(!confirm(t("sacrificeConfirm"))) return;
-  for(const k of Object.keys(TYPES)) S.signatures[k]=Array(10).fill(false);
+  for(const k of Object.keys(TYPES)){
+    S.signatures[k]=Array(10).fill(false);
+    S.gold[k]=Array(10).fill(false); // les points Or déjà gagnés le restent
+  }
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
-  S.skillPoints+=1; S.sacrifices+=1;
+  S.activeChallenge=null; S.challengeStartedAt=0;
+  S.skillPoints+=SACRIFICE_POINTS; S.sacrifices+=1;
   resetRun(false);
   $("chooseTitle").textContent=t("newStart");
   save(); render();

@@ -27,6 +27,16 @@ function signatureCount(type){ return (S.signatures[type]||[]).filter(Boolean).l
 function mastered(type){ return !!type && signatureCount(type)>=10; }
 function allMastered(){ return Object.keys(TYPES).every(mastered); }
 function totalSignatures(){ return Object.keys(TYPES).reduce((a,k)=>a+signatureCount(k),0); }
+// Signature Or (v3.7) : deuxième niveau de collection, x12 permanent.
+function goldSigned(i,type){ return !!(type||S.type) && !!((S.gold||{})[type||S.type]||[])[i]; }
+function goldCount(type){ return ((S.gold||{})[type]||[]).filter(Boolean).length; }
+function totalGold(){ return Object.keys(TYPES).reduce((a,k)=>a+goldCount(k),0); }
+
+// --- Défi de franchise actif (v3.8) -----------------------------------
+function activeChallengeDef(){
+  return CHALLENGES.find(c=>c.id===S.activeChallenge) || null;
+}
+function challengeFlag(flag){ const c=activeChallengeDef(); return !!(c && c[flag]); }
 
 // --- Arbre de compétences ------------------------------------------
 // Chaque point non dépensé majore les bonus d'arbre débloqués de +10 %.
@@ -40,7 +50,10 @@ function treeVisible(){ return allMastered() || S.skillPoints>0 || Object.keys(S
 // Bonus de palier (10/100/1000…) : gratuit, mais réclamé par un bouton
 // violet quand le palier est atteint (choix d'Alexandre, capture Rezona).
 function milestonePer(){ return hasNode("rev_paliers") ? nodeMult(3) : 2; }
-function milestoneMult(i){ return Math.pow(milestonePer(), S.claimedMilestones[i]||0); }
+function milestoneMult(i){
+  if(challengeFlag("noMilestones")) return 1;
+  return Math.pow(milestonePer(), S.claimedMilestones[i]||0);
+}
 function claimableMilestone(i){
   const claimed=S.claimedMilestones[i]||0;
   return claimed<MILESTONES.length && S.owned[i]>=MILESTONES[claimed]
@@ -51,14 +64,26 @@ function nextMilestone(i){
   return claimed<MILESTONES.length ? MILESTONES[claimed] : null;
 }
 function signatureMult(){ return hasNode("sig_prix") ? nodeMult(6) : SIGNATURE_PRICE_MULT; }
-function specMalus(){ return hasNode("sig_malus") ? SPEC_MALUS_TREE : SPEC_MALUS; }
+function goldMult(){ return hasNode("sig_prix") ? nodeMult(GOLD_PRICE_MULT_TREE) : GOLD_PRICE_MULT; }
+// Multiplicateur Signature/Or effectif de l'article i (défi « Sans Signature » : 1).
+function variantMult(i){
+  if(challengeFlag("noSignature")) return 1;
+  if(goldSigned(i)) return goldMult();
+  if(signed(i)) return signatureMult();
+  return 1;
+}
+function specMalus(){
+  const c=activeChallengeDef();
+  if(c && c.malus) return c.malus;
+  return hasNode("sig_malus") ? SPEC_MALUS_TREE : SPEC_MALUS;
+}
 // Facteur de spécialisation de la franchise en cours.
 function specFactor(i){
   if(S.specialization===null) return 1;
   return i===S.specialization ? SPEC_BONUS : specMalus();
 }
 function globalMult(){
-  let m = 1+S.vibe;
+  let m = challengeFlag("noVibe") ? 1 : 1+S.vibe;
   if(S.goals.rayon25) m*=1.10;
   if(S.goals.complete) m*=1.10;
   if(S.goals.types3) m*=1.15;
@@ -73,15 +98,17 @@ function typeCurveMult(i){
   return ty.level*Math.pow(ty.curve,i-4.5);
 }
 function itemPps(i){
-  return S.owned[i]*PRODS[i]*typeCurveMult(i)*milestoneMult(i)*(signed(i)?signatureMult():1)*specFactor(i)*globalMult();
+  return S.owned[i]*PRODS[i]*typeCurveMult(i)*milestoneMult(i)*variantMult(i)*specFactor(i)*globalMult();
 }
 function shopPps(){ return S.type ? COSTS.reduce((sum,_,i)=>sum+itemPps(i),0) : 0; }
 function franchisePps(){
+  if(challengeFlag("noFranchise")) return 0;
   const rate = S.goals.franchise5 ? FRANCHISE_RATE_GOAL : FRANCHISE_RATE;
   return S.franchise * rate * S.peakPps * (hasNode("fr_revenu") ? nodeMult(2) : 1);
 }
 function pps(){ return shopPps()+franchisePps(); }
 function clickValue(){
+  if(challengeFlag("noClick")) return 0;
   const share = S.goals.relaunch1 ? 0.15 : 0.10;
   return Math.max(1, pps()*share) * (hasNode("rev_click") ? nodeMult(3) : 1);
 }
@@ -112,7 +139,12 @@ function canRelaunch(){ return !!S.type && !S.awaitingSpecialization && S.owned[
 // de l'objectif de spécialisation (x5 par type, plan semaine v3.6).
 function masteredCount(){ return Object.keys(TYPES).filter(mastered).length; }
 function objectiveTargetFor(i){
+  const c=activeChallengeDef();
+  // Re-spécialiser un produit déjà Signature vise la Signature Or : x50.
+  const goldRun = signed(i) && !goldSigned(i);
   return OBJECTIVE_COST_MULT*COSTS[i]*Math.pow(OBJECTIVE_PER_MASTERY,masteredCount())
+    *(goldRun ? GOLD_OBJECTIVE_MULT : 1)
+    *((c && c.objectiveMult) ? c.objectiveMult : 1)
     *(hasNode("sig_objectif") ? 0.7 : 1);
 }
 function objectiveTarget(){
@@ -121,4 +153,35 @@ function objectiveTarget(){
 }
 function objectiveReached(){
   return S.specialization!==null && S.specRevenue>=objectiveTarget();
+}
+
+// --- Contrat quotidien (v3.9) ------------------------------------------
+// Un contrat par jour, graine déterministe par date locale : même jour,
+// même contrat, aucun serveur. L'objectif suit la progression (x5 par
+// type maîtrisé, comme l'objectif de spécialisation) au moment où le
+// contrat du jour est généré ; il est ensuite figé dans la sauvegarde.
+function contractDateKey(d){
+  d=d||new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function dailyContractFor(dateKey, masteries){
+  let h=2166136261;
+  for(let i=0;i<dateKey.length;i++){ h^=dateKey.charCodeAt(i); h=Math.imul(h,16777619); }
+  const rand=()=>{ h=Math.imul(h^h>>>15,2246822519); h^=h>>>13; return (h>>>0)/4294967296; };
+  const types=Object.keys(TYPES);
+  const type=types[Math.floor(rand()*types.length)];
+  const item=Math.floor(rand()*10);
+  const target=CONTRACT_COST_MULT*COSTS[item]*Math.pow(OBJECTIVE_PER_MASTERY,masteries||0);
+  return {date:dateKey, type:type, item:item, target:target, progress:0, claimed:false};
+}
+// Génère le contrat du jour s'il n'existe pas encore (ou si le jour a
+// tourné : l'ancien contrat non réclamé est perdu).
+function ensureContract(){
+  const today=contractDateKey();
+  if(!S.contract || S.contract.date!==today)
+    S.contract=dailyContractFor(today, masteredCount());
+  return S.contract;
+}
+function contractReached(){
+  return !!S.contract && !S.contract.claimed && (S.contract.progress||0)>=S.contract.target;
 }

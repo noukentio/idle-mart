@@ -34,3 +34,11 @@ const FRANCHISE_RATE_GOAL = 0.003;   // ...0,3 % après l'objectif « 5 boutique
 const OFFLINE_RATE = 0.5;
 const OFFLINE_CAP_HOURS = 8;
 const UNSPENT_POINT_BONUS = 0.10;    // +10 % aux bonus d'arbre par point non dépensé
+
+// Plan semaine v3.7-v3.9 : Signature Or, défis, contrats, points d'arbre.
+const GOLD_OBJECTIVE_MULT = 50;      // objectif Or = x50 l'objectif Signature normal
+const GOLD_PRICE_MULT = 12;          // prix de vente d'une version Signature Or (x12 au lieu de x4)
+const GOLD_PRICE_MULT_TREE = 18;     // ... x18 avec le nœud « Édition limitée » (Signature x6)
+const SACRIFICE_POINTS = 3;          // points d'arbre gagnés en sacrifiant les 5 maîtrises
+const CONTRACT_VIBE = 0.05;          // récompense du contrat quotidien : +0,05 de vibe
+const CONTRACT_COST_MULT = 20;       // objectif du contrat = 20 x prix de base du produit (x5 par type maîtrisé)

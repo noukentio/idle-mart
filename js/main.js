@@ -21,6 +21,10 @@ function applyStaticTexts(){
   $("masteriesTitle").textContent=t("masteriesTitle");
   $("masteriesHint").textContent=t("masteriesHint");
   $("skillTitle").textContent=t("skillTitle");
+  $("contractTitle").textContent=t("contractTitle");
+  $("contractHint").textContent=t("contractHint",{vibe:trim(CONTRACT_VIBE)});
+  $("challengesTitle").textContent=t("challengesTitle");
+  $("challengesHint").textContent=t("challengesHint");
   $("goalsTitle").textContent=t("goalsTitle");
   $("goalsHint").textContent=t("goalsHint");
   $("settingsTitle").textContent=t("settingsTitle");
@@ -38,11 +42,12 @@ function applyStaticTexts(){
 }
 document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>{
   S.lang=b.dataset.lang;
-  choicesSig=""; itemsSig=""; skillSig=""; shelvesSig="";
+  choicesSig=""; itemsSig=""; skillSig=""; shelvesSig=""; challengesSig="";
   save(); applyStaticTexts(); render();
 }));
 
 $("clickBtn").addEventListener("click",e=>{
+  if(challengeFlag("noClick")) return; // défi Sans clic
   const v=clickValue(); S.money+=v; S.stats.totalEarned+=v;
   const card=$("headerCard"), rect=card.getBoundingClientRect();
   const f=document.createElement("span");
@@ -54,6 +59,9 @@ $("clickBtn").addEventListener("click",e=>{
   moneyEl.classList.remove("pop"); void moneyEl.offsetWidth; moneyEl.classList.add("pop");
   if(S.specialization!==null && pps()>0)
     S.specRevenue+=v*(itemPps(S.specialization)/pps());
+  const contract=ensureContract();
+  if(S.type===contract.type && pps()>0)
+    contract.progress=(contract.progress||0)+v*(itemPps(contract.item)/pps());
   render();
 });
 document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{
@@ -66,6 +74,7 @@ $("relaunchBtn").addEventListener("click",()=>{
   endFranchise(false);
 });
 $("validateBtn").addEventListener("click",validatePrestige);
+$("contractBtn").addEventListener("click",claimContract);
 $("sacrificeBtn").addEventListener("click",()=>{ skillSig=""; sacrificeShops(); });
 $("renameBtn").addEventListener("click",()=>{
   const name=$("renameInput").value.trim();
@@ -74,18 +83,20 @@ $("renameBtn").addEventListener("click",()=>{
 $("softResetBtn").addEventListener("click",()=>{
   if(!S.type || S.awaitingSpecialization ||
      !confirm(t("softResetConfirm"))) return;
+  S.activeChallenge=null; S.challengeStartedAt=0;
   resetRun(false); S.awaitingSpecialization=true; choicesSig=""; save(); render();
 });
 $("hardResetBtn").addEventListener("click",()=>{
   if(!confirm(t("hardResetConfirm"))) return;
-  S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null; resetRun(false);
+  S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
+  S.activeChallenge=null; S.challengeStartedAt=0; resetRun(false);
   choicesSig=""; save(); render();
 });
 $("wipeBtn").addEventListener("click",()=>{
   if(!confirm(t("wipeConfirm1"))) return;
   if(!confirm(t("wipeConfirm2"))) return;
   localStorage.removeItem(SAVE_KEY); const keepLang=S.lang; S=freshState(); S.lang=keepLang;
-  choicesSig=""; itemsSig=""; skillSig=""; shelvesSig=""; save(); applyStaticTexts(); render();
+  choicesSig=""; itemsSig=""; skillSig=""; shelvesSig=""; challengesSig=""; save(); applyStaticTexts(); render();
 });
 
 let last=performance.now(), saveTimer=0, lastRender=0;
@@ -95,6 +106,9 @@ function tick(now){
     const gain=pps()*dt;
     S.money+=gain; S.stats.totalEarned+=gain;
     if(S.specialization!==null) S.specRevenue+=itemPps(S.specialization)*dt;
+    const contract=ensureContract();
+    if(S.type===contract.type)
+      contract.progress=(contract.progress||0)+itemPps(contract.item)*dt;
     S.peakPps=Math.max(S.peakPps,shopPps());
     checkGoals();
   }

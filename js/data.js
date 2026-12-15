@@ -55,7 +55,25 @@ const GOALS = [
    test:s=>Object.values(s.signatures||{}).every(a=>a.length===10 && a.every(Boolean))}
 ];
 
-// Arbre de compétences : caché jusqu'aux 5 maîtrises, 1 point par nœud,
+// Défis de franchise (v3.8) : runs à contrainte, +1 point d'arbre chacun,
+// une seule fois. Réussi en validant un prestige sous la contrainte
+// (express : en plus, dans le temps imparti). Les drapeaux sont appliqués
+// dans js/calculations.js et js/actions.js. Textes EN dans js/i18n.js.
+const CHALLENGES = [
+  {id:"no_click", label:"Sans clic", desc:"La façade ne rapporte rien : que les rayons.", noClick:true},
+  {id:"mono", label:"Mono-produit", desc:"Achats limités au produit spécialisé.", mono:true},
+  {id:"malus_extreme", label:"Malus extrême", desc:"Les autres produits chutent à x0,05 en spécialisation.", malus:0.05},
+  {id:"hyper_no_franchise", label:"Hypermarché sans franchise", desc:"Type imposé, revenu de franchise à zéro.", type:"hypermarche", noFranchise:true},
+  {id:"bakery_express", label:"Boulangerie express", desc:"Type imposé : valider le prestige en moins de 10 minutes.", type:"boulangerie", timeLimit:600},
+  {id:"no_signature", label:"Sans Signature", desc:"Les bonus Signature et Or sont désactivés.", noSignature:true},
+  {id:"no_milestones", label:"Sans paliers", desc:"Les bonus de palier x2 sont désactivés.", noMilestones:true},
+  {id:"no_vibe", label:"Sans vibe", desc:"La vibe accumulée ne compte pas pendant ce run.", noVibe:true},
+  {id:"no_top", label:"Petits articles", desc:"Interdit d'acheter le dernier article du rayon.", noTop:true},
+  {id:"double_objective", label:"Objectif doublé", desc:"L'objectif de revenus de spécialisation est doublé.", objectiveMult:2}
+];
+
+// Arbre de compétences : points multi-sources (sacrifice +3, défis +1,
+// type Or complet +1), 1 point par nœud,
 // ordre de dépense libre. Les valeurs affichées sont les bonus RÉELS,
 // majorés de +10 % par point non dépensé (voir treeFactor()).
 const SKILL_TREE = [
@@ -65,7 +83,7 @@ const SKILL_TREE = [
   {id:"fr_vibe",     branch:"Franchise", label:"Réputation",         desc:"gain de vibe à la relance +50 %"},
   {id:"fr_revenu",   branch:"Franchise", label:"Réseau dense",       desc:"revenu de franchise x2"},
   {id:"fr_depart",   branch:"Franchise", label:"Apport initial",     desc:"départ de franchise à 1 000 €"},
-  {id:"sig_prix",    branch:"Signature", label:"Édition limitée",    desc:"versions Signature x6 au lieu de x4"},
+  {id:"sig_prix",    branch:"Signature", label:"Édition limitée",    desc:"versions Signature x6 au lieu de x4, Signature Or x18 au lieu de x12"},
   {id:"sig_malus",   branch:"Signature", label:"Malus adouci",       desc:"autres produits x0,4 au lieu de x0,2 en spécialisation"},
   {id:"sig_objectif",branch:"Signature", label:"Clientèle fidèle",   desc:"objectif de revenus de spécialisation -30 %"}
 ];
