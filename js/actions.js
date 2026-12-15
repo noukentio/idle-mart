@@ -32,6 +32,8 @@ function openShop(type){
 function chooseSpecialization(i){
   if(!S.type || !S.awaitingSpecialization) return;
   if(i!==null && goldSigned(i)) return; // déjà Signature Or : rien à gagner
+  // Verrou v3.10 : pas de re-spécialisation Or avant la maîtrise du type.
+  if(i!==null && signed(i) && !goldUnlocked(S.type)) return;
   S.specialization=i; S.specRevenue=0; S.awaitingSpecialization=false;
   S.runStartedAt=Date.now();
   // Le chrono d'un défi express démarre au choix de la spécialisation.

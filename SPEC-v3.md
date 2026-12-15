@@ -172,3 +172,41 @@ dans les réglages.
   complet.
 - Sauvegardes v3.6 migrées sans perte (champs Or/défis/contrat à zéro),
   SAVE_KEY inchangée, note de version v3.9 dans les réglages.
+
+## Verrou et calibration Or (v3.10, décision d'Alexandre 2026-12-15)
+
+« Verrouille l'Or à la maîtrise du type, puis calibre. » Simulation
+gloutonne idle pur (sans clics ni arbre, courbes par type, franchise
+0,2 %/0,3 %), route C = Signatures puis Or de chaque type (route
+guidée), route A = 50 Signatures puis 50 Or. Avant (Or x50 héritant du
+x5 par maîtrise) : C 20,8 h mais A ~2,8 jours — la route naturelle
+était un mur, l'entrelacement avant maîtrise finissait en 13,3 h.
+
+Variantes testées (objectif Or = 100 x prix de base x M x B^maîtrises) :
+
+| Variante | Route C | Route A |
+|---|---|---|
+| x50, 5^m (v3.9) | 20,8 h | ~2,8 j |
+| x50, plafond 5^2 | 7,2 h | 8,4 h (Or quasi gratuit) |
+| x50, 3^m | 8,2 h | 17,3 h |
+| x200, 3^m | 15,1 h | 39,8 h |
+| x350, 2,5^m | 14,7 h | 32,1 h |
+| x500, 3^m | 24,2 h | ~2,5 j |
+| x800, 2^m | 15,4 h | 26,9 h |
+| x1000, 2^m | 17,7 h | 31,1 h |
+| **x1200, 2^m (retenu)** | **19,5 h** | **34,5 h** |
+| x50, 5^m x 1,05^Or obtenus | ~3,1 j | ~6,9 j (explosif) |
+
+Retenu : **objectif Or = 100 x prix de base x1200 x 2^types maîtrisés**
+(`GOLD_OBJECTIVE_MULT`, `GOLD_OBJECTIVE_PER_MASTERY` dans config.js).
+Route guidée C ~19,5 h simulées (clics/arbre/défis raccourcissent le
+réel, cible semaine ~25 h actives), route A 34,5 h : plus longue mais
+pas absurde. La phase Or n'est pas gratuite (l'essentiel des 19,5 h).
+
+Verrou : la re-spécialisation Or n'est proposée (carte désactivée
+« 🔒 Signature Or débloquée à la maîtrise du type ») et autorisée
+(garde-fou dans `chooseSpecialization`) que si le type courant est
+maîtrisé (10/10 Signature). Migration : une franchise Or déjà en cours
+d'un type non maîtrisé (possible en v3.9) reste terminable — le verrou
+ne porte que sur le choix d'une nouvelle spécialisation Or, l'objectif
+en cours suit la nouvelle calibration.

@@ -31,6 +31,11 @@ function totalSignatures(){ return Object.keys(TYPES).reduce((a,k)=>a+signatureC
 function goldSigned(i,type){ return !!(type||S.type) && !!((S.gold||{})[type||S.type]||[])[i]; }
 function goldCount(type){ return ((S.gold||{})[type]||[]).filter(Boolean).length; }
 function totalGold(){ return Object.keys(TYPES).reduce((a,k)=>a+goldCount(k),0); }
+// Verrou v3.10 : la re-spécialisation Or n'est ouverte que si le type
+// est maîtrisé (10/10 Signature). Une franchise Or déjà en cours avant
+// la v3.10 (type non maîtrisé) reste terminable : le verrou ne porte
+// que sur le choix d'une nouvelle spécialisation Or.
+function goldUnlocked(type){ return mastered(type||S.type); }
 
 // --- Défi de franchise actif (v3.8) -----------------------------------
 function activeChallengeDef(){
@@ -140,10 +145,16 @@ function canRelaunch(){ return !!S.type && !S.awaitingSpecialization && S.owned[
 function masteredCount(){ return Object.keys(TYPES).filter(mastered).length; }
 function objectiveTargetFor(i){
   const c=activeChallengeDef();
-  // Re-spécialiser un produit déjà Signature vise la Signature Or : x50.
+  // Re-spécialiser un produit déjà Signature vise la Signature Or
+  // (verrouillée avant la maîtrise du type, v3.10). Objectif Or calibré
+  // par simulation : x1200 et x2 par type maîtrisé, au lieu du x50 avec
+  // x5 par maîtrise qui rendait la route « 50 Signatures puis 50 Or »
+  // interminable (~2,8 jours simulés ; voir SPEC-v3.md).
   const goldRun = signed(i) && !goldSigned(i);
-  return OBJECTIVE_COST_MULT*COSTS[i]*Math.pow(OBJECTIVE_PER_MASTERY,masteredCount())
-    *(goldRun ? GOLD_OBJECTIVE_MULT : 1)
+  const masteryFactor = goldRun
+    ? GOLD_OBJECTIVE_MULT*Math.pow(GOLD_OBJECTIVE_PER_MASTERY,masteredCount())
+    : Math.pow(OBJECTIVE_PER_MASTERY,masteredCount());
+  return OBJECTIVE_COST_MULT*COSTS[i]*masteryFactor
     *((c && c.objectiveMult) ? c.objectiveMult : 1)
     *(hasNode("sig_objectif") ? 0.7 : 1);
 }

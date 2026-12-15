@@ -38,7 +38,7 @@ function renderFacade(){
 }
 
 function render(){
-  $("news39").textContent=t("news39");
+  $("news310").textContent=t("news310");
   renderFacade();
   $("money").textContent = eur(S.money);
   $("pps").textContent = "+"+fmt(pps())+"/s";
@@ -83,12 +83,19 @@ function renderChoices(){
       bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()), mult:trim(signatureMult())});
     $("typeGrid").innerHTML =
       '<button class="type" data-spec="none"><b>'+t("noSpec")+'</b><span>'+t("noSpecDesc")+'</span></button>'+
-      ty.items.map((it,i)=>goldSigned(i)?"":
-        '<button class="type" data-spec="'+i+'"><b>'+it[1]+" "+itemName(S.type,i)+
-        (signed(i)?" ⭐":"")+'</b><span>'+
-        (signed(i) ? t("goldObjectiveOf",{v:eur(objectiveTargetFor(i)),g:trim(goldMult())})
-                   : t("objectiveOf",{v:eur(objectiveTargetFor(i))}))+
-        "</span></button>").join("");
+      ty.items.map((it,i)=>{
+        if(goldSigned(i)) return "";
+        // Verrou v3.10 : produit déjà Signature mais type non maîtrisé,
+        // la Signature Or n'est pas encore ouverte (carte désactivée).
+        if(signed(i) && !goldUnlocked(S.type))
+          return '<button class="type" disabled><b>'+it[1]+" "+itemName(S.type,i)+
+            ' ⭐</b><span>🔒 '+t("goldLocked")+"</span></button>";
+        return '<button class="type" data-spec="'+i+'"><b>'+it[1]+" "+itemName(S.type,i)+
+          (signed(i)?" ⭐":"")+'</b><span>'+
+          (signed(i) ? t("goldObjectiveOf",{v:eur(objectiveTargetFor(i)),g:trim(goldMult())})
+                     : t("objectiveOf",{v:eur(objectiveTargetFor(i))}))+
+          "</span></button>";
+      }).join("");
     document.querySelectorAll("[data-spec]").forEach(b=>
       b.addEventListener("click",()=>{ choicesSig="";
         chooseSpecialization(b.dataset.spec==="none"?null:+b.dataset.spec); }));
