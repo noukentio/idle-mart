@@ -177,7 +177,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3173"); if(news) news.textContent=t("news3173");
+  const news=$("news3174"); if(news) news.textContent=t("news3174");
   renderTheme();
   // Textes statiques sensibles au spoil (Or v3.12, défis/arbre
   // v3.16.4) : listes « gardés » dynamiques, mises à jour à chaque
@@ -474,10 +474,14 @@ function renderRelaunch(){
   const info=$("relaunchInfo"), btn=$("relaunchBtn");
   if(isChallengeRun()){
     // Règle stricte v3.16 : gains affichés à zéro, mention explicite
-    // (bazar inclus — plus de vibe par article n°2).
+    // (bazar inclus — plus de vibe par article n°2). Défi actif :
+    // relance = nouvelle franchise sous le même défi (v3.17.4) ;
+    // marque héritée sans défi actif : la relance termine le run.
     if(canRelaunch()){
-      info.innerHTML=t("relaunchInfoChallenge")+
-        (S.specialization!==null && !objectiveReached() ? t("relaunchAbandonChallenge") : "");
+      info.innerHTML=t(S.activeChallenge?"relaunchInfoChallenge"
+          :"relaunchInfoChallengeLegacy")+
+        (S.activeChallenge && S.specialization!==null && !objectiveReached()
+          ? t("relaunchAbandonChallenge") : "");
       btn.disabled=false;
     }else{
       info.textContent=isBazar() ? t("relaunchLockedBazarChallenge")

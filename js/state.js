@@ -53,6 +53,13 @@ function freshState(){
     // un sacrifice remet les maîtrises à zéro mais ne re-verrouille
     // aucun défi déjà débloqué.
     challengesDone:{}, activeChallenge:null, challengeStartedAt:0, maxMasteries:0,
+    // Chrono express (v3.17.4) : il démarre au premier choix de
+    // spécialisation du défi et n'est JAMAIS remis à zéro ensuite —
+    // ni par un reset doux, ni par une relance dans le même défi
+    // (sorties de défi durcies, décision d'Alexandre). Ce marqueur
+    // distingue ce premier choix des re-choix suivants, y compris
+    // après rechargement entre le reset et le re-choix.
+    challengeTimerStarted:false,
     // Règle stricte v3.16 (décision d'Alexandre) : une franchise née
     // d'un défi reste une franchise de défi jusqu'à sa fin, même si
     // le défi est abandonné en cours de route — aucun gain de

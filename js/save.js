@@ -118,6 +118,17 @@ function load(){
     state.challengeRun = !!(parsed.challengeRun || state.activeChallenge
       || state.type===BAZAR_TYPE);
     if(!state.type && !state.activeChallenge) state.challengeRun=false;
+    // Chrono express (v3.17.4) : marqueur normalisé. Sauvegarde
+    // héritée sans marqueur mais boutique de défi déjà ouverte
+    // (spécialisation choisie) : le chrono court déjà depuis ce
+    // choix, un reset doux ou une relance ne doit pas le remettre
+    // à zéro. Sans défi actif, pas de chrono.
+    state.challengeTimerStarted=!!parsed.challengeTimerStarted
+      || (!!state.activeChallenge && !!state.type
+          && !state.awaitingSpecialization);
+    if(!state.activeChallenge) state.challengeTimerStarted=false;
+    state.challengeStartedAt=Number.isFinite(state.challengeStartedAt)
+      ? state.challengeStartedAt : 0;
     // Migration v3.16.6 -> v3.17 : verrou de type jusqu'à la première
     // maîtrise. Une maîtrise déjà obtenue = choix libre, verrou effacé.
     // Sinon, le type verrouillé est déduit sans rien perdre : champ

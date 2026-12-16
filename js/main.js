@@ -100,8 +100,14 @@ document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",(
 }));
 $("relaunchBtn").addEventListener("click",()=>{
   if(!canRelaunch()) return;
-  if(S.specialization!==null && !objectiveReached() &&
-     !confirm(t(isChallengeRun()?"relaunchConfirmChallenge":"relaunchConfirm"))) return;
+  // Relance en défi (v3.17.4) : nouvelle franchise sous le même
+  // défi, confirmation explicite toujours demandée (même objectif
+  // atteint : valider rapporterait le point, relancer le diffère).
+  if(S.activeChallenge){
+    if(!confirm(t("relaunchConfirmChallenge",
+      {label:challengeText(activeChallengeDef())[0]}))) return;
+  }else if(S.specialization!==null && !objectiveReached() &&
+     !confirm(t(isChallengeRun()?"relaunchConfirmChallengeLegacy":"relaunchConfirm"))) return;
   endFranchise(false);
 });
 $("validateBtn").addEventListener("click",validatePrestige);
@@ -114,10 +120,13 @@ $("renameBtn").addEventListener("click",()=>{
 $("softResetBtn").addEventListener("click",()=>{
   if(!S.type || S.awaitingSpecialization ||
      !confirm(isChallengeRun()?t("softResetConfirmChallenge"):softResetConfirmText())) return;
-  // Règle stricte v3.16 : le reset doux lève la contrainte du défi
-  // (point perdu) mais la franchise reste une franchise de défi
-  // jusqu'à sa fin — pas de contournement par reset.
-  S.activeChallenge=null; S.challengeStartedAt=0;
+  // Reset doux en défi (v3.17.4, décision d'Alexandre) : il ne
+  // quitte pas le défi — stocks à zéro et re-choix de
+  // spécialisation, mais défi actif, contrainte appliquée en
+  // continu, marque de franchise de défi et chrono express
+  // conservés. Aucun contournement : l'argent repart au départ,
+  // l'objectif de spécialisation à zéro, aucun gain de progression
+  // (règle stricte v3.16).
   resetRun(false); S.awaitingSpecialization=true; choicesSig=""; save(); render();
 });
 $("hardResetBtn").addEventListener("click",()=>{

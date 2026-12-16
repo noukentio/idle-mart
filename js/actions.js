@@ -86,9 +86,14 @@ function chooseSpecialization(i){
   chooseTitleOverride=null; // le titre de fin de franchise a été lu
   S.specialization=i; S.specRevenue=0; S.awaitingSpecialization=false;
   S.runStartedAt=Date.now();
-  // Le chrono d'un défi express démarre au choix de la spécialisation.
+  // Le chrono d'un défi express démarre au PREMIER choix de la
+  // spécialisation, et n'est jamais remis à zéro ensuite (v3.17.4) :
+  // reset doux et relance dans le même défi le conservent, sinon
+  // ils contourneraient la contrainte de temps.
   const ch=activeChallengeDef();
-  if(ch && ch.timeLimit) S.challengeStartedAt=Date.now();
+  if(ch && ch.timeLimit && !S.challengeTimerStarted){
+    S.challengeStartedAt=Date.now(); S.challengeTimerStarted=true;
+  }
   save(); render();
   toast(i===null ? t("noSpecToast")
     : t("specToast",{name:itemName(S.type,i),bonus:Math.round((SPEC_BONUS-1)*100),
@@ -146,6 +151,7 @@ function hardReset(){
   const loss=hardResetLoss();
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
   S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false;
+  S.challengeTimerStarted=false;
   resetRun(false);
   S.lockedType=null;
   S.typeChoiceAfterHardReset=masteredCount()===0;
@@ -182,10 +188,22 @@ function endFranchise(unlockSignature){
     S.goldPointAwarded[oldType]=true; S.skillPoints+=1; goldPoint=true;
   }
   // Défi de franchise : réussi en validant le prestige sous contrainte
-  // (express : dans le temps imparti). Relancer sans valider l'abandonne.
+  // (express : dans le temps imparti).
+  // Sorties de défi durcies (v3.17.4, décision d'Alexandre : « Le
+  // reset doux et la relance ne quittent pas le défi, sauf si cela
+  // viole une contrainte » ; « Relance = nouvelle franchise sous le
+  // même défi ») : relancer sans valider ne quitte plus le défi, ça
+  // démarre une nouvelle franchise du même type sous le même défi —
+  // contrainte et chrono express conservés, aucun gain (règle
+  // stricte), défi toujours validable pour le point. Audit par défi
+  // (SPEC-v3.md) : aucune contrainte n'est violée par la relance ou
+  // le reset doux ainsi conservés, donc aucun cas ne fait perdre le
+  // défi ; seule la validation le termine (réussi ou express raté),
+  // et l'abandon explicite force un reset dur (v3.17.3).
   const ch=activeChallengeDef();
+  const relaunchInChallenge = !unlockSignature && !!ch;
   let challengeToast=null;
-  if(ch){
+  if(ch && !relaunchInChallenge){
     if(unlockSignature && spec!==null){
       const inTime=!ch.timeLimit || (Date.now()-S.challengeStartedAt)<=ch.timeLimit*1000;
       if(inTime && !S.challengesDone[ch.id]){
@@ -195,14 +213,20 @@ function endFranchise(unlockSignature){
         challengeToast=t("challengeFailedToast",{label:challengeText(ch)[0]});
       }
     }
-    S.activeChallenge=null; S.challengeStartedAt=0;
+    S.activeChallenge=null; S.challengeStartedAt=0; S.challengeTimerStarted=false;
   }
   // Palier de défis franchi par cette maîtrise (v3.11) ? Jamais en
   // franchise de défi (règle stricte, garde aussi dans la fonction).
   const newlyUnlocked=strictRun ? [] : syncChallengeUnlocks();
-  // La franchise de défi se termine ici : la suivante est normale
-  // et regagne tout (Signature, vibe, franchise…).
-  S.challengeRun=false; S.activeChallenge=null; S.challengeStartedAt=0;
+  // La franchise de défi se termine ici (validation) : la suivante
+  // est normale et regagne tout (Signature, vibe, franchise…).
+  // Relance dans le même défi (v3.17.4) : défi, marque et chrono
+  // sont conservés, la nouvelle franchise reste une franchise de
+  // défi sous la même contrainte.
+  if(!relaunchInChallenge){
+    S.challengeRun=false; S.activeChallenge=null; S.challengeStartedAt=0;
+    S.challengeTimerStarted=false;
+  }
   // Verrou de type v3.17 : la première maîtrise déverrouille le
   // choix du type (libre à chaque relance ensuite). Tant qu'aucun
   // type n'est maîtrisé, pas d'écran de choix du type : la franchise
@@ -211,13 +235,21 @@ function endFranchise(unlockSignature){
   // imposé, qui ne déverrouille rien.
   if(masteredCount()>=1) S.lockedType=null;
   const justUnlockedType=wasTypeLocked && masteredCount()>=1;
-  if(isTypeLocked()){
+  if(relaunchInChallenge){
+    // Même type (imposé, libre déjà choisi, ou bazar), pas d'écran
+    // de choix du type ni de cartes défis : directement le re-choix
+    // de spécialisation, sous la même contrainte.
+    S.type=oldType; resetRun(false); S.awaitingSpecialization=true;
+    choicesSig="";
+  }else if(isTypeLocked()){
     S.type=S.lockedType; resetRun(false); S.awaitingSpecialization=true;
     choicesSig="";
   }else{
     S.type=null; resetRun(false);
   }
-  chooseTitleOverride = strictRun
+  chooseTitleOverride = relaunchInChallenge
+    ? t("newFranchiseChallengeRelaunch",{label:challengeText(ch)[0]})
+    : strictRun
     ? (bazarRun ? t("newFranchiseAfterBazar")
        : t(unlockSignature?"newFranchiseAfterChallenge":"newFranchiseAfterChallengeRelaunch"))
     : unlockSignature
@@ -273,6 +305,7 @@ function startChallenge(id){
   // franchise ni pendant une franchise de défi.
   if(shopOpen() || isChallengeRun()) return;
   S.activeChallenge=id; S.challengeStartedAt=Date.now();
+  S.challengeTimerStarted=false; // chrono express au 1er choix de spécialisation
   // Règle stricte v3.16 : la franchise qui démarre est marquée
   // franchise de défi jusqu'à sa fin, même après abandon du défi.
   S.challengeRun=true;
@@ -295,8 +328,8 @@ function abandonChallenge(){
   // maîtrise, y compris après rechargement). C'est une pénalité, pas
   // un contournement de la règle stricte : aucun gain de
   // progression, le point est perdu. Annuler la confirmation laisse
-  // le défi intact. Le reset doux, lui, reste inchangé : il lève la
-  // contrainte mais la franchise reste marquée défi jusqu'à sa fin.
+  // le défi intact. Le reset doux et la relance, eux, ne quittent
+  // pas le défi (v3.17.4) : contrainte et chrono conservés.
   if(!confirm(challengeAbandonConfirmText(ch))) return;
   hardReset();
   // Le bouton d'abandon vit dans Progression : basculer sur Boutique
@@ -349,6 +382,7 @@ function sacrificeShops(){
   S.lockedType=null; S.typeChoiceAfterHardReset=false;
   S.abandonedTypeAfterHardReset=null;
   S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false;
+  S.challengeTimerStarted=false;
   S.skillPoints+=SACRIFICE_POINTS; S.sacrifices+=1;
   resetRun(false);
   chooseTitleOverride=t("newStart");

@@ -157,7 +157,8 @@ dans les réglages.
   Objectif doublé. Démarrer abandonne la franchise en cours
   (confirmation), type imposé ou au choix ; abandonner un défi force
   un reset dur (v3.17.3). Réussi en validant un prestige sous contrainte : **+1 point
-  d'arbre**, une fois par défi. Relancer sans valider abandonne le défi.
+  d'arbre**, une fois par défi. Relancer sans valider démarre une
+  nouvelle franchise sous le même défi (v3.17.4).
 - **Contrat quotidien** : un par jour, graine déterministe par date
   locale (même contrat pour tous ce jour-là, aucun serveur) : type +
   produit + objectif de revenus du produit = 20 x prix de base, x5 par
@@ -400,8 +401,9 @@ description du défi FR/EN).
   type).
 - **Spécialisation** : choix parmi les 10 articles du bazar, même
   déjà Signature/Or d'origine (bonus conservé), ou refus — refuser
-  = pas de validation possible, défi non réussi, abandon/relance
-  possibles. **Objectif adapté** (100 × 10 € serait trivial à
+  = pas de validation possible, défi non réussi ; reset doux ou
+  relance pour re-choisir une spécialisation, toujours dans le défi
+  (v3.17.4), abandon = reset dur (v3.17.3). **Objectif adapté** (100 × 10 € serait trivial à
   3 maîtrises) : `50 × prix du rang 7 (2 M€) × 2^(types maîtrisés−3)
   × (1+vibe)/16`, −30 % avec le nœud « Clientèle fidèle »,
   identique quel que soit l'article spécialisé, affiché honnêtement
@@ -420,8 +422,9 @@ description du défi FR/EN).
 - **Fin de franchise** : valider le prestige sous le défi = défi
   réussi (+1 point, toast), vibe et boutique de franchise comme
   d'habitude, **signatures/gold strictement inchangés**. Relancer
-  sans valider abandonne le défi sans gain ; abandonner le défi
-  en cours force un reset dur (v3.17.3, bazar inclus). **Vibe de relance** : pas d'article du
+  sans valider démarre une nouvelle franchise bazar sous le même
+  défi, sans gain (v3.17.4) ; abandonner le défi en cours force un
+  reset dur (v3.17.3, bazar inclus). **Vibe de relance** : pas d'article du
   haut au bazar, donc **+0,001 par article n°2 possédé**
   (emplacements 5 à 9, majoré par le nœud « Réputation ») ; un run
   complet en stocke quelques centaines, gain comparable à une
@@ -447,11 +450,12 @@ règle du bazar v3.15 (aucune Signature créditée) est généralisée à
 tous les défis et à toutes les fuites de progression.
 
 - **Marquage** : une franchise démarrée comme défi est marquée
-  `S.challengeRun=true` jusqu'à sa fin, **même si la contrainte est
-  levée** en cours de route par un reset doux : le point est perdu,
-  mais la franchise reste une franchise de défi — sinon lever la
-  contrainte puis valider/relancer normalement contournerait la
-  règle. Le reset doux le dit clairement FR/EN.
+  `S.challengeRun=true`. Depuis la v3.17.4, le reset doux et la
+  relance ne lèvent plus la contrainte et ne quittent plus le défi
+  (voir « Sorties de défi » ci-dessous) ; le marquage ne survit
+  seul que dans les sauvegardes héritées d'avant la v3.17.3
+  (défi abandonné par reset doux à l'époque) : la franchise reste
+  alors une franchise de défi jusqu'à sa fin, sans gain.
 - **Abandon de défi** (v3.17.3, décision d'Alexandre : « L'abandon
   d'un défi force un reset dur ») : le bouton d'abandon (Progression)
   demande une confirmation explicite FR/EN annonçant le reset dur
@@ -465,14 +469,45 @@ tous les défis et à toutes les fuites de progression.
   Annuler la confirmation laisse le défi intact. C'est une pénalité,
   pas un contournement : aucun gain de progression, le point est
   perdu. Bazar et types imposés/libres, sous verrou (défi hérité) et
-  en choix libre : même règle. Le reset doux reste inchangé (il lève
-  la contrainte, la marque de défi est conservée jusqu'à la fin de
-  la franchise). Migration : sauvegarde avec `activeChallenge` →
+  en choix libre : même règle. Migration : sauvegarde avec `activeChallenge` →
   `challengeRun=true` ; franchise bazar en cours → `true` aussi (le
   bazar ne naît que d'un défi) ; sans boutique ni défi actif, pas
   de marquage. Hard reset, sacrifice et suppression repartent sans
   marquage ; la franchise suivant une franchise de défi est normale
   et regagne tout.
+- **Sorties de défi** (v3.17.4, décision d'Alexandre : « Le reset
+  doux et la relance ne quittent pas le défi, sauf si cela viole une
+  contrainte » ; « Relance = nouvelle franchise sous le même
+  défi ») : le **reset doux** remet les stocks à zéro et rouvre le
+  choix de spécialisation, mais défi actif, contrainte appliquée en
+  continu, marque de franchise de défi et **chrono express
+  conservés** (il démarre au premier choix de spécialisation,
+  marqueur `challengeTimerStarted`, jamais remis à zéro ensuite).
+  La **relance** démarre une nouvelle franchise du **même type**
+  (imposé, libre déjà choisi, ou bazar) sous le **même défi** :
+  aucun gain de relance (ni vibe, ni boutique de franchise), pas
+  d'écran de choix du type ni de cartes défis, re-choix de
+  spécialisation, confirmation explicite toujours demandée. La
+  validation sous contrainte termine le défi (réussi, ou express
+  raté hors délai) ; seul l'abandon explicite en sort, au prix du
+  reset dur. **Audit par défi** : aucune contrainte n'est violée
+  par ces deux actions ainsi conservées, donc aucun cas ne fait
+  perdre le défi — Sans clic (les clics reset/relance ne sont pas
+  le clic boutique, façade/montant restent à zéro), Mono-produit
+  (garde d'achat suit la nouvelle spécialisation, stocks et argent
+  repartent à zéro), Sans paliers (multiplicateur et réclamation
+  toujours bloqués), Malus extrême et Objectif doublé (lus depuis
+  le défi actif à chaque calcul, objectif de revenus reparti à
+  zéro), Sans Signature (bonus toujours désactivés), Petits
+  articles (dernier article toujours interdit ; la relance, qui
+  exige cet article, est donc simplement impossible dans ce défi),
+  Bazar (assortiment imposé conservé, objectif adapté inchangé),
+  Hypermarché sans franchise (revenu de franchise toujours à
+  zéro, relance sans boutique de franchise), Boulangerie express
+  (chrono conservé, jamais remis à zéro), Sans vibe (vibe toujours
+  ignorée, relance sans gain de vibe). Migration : sauvegarde
+  héritée boutique de défi ouverte sans marqueur de chrono → chrono
+  considéré déjà démarré, jamais remis à zéro par un re-choix.
 - **Gelés pendant le run** : validation du prestige sans Signature,
   sans Or, sans point Or de type complet ; aucune vibe de relance
   (bazar inclus : la vibe par article n°2 de la v3.15 disparaît),
@@ -483,7 +518,7 @@ tous les défis et à toutes les fuites de progression.
   franchise si toujours le même jour, badge de réclamation masqué) ;
   aucun objectif permanent débloqué, stats qui les alimentent
   gelées (`maxOwnedSingle`, `everComplete`, `totalEarned`) ;
-  relancer sans valider ne rapporte rien non plus. Aucun toast de
+  relancer dans le même défi ne rapporte rien non plus. Aucun toast de
   gain en fin de franchise de défi : seul le toast du point (ou de
   l'échec express).
 - **Permis pendant le run** : gagner de l'argent, faire progresser

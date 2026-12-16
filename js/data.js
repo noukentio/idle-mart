@@ -74,10 +74,12 @@ const GOALS = [
 // dans js/calculations.js et js/actions.js. Textes EN dans js/i18n.js.
 // Règle stricte (v3.16, décision d'Alexandre) : « les défis ne sont
 // pas censés aider à la progression en dehors des points qu'ils
-// débloquent ». Une franchise de défi (S.challengeRun, jusqu'à sa
-// fin même après abandon) ne rapporte ni Signature/Or, ni vibe, ni
-// boutique de franchise, ni pic, ni contrat, ni objectif permanent :
-// juste le point. Les Signature/Or déjà débloquées s'y appliquent.
+// débloquent ». Une franchise de défi (S.challengeRun) ne rapporte
+// ni Signature/Or, ni vibe, ni boutique de franchise, ni pic, ni
+// contrat, ni objectif permanent : juste le point. Les
+// Signature/Or déjà débloquées s'y appliquent. Sorties durcies
+// (v3.17.3/v3.17.4) : abandonner force un reset dur ; reset doux et
+// relance ne quittent pas le défi (contrainte et chrono conservés).
 // Déblocage progressif (v3.11, décision d'Alexandre) : les points de
 // compétence sont réservés au milieu/fin de jeu. unlockMasteries = nombre
 // de types maîtrisés (10/10 Signature) requis ; la liste des défis
