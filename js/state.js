@@ -30,6 +30,15 @@ function freshState(){
     // qu'un type est choisi (openShop), qui re-verrouille si toujours
     // aucune maîtrise.
     typeChoiceAfterHardReset:false,
+    // Fermeture d'exploit (v3.17.2, décision d'Alexandre) : le
+    // re-choix offert par le reset dur ne doit pas permettre de
+    // débloquer des Signatures puis de changer de boutique sans la
+    // maîtrise. Ce champ mémorise le type verrouillé abandonné par
+    // le reset dur : choisir un type différent efface ses
+    // Signatures (et ses éventuels Or), re-choisir le même type ne
+    // fait rien perdre. Il survit au rechargement sur l'écran de
+    // choix, comme le marqueur ci-dessus.
+    abandonedTypeAfterHardReset:null,
     owned:Array(10).fill(0), claimedMilestones:Array(10).fill(0), runStartedAt:Date.now(),
     // Spécialisation de la franchise en cours (choisie à sa création).
     specialization:null, awaitingSpecialization:false, specRevenue:0,

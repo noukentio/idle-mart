@@ -31,12 +31,12 @@ const STRINGS = {
     softResetBtn:"Reset doux (garde {kept})",
     hardResetBtn:"Reset dur (garde {kept})",
     wipeBtn:"Supprimer la sauvegarde",
-    settingsHint:"Le reset doux recommence la franchise sans bonus. Le reset dur recommence le magasin, permet de re-choisir le type de boutique, mais garde {kept}. Supprimer efface tout.",
+    settingsHint:"Le reset doux recommence la franchise sans bonus et permet de re-choisir la spécialisation. Le reset dur recommence le magasin et permet de re-choisir le type de boutique — avant la première maîtrise, changer de type fait perdre les Signatures du type abandonné — mais garde {kept}. Supprimer efface tout.",
     keepFranchise:"franchise", keepVibe:"vibe", keepSignatures:"signatures",
     keepGold:"Or", keepChallenges:"défis", keepGoals:"objectifs",
     keepTree:"arbre", keepTreeFull:"arbre de compétences",
     language:"Langue",
-    footer:"Idle Mart v3.17.1 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
+    footer:"Idle Mart v3.17.2 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
     offline:"🌙 Pendant ton absence ({min} min comptées), la boutique a rapporté {gain} (50 % du rythme normal).", close:"Fermer",
     difficulty:"Difficulté",
     diff_1:"Facile", diff_2:"Douce", diff_3:"Normale", diff_4:"Exigeante", diff_5:"Expert",
@@ -45,7 +45,7 @@ const STRINGS = {
     profile_maison:"Courbe équilibrée : ni cadeau, ni mur.",
     profile_quincaillerie:"Courbe raide : début lent, gros articles très rentables.",
     profile_hypermarche:"Courbe exponentielle : démarrage rude, fin explosive.",
-    news3171:"Nouveautés v3.17.1 — le reset dur réinitialise la boutique : il permet donc aussi de re-choisir son type, si tu t'étais trompé au départ. Signatures et objectifs sont conservés.",
+    news3172:"Nouveautés v3.17.2 — après un reset dur, changer de type de boutique fait perdre les Signatures du type abandonné ; re-choisir le même type ne fait rien perdre. Le reset doux permet toujours de re-choisir la spécialisation.",
     tabShop:"Boutique", tabProgress:"Progression", tabSkills:"Compétences", tabSettings:"Réglages",
     chooseFirst:"Ouvrir ta première boutique",
     chooseNew:"Créer une nouvelle franchise",
@@ -54,6 +54,11 @@ const STRINGS = {
     typeCardLocked:"🔒 Verrouillé jusqu'à sa maîtrise (10/10 Signature)",
     typeLockedDesc:"🔒 <b>{type}</b> jusqu'à sa maîtrise ({n}/10 Signature) : les relances restent dans ce type, le choix du type se débloquera à la maîtrise. ",
     typeUnlockedToast:"🔓 Choix du type débloqué : tu peux maintenant changer de type à chaque franchise !",
+    hardResetLossWarning:" Attention : changer de type fera perdre tes {n} Signatures {type} ; re-choisir {type} les conserve.",
+    hardResetChoiceWarning:" <b>⚠️ Changer de type fera perdre tes {n} Signatures {type}</b> ; re-choisir {type} les conserve.",
+    hardResetCardLoss:"⚠️ Perdre tes {n} Signatures {type}",
+    hardResetCardKeep:"✅ Conserver tes {n} Signatures {type}",
+    hardResetLostToast:"⚠️ {n} Signatures {type} perdues : changement de type après reset dur.",
     challengeChoiceTitle:"🏅 Ou relever un défi à la place",
     challengeStartHere:"choisir ce défi",
     chooseTypeDescChallenge:" <b>Défi en cours : {label}</b> — choisis le type de cette franchise de défi.",
@@ -192,12 +197,12 @@ const STRINGS = {
     softResetBtn:"Soft reset (keeps {kept})",
     hardResetBtn:"Hard reset (keeps {kept})",
     wipeBtn:"Delete the save",
-    settingsHint:"A soft reset restarts the franchise with no bonus. A hard reset restarts the shop and lets you choose the shop type again, but keeps {kept}. Deleting erases everything.",
+    settingsHint:"A soft reset restarts the franchise with no bonus and lets you choose the specialization again. A hard reset restarts the shop and lets you choose the shop type again — before the first mastery, switching type loses the abandoned type's Signatures — but keeps {kept}. Deleting erases everything.",
     keepFranchise:"franchise", keepVibe:"vibe", keepSignatures:"signatures",
     keepGold:"Gold", keepChallenges:"challenges", keepGoals:"goals",
     keepTree:"tree", keepTreeFull:"skill tree",
     language:"Language",
-    footer:"Idle Mart v3.17.1 — automatic local save, offline gains at 50% (8 h cap).",
+    footer:"Idle Mart v3.17.2 — automatic local save, offline gains at 50% (8 h cap).",
     offline:"🌙 While you were away ({min} min counted), the shop earned {gain} (50% of the normal rate).", close:"Close",
     difficulty:"Difficulty",
     diff_1:"Easy", diff_2:"Gentle", diff_3:"Normal", diff_4:"Demanding", diff_5:"Expert",
@@ -206,7 +211,7 @@ const STRINGS = {
     profile_maison:"Balanced curve: no gift, no wall.",
     profile_quincaillerie:"Steep curve: slow start, top items pay off big.",
     profile_hypermarche:"Exponential curve: rough start, explosive finish.",
-    news3171:"What's new in v3.17.1 — a hard reset restarts the shop, so it also lets you choose your shop type again if you picked the wrong one at the start. Signatures and goals are kept.",
+    news3172:"What's new in v3.17.2 — after a hard reset, switching shop type loses the abandoned type's Signatures; choosing the same type again loses nothing. A soft reset always lets you choose the specialization again.",
     tabShop:"Shop", tabProgress:"Progress", tabSkills:"Skills", tabSettings:"Settings",
     chooseFirst:"Open your first shop",
     chooseNew:"Create a new franchise",
@@ -215,6 +220,11 @@ const STRINGS = {
     typeCardLocked:"🔒 Locked in until mastered (10/10 Signature)",
     typeLockedDesc:"🔒 <b>{type}</b> until mastered ({n}/10 Signature): relaunches stay with this type, type choice unlocks at mastery. ",
     typeUnlockedToast:"🔓 Type choice unlocked: you can now switch shop type at every franchise!",
+    hardResetLossWarning:" Careful: switching type will lose your {n} {type} Signatures; choosing {type} again keeps them.",
+    hardResetChoiceWarning:" <b>⚠️ Switching type will lose your {n} {type} Signatures</b>; choosing {type} again keeps them.",
+    hardResetCardLoss:"⚠️ Lose your {n} {type} Signatures",
+    hardResetCardKeep:"✅ Keep your {n} {type} Signatures",
+    hardResetLostToast:"⚠️ {n} {type} Signatures lost: type switch after a hard reset.",
     challengeChoiceTitle:"🏅 Or take on a challenge instead",
     challengeStartHere:"choose this challenge",
     chooseTypeDescChallenge:" <b>Active challenge: {label}</b> — choose the type for this challenge franchise.",
@@ -415,8 +425,17 @@ function softResetConfirmText(){
   return t("softResetConfirm",{kept:kept.charAt(0).toUpperCase()+kept.slice(1)});
 }
 function hardResetConfirmText(){
-  return t("hardResetConfirm",{kept:keptList([t("keepSignatures"),
+  let text=t("hardResetConfirm",{kept:keptList([t("keepSignatures"),
     t("keepGoals"), treeKnown() && t("keepTreeFull")])});
+  // Avertissement v3.17.2 : sous verrou avec des Signatures en jeu,
+  // changer de type au re-choix les fera perdre — dit AVANT le
+  // point de non-retour, avec le nombre exact. Aucun système caché
+  // n'est nommé (anti-spoil v3.16.4) : seules les Signatures, déjà
+  // connues du joueur, sont mentionnées.
+  const loss=(typeof hardResetLoss==="function") ? hardResetLoss() : null;
+  if(loss) text+=t("hardResetLossWarning",
+    {n:loss.n, type:typeLabel(loss.type)});
+  return text;
 }
 function wipeConfirm2Text(){
   // Accord FR : « signatures comprises » sans l'arbre,

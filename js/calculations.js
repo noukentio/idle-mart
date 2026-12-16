@@ -53,8 +53,25 @@ function mastered(type){ return !!type && signatureCount(type)>=10; }
 // type redevient libre à chaque relance/validation. Le sacrifice
 // remet les maîtrises à zéro : le prochain type choisi re-verrouille.
 // Le reset dur, lui, réinitialise la boutique : il efface le verrou
-// et permet de re-choisir son type (v3.17.1, porte de sortie).
+// et permet de re-choisir son type (v3.17.1, porte de sortie), mais
+// changer alors de type fait perdre les Signatures du type abandonné
+// (v3.17.2 : pas d'exploit « Signatures puis changement sans
+// maîtrise »). Re-choisir le même type ne fait rien perdre.
 function isTypeLocked(){ return !!S.lockedType && masteredCount()===0; }
+// Type dont les Signatures sont en jeu si le joueur change de type :
+// avant le reset dur, le type verrouillé (ou, à défaut, le type en
+// cours / déjà abandonné par un reset dur précédent) ; après, le
+// type abandonné mémorisé. null si aucune maîtrise n'est en jeu
+// (choix libre) ou si le type n'a aucune Signature à perdre.
+function hardResetLoss(){
+  if(masteredCount()>=1) return null;
+  let type=S.abandonedTypeAfterHardReset;
+  if(!TYPES[type]) type=S.lockedType;
+  if(!TYPES[type] && TYPES[S.type]) type=S.type;
+  if(!TYPES[type]) return null;
+  const n=signatureCount(type);
+  return n>0 ? {type:type, n:n} : null;
+}
 function allMastered(){ return Object.keys(TYPES).every(mastered); }
 function totalSignatures(){ return Object.keys(TYPES).reduce((a,k)=>a+signatureCount(k),0); }
 // Signature Or (v3.7) : deuxième niveau de collection, x12 permanent.

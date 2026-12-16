@@ -128,15 +128,37 @@ function load(){
     // en pleine franchise de défi à type imposé). Aucune Signature et
     // aucune franchise en cours : choix initial encore libre.
     // Reset dur v3.17.1 : re-choix du type en attente. Le marqueur
-    // n'est valide que sur l'écran de choix (pas de type, pas de défi
-    // en cours, aucune maîtrise) ; dans ce cas on ne re-déduit pas le
-    // verrou depuis les Signatures conservées, sinon un rechargement
+    // n'est valide que sans maîtrise, sur l'écran de choix ou
+    // pendant le défi lancé depuis cet écran ; dans ce cas on ne
+    // re-déduit pas le verrou depuis les Signatures conservées,
+    // sinon un rechargement
     // annulerait le re-choix offert par le reset dur.
+    // Le marqueur survit aussi à un rechargement pendant une
+    // franchise de défi lancée depuis l'écran de re-choix (v3.17.2) :
+    // choisir un défi ne consomme pas le re-choix, la perte en
+    // attente doit toujours s'appliquer au choix normal suivant.
     state.typeChoiceAfterHardReset=!!parsed.typeChoiceAfterHardReset
-      && !state.type && !state.activeChallenge && masteredNow===0;
+      && masteredNow===0
+      && (!state.type || state.challengeRun || state.activeChallenge);
+    // Type abandonné par le reset dur (v3.17.2) : normalisé, et
+    // déduit pour les sauvegardes v3.17.1 posées sur l'écran de
+    // re-choix (marqueur sans type abandonné) depuis le type
+    // comptant le plus de Signatures — celui que le verrou aurait
+    // désigné. Sans re-choix en attente, aucun type abandonné.
+    if(!state.typeChoiceAfterHardReset){
+      state.abandonedTypeAfterHardReset=null;
+    }else if(!TYPES[state.abandonedTypeAfterHardReset]){
+      let best=null, bestCount=0;
+      for(const k of Object.keys(TYPES)){
+        const n=signatures[k].filter(Boolean).length;
+        if(n>bestCount){ best=k; bestCount=n; }
+      }
+      state.abandonedTypeAfterHardReset=best;
+    }
     if(masteredNow>=1){
       state.lockedType=null;
       state.typeChoiceAfterHardReset=false;
+      state.abandonedTypeAfterHardReset=null;
     }else if(state.typeChoiceAfterHardReset){
       state.lockedType=null;
     }else if(!TYPES[state.lockedType]){

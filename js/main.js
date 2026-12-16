@@ -122,6 +122,11 @@ $("softResetBtn").addEventListener("click",()=>{
 });
 $("hardResetBtn").addEventListener("click",()=>{
   if(!confirm(hardResetConfirmText())) return;
+  // Type abandonné (v3.17.2) : mémorisé avant d'effacer le verrou,
+  // pour que changer de type au re-choix fasse perdre ses
+  // Signatures. Un second reset dur sur l'écran de re-choix garde
+  // le même type abandonné (hardResetLoss le retrouve).
+  const loss=hardResetLoss();
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
   S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false; resetRun(false);
   // Reset dur v3.17.1 (correction d'Alexandre) : il réinitialise la
@@ -131,9 +136,13 @@ $("hardResetBtn").addEventListener("click",()=>{
   // type alors choisi re-verrouille si toujours aucune maîtrise
   // (openShop) ; le marqueur fait survivre le re-choix à un
   // rechargement sur l'écran de choix (save.js). Après une maîtrise,
-  // choix libre comme avant, marqueur inutile.
+  // choix libre comme avant, marqueur inutile. Fermeture d'exploit
+  // v3.17.2 : le type abandonné est mémorisé, changer de type au
+  // re-choix efface ses Signatures (openShop), re-choisir le même
+  // type ne fait rien perdre. La confirmation avertit avant.
   S.lockedType=null;
   S.typeChoiceAfterHardReset=masteredCount()===0;
+  S.abandonedTypeAfterHardReset=loss ? loss.type : null;
   choicesSig=""; save(); render();
 });
 $("wipeBtn").addEventListener("click",()=>{

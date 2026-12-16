@@ -35,18 +35,42 @@ function openShop(type){
   // de défi (type imposé, bazar, ou type libre du défi : exception
   // temporaire, le retour au type verrouillé se fait en fin de défi).
   if(isTypeLocked() && type!==S.lockedType && !isChallengeRun()) return;
-  // Premier choix (ou premier choix après sacrifice) : ce type
-  // devient le type verrouillé jusqu'à la première maîtrise.
+  // Fermeture d'exploit (v3.17.2, décision d'Alexandre) : après un
+  // reset dur sous verrou, choisir un type différent du type
+  // abandonné efface les Signatures de ce type (et ses éventuels
+  // Or, par robustesse) — pas de « Signatures puis changement de
+  // boutique sans la maîtrise ». Re-choisir le même type ne fait
+  // rien perdre ; après une maîtrise, choix libre, rien ne se perd.
+  // Une franchise de défi lancée depuis l'écran de re-choix ne
+  // consomme pas le re-choix : la perte en attente s'appliquera au
+  // choix normal suivant, en fin de défi.
+  let lost=null;
+  if(!isChallengeRun() && TYPES[type]){
+    const abandoned=S.abandonedTypeAfterHardReset;
+    if(S.typeChoiceAfterHardReset && TYPES[abandoned]
+       && masteredCount()===0 && type!==abandoned){
+      const n=signatureCount(abandoned);
+      S.signatures[abandoned]=Array(10).fill(false);
+      if(S.gold) S.gold[abandoned]=Array(10).fill(false);
+      if(S.goldPointAwarded) delete S.goldPointAwarded[abandoned];
+      if(n>0) lost={type:abandoned, n:n};
+    }
+    S.typeChoiceAfterHardReset=false; // re-choix consommé (v3.17.1)
+    S.abandonedTypeAfterHardReset=null;
+  }
+  // Premier choix (ou premier choix après sacrifice / reset dur) :
+  // ce type devient le type verrouillé jusqu'à la première maîtrise.
   if(!isChallengeRun() && TYPES[type] && masteredCount()===0)
     S.lockedType=type;
   if(masteredCount()>=1) S.lockedType=null; // choix libre, filet de sécurité
-  S.typeChoiceAfterHardReset=false; // re-choix consommé (v3.17.1)
   chooseTitleOverride=null;
   S.type=type; S.owned=Array(10).fill(0);
   S.money=Math.max(S.money,startMoney());
   S.specialization=null; S.specRevenue=0; S.awaitingSpecialization=true;
   S.runStartedAt=Date.now();
   save(); render();
+  if(lost) toast(t("hardResetLostToast",
+    {n:lost.n, type:typeLabel(lost.type)}));
 }
 function chooseSpecialization(i){
   if(!S.type || !S.awaitingSpecialization) return;
@@ -284,6 +308,7 @@ function sacrificeShops(){
   // Sacrifice : maîtrises à zéro, donc re-verrouillage v3.17 sur le
   // prochain type choisi (lockedType repart à null, choix initial).
   S.lockedType=null; S.typeChoiceAfterHardReset=false;
+  S.abandonedTypeAfterHardReset=null;
   S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false;
   S.skillPoints+=SACRIFICE_POINTS; S.sacrifices+=1;
   resetRun(false);

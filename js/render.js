@@ -177,7 +177,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3171"); if(news) news.textContent=t("news3171");
+  const news=$("news3172"); if(news) news.textContent=t("news3172");
   renderTheme();
   // Textes statiques sensibles au spoil (Or v3.12, défis/arbre
   // v3.16.4) : listes « gardés » dynamiques, mises à jour à chaque
@@ -251,7 +251,9 @@ function renderChoices(){
   if(challengesVisible()) S.seenChallengeLevel=challengeMasteryLevel();
   const challengeSig="|ch"+challengeMasteryLevel()+"|"+(S.activeChallenge||"")+"|"+
     CHALLENGES.map(c=>S.challengesDone[c.id]?1:0).join("");
+  const loss=(!S.type && S.typeChoiceAfterHardReset) ? hardResetLoss() : null;
   const sig = lang()+"|"+(chooseTitleOverride||"")+"|"+(S.lockedType||"")+"|"+
+    (loss?loss.type+":"+loss.n:"")+"|"+
     (!S.type ? "type|"+Object.keys(TYPES).map(k=>signatureCount(k)+"/"+(goldVisibleFor(k)?goldCount(k):"-")).join(",")
                       : "spec|"+S.type+"|"+signatureCount(S.type)+"|"+goldCount(S.type)+"|"+(goldVisibleFor(S.type)?1:0)
                         +"|"+(isChallengeRun()?1:0)
@@ -267,6 +269,11 @@ function renderChoices(){
     const lockingChoice=masteredCount()===0 && !isChallengeRun();
     $("chooseDesc").innerHTML = t("chooseTypeDesc")
       +(lockingChoice ? t("chooseTypeDescLocked") : "")
+      // Avertissement v3.17.2 sur l'écran de re-choix après reset
+      // dur : la perte en cas de changement de type est annoncée
+      // avant le choix, pas découverte après.
+      +(loss ? t("hardResetChoiceWarning",
+          {n:loss.n, type:typeLabel(loss.type)}) : "")
       +(S.activeChallenge ? t("chooseTypeDescChallenge",
           {label:challengeText(activeChallengeDef())[0]}) : "");
     $("typeGrid").innerHTML = Object.entries(TYPES)
@@ -279,6 +286,8 @@ function renderChoices(){
       (goldVisibleFor(k)?" · 🏆 "+goldCount(k)+"/10 "+t("goldProducts"):"")+
       (mastered(k)?' · <span class="done">'+t("mastered")+'</span>':"")+"</span>"+
       (lockingChoice ? "<span>"+t("typeCardLocked")+"</span>" : "")+
+      (loss ? "<span>"+t(k===loss.type?"hardResetCardKeep":"hardResetCardLoss",
+        {n:loss.n, type:typeLabel(loss.type)})+"</span>" : "")+
       "</button>").join("")
       +challengeChoiceCards();
     // Sélecteur scopé au conteneur (v3.16.2) : "[data-type]" seul

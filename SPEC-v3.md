@@ -659,14 +659,37 @@ chaque type suivant jusqu'à sa maîtrise).
   reset dur réinitialise la boutique, et par conséquent permet de
   re-choisir son type ») : il efface `lockedType` en plus de la
   franchise/vibe/pic, retour à l'écran de choix du type,
-  Signatures/objectifs/défis/arbre conservés ; le type alors choisi
+  objectifs/défis/arbre conservés ; le type alors choisi
   re-verrouille si toujours aucune maîtrise. Un marqueur
   `typeChoiceAfterHardReset` fait survivre ce re-choix à un
   rechargement sur l'écran de choix (sinon la migration v3.17
   re-déduirait le verrou depuis les Signatures conservées) ; il est
-  effacé dès qu'un type est choisi. Confirmation et aide des
+  effacé dès qu'un type normal est choisi (un défi lancé depuis
+  l'écran de re-choix ne le consomme pas). Confirmation et aide des
   réglages annoncent le re-choix (FR/EN, anti-spoil v3.16.4
-  respecté). Reset doux, suppression et sacrifice inchangés.
+  respecté). Suppression et sacrifice inchangés.
+- **Fermeture d'exploit** (v3.17.2, décision d'Alexandre : « Cela
+  ne doit pas permettre de débloquer des signatures puis changer
+  de boutique sans avoir la maîtrise » ; solution retenue :
+  « Re-choix possible, mais les Signatures du type abandonné sont
+  perdues »). Sous verrou, le type abandonné par le reset dur est
+  mémorisé (`abandonedTypeAfterHardReset`, survit au rechargement
+  et à un défi lancé depuis l'écran de re-choix ; déduit pour les
+  sauvegardes v3.17.1 posées sur cet écran). Choisir un type
+  différent efface les Signatures du type abandonné (et ses
+  éventuels Or, par robustesse), avec toast de confirmation ;
+  re-choisir le même type ne fait rien perdre. Après une maîtrise
+  (choix libre), le reset dur ne fait rien perdre. Avertissement
+  avant le point de non-retour : confirmation du reset dur avec
+  le nombre exact de Signatures en jeu, mention sur l'écran de
+  re-choix et sur chaque carte de type (conserver/perdre).
+  Objectifs permanents déjà débloqués conservés.
+- **Reset doux** (précision d'Alexandre, même jour : « Le reset
+  doux, lui, doit permettre de rechoisir la spécialisation ») :
+  même type, retour au choix de spécialisation — sous verrou,
+  en choix libre, après refus de spécialisation, et en franchise
+  de défi (la contrainte est levée, la marque de défi v3.16 est
+  conservée jusqu'à la fin de la franchise).
 - À la validation de la 10e Signature (première maîtrise), le
   verrou tombe : écran de choix du type, choix libre à chaque
   relance ensuite (y compris revenir sur le type maîtrisé pour
