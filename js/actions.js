@@ -26,6 +26,10 @@ function checkGoals(){
 // Étape 1 : choisir le type de magasin. Étape 2 : choisir la
 // spécialisation (ou la refuser), avant de vendre quoi que ce soit.
 function openShop(type){
+  // Garde v3.16.2 : un type invalide (ex. "" venu d'un élément qui
+  // n'est pas une carte de choix) ne doit jamais ouvrir une
+  // franchise fantôme ni réinitialiser la boutique en cours.
+  if(!TYPES[type] && type!==BAZAR_TYPE) return;
   chooseTitleOverride=null;
   S.type=type; S.owned=Array(10).fill(0);
   S.money=Math.max(S.money,startMoney());

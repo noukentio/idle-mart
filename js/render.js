@@ -46,7 +46,7 @@ function originTag(i){
 }
 function renderFacade(){
   const btn=$("clickBtn");
-  btn.dataset.type=S.type||"";
+  btn.dataset.facadeType=S.type||""; // v3.16.2 : pas data-type, réservé aux cartes de choix
   const logo=!S.type?"🏪":isBazar()?"🧺":TYPES[S.type].icon;
   $("facadeLogo").textContent=logo;
   $("facadeLogo2").textContent=logo;
@@ -161,7 +161,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3161"); if(news) news.textContent=t("news3161");
+  const news=$("news3162"); if(news) news.textContent=t("news3162");
   renderTheme();
   // Textes statiques sensibles au spoil Or (v3.12) : variantes neutres
   // tant que l'Or n'est pas révélé, mises à jour à la révélation.
@@ -211,7 +211,12 @@ function renderChoices(){
       "<span>⭐ "+signatureCount(k)+"/10 "+t("signatureProducts")+
       (goldVisibleFor(k)?" · 🏆 "+goldCount(k)+"/10 "+t("goldProducts"):"")+
       (mastered(k)?' · <span class="done">'+t("mastered")+'</span>':"")+"</span></button>").join("");
-    document.querySelectorAll("[data-type]").forEach(b=>
+    // Sélecteur scopé au conteneur (v3.16.2) : "[data-type]" seul
+    // attrapait aussi la façade persistante (#clickBtn, qui portait
+    // data-type pour son CSS) et lui empilait un listener openShop
+    // à chaque reconstruction de l'écran de choix — accumulation
+    // exponentielle au tap, gel total du thread principal.
+    document.querySelectorAll("#typeGrid [data-type]").forEach(b=>
       b.addEventListener("click",()=>{ choicesSig=""; openShop(b.dataset.type); }));
   }else{
     $("chooseTitle").textContent = t("specChoiceTitle",{type:typeLabel(S.type)});
@@ -248,7 +253,7 @@ function renderChoices(){
             : t("objectiveOf",{v:eur(objectiveTargetFor(i))}))+
           "</span></button>";
       }).join("");
-    document.querySelectorAll("[data-spec]").forEach(b=>
+    document.querySelectorAll("#typeGrid [data-spec]").forEach(b=>
       b.addEventListener("click",()=>{ choicesSig="";
         chooseSpecialization(b.dataset.spec==="none"?null:+b.dataset.spec); }));
   }
@@ -282,11 +287,11 @@ function renderShelves(){
     $("shelves").innerHTML=html;
     shelvesSig=sig;
   }
-  document.querySelectorAll("[data-slot]").forEach(el=>{
+  document.querySelectorAll("#shelves [data-slot]").forEach(el=>{
     const i=+el.dataset.slot;
     el.classList.toggle("empty",!S.owned[i]);
   });
-  document.querySelectorAll("[data-slot-count]").forEach(el=>{
+  document.querySelectorAll("#shelves [data-slot-count]").forEach(el=>{
     const i=+el.dataset.slotCount;
     const label=(S.specialization===i?"🎯":goldSigned(i)?"🏆":signed(i)?"⭐":"")+(S.owned[i]?fmt(S.owned[i]):"—");
     if(el.textContent!==label) el.textContent=label;
@@ -316,15 +321,15 @@ function renderItems(){
       '<div class="next" data-next="'+i+'"></div>'+
       '</div><button class="claim" data-claim="'+i+'" hidden></button>'+
       '<button class="buy" data-buy="'+i+'"></button></div>').join("");
-    document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(+b.dataset.buy)));
-    document.querySelectorAll("[data-claim]").forEach(b=>b.addEventListener("click",()=>claimMilestone(+b.dataset.claim)));
+    document.querySelectorAll("#items [data-buy]").forEach(b=>b.addEventListener("click",()=>buy(+b.dataset.buy)));
+    document.querySelectorAll("#items [data-claim]").forEach(b=>b.addEventListener("click",()=>claimMilestone(+b.dataset.claim)));
     itemsSig=sig;
   }
   updateItemsDynamic(counts);
 }
 // Mise à jour sur place, sans toucher à la structure des cartes.
 function updateItemsDynamic(counts){
-  document.querySelectorAll("[data-buy]").forEach(b=>{
+  document.querySelectorAll("#items [data-buy]").forEach(b=>{
     const i=+b.dataset.buy, count=counts[i];
     const cost=bulkCost(i,Math.max(1,count));
     const label="Buy x"+count+"<br>"+eur(cost);
@@ -333,7 +338,7 @@ function updateItemsDynamic(counts){
       (challengeFlag("noTop") && i===9);
     b.disabled=forbidden || !(S.money>=cost && count>0);
   });
-  document.querySelectorAll("[data-meta]").forEach(el=>{
+  document.querySelectorAll("#items [data-meta]").forEach(el=>{
     const i=+el.dataset.meta;
     const tags=(goldSigned(i)?" · 🏆 "+t("priceTag",{v:trim(goldMult())})
       : signed(i)?" · ⭐ "+t("priceTag",{v:trim(signatureMult())}):"")+
@@ -343,7 +348,7 @@ function updateItemsDynamic(counts){
       " · "+t("milestones")+" x"+fmt(milestoneMult(i))+tags;
     if(el.textContent!==label) el.textContent=label;
   });
-  document.querySelectorAll("[data-next]").forEach(el=>{
+  document.querySelectorAll("#items [data-next]").forEach(el=>{
     const i=+el.dataset.next, next=nextMilestone(i);
     const show=next && !claimableMilestone(i);
     el.hidden=!show;
@@ -352,7 +357,7 @@ function updateItemsDynamic(counts){
       if(el.textContent!==label) el.textContent=label;
     }
   });
-  document.querySelectorAll("[data-claim]").forEach(b=>{
+  document.querySelectorAll("#items [data-claim]").forEach(b=>{
     const i=+b.dataset.claim,
       claimable=challengeFlag("noMilestones") ? null : claimableMilestone(i);
     b.hidden=!claimable;
@@ -481,9 +486,9 @@ function renderChallenges(){
           : '<button data-start-challenge="'+c.id+'" '+(S.activeChallenge?"disabled":"")+">"+t("challengeStart")+"</button>")+
         "</div>";
     }).join("");
-    document.querySelectorAll("[data-start-challenge]").forEach(b=>
+    document.querySelectorAll("#challengesList [data-start-challenge]").forEach(b=>
       b.addEventListener("click",()=>startChallenge(b.dataset.startChallenge)));
-    document.querySelectorAll("[data-abandon-challenge]").forEach(b=>
+    document.querySelectorAll("#challengesList [data-abandon-challenge]").forEach(b=>
       b.addEventListener("click",abandonChallenge));
     challengesSig=sig;
   }
@@ -555,7 +560,7 @@ function renderSkillTree(){
       (owned?"✅ ":"🌳 ")+nodeText(n)[1]+'</b><span>'+nodeText(n)[0]+" · "+nodeRealDesc(n.id)+
       (owned?" · "+t("unlocked"):"")+"</span></button>";
   }).join("");
-  document.querySelectorAll("[data-node]").forEach(b=>
+  document.querySelectorAll("#skillGrid [data-node]").forEach(b=>
     b.addEventListener("click",()=>{ skillSig=""; buySkillNode(b.dataset.node); }));
   const btn=$("sacrificeBtn");
   btn.hidden=!allMastered();

@@ -520,3 +520,32 @@ produisaient un écran figé ou immobile, tous corrigés :
   (plus de `innerHTML` reconstruit toutes les 100 ms).
 - SAVE_KEY inchangée : au rechargement, la Signature débloquée est
   retrouvée et l'écran de choix est fonctionnel.
+
+## Correctif anti-gel, la vraie cause (v3.16.2, bug récurrent 2026-12-16)
+
+« À nouveau bloqué au troisième déblocage », gel total (boutons et
+scroll inertes). Reproduit dans un vrai Chrome headless avec une
+partie type Alexandre (quincaillerie, ~916 M€, 2 Signatures,
+spécialisation sur le 3e article) : la validation elle-même passe,
+mais le sélecteur `document.querySelectorAll("[data-type]")` de
+`renderChoices` attrapait aussi la façade persistante `#clickBtn`,
+qui portait `data-type` pour son CSS. Chaque reconstruction de
+l'écran de choix lui empilait un listener `openShop` supplémentaire.
+Taper la façade sur l'écran de choix (gros bouton des 10 %) faisait
+alors croître les listeners en exponentielle — mesuré : 2 → 3 → 5 →
+9 → 17 → … → 257 en 8 taps, chacun déclenchant save + rendu complet
+— jusqu'au gel total du thread principal sur téléphone. En pleine
+partie, un tap façade réinitialisait en plus la boutique (stocks à
+zéro, retour au choix de spécialisation).
+
+Correctif à la racine, défense en profondeur :
+
+- l'attribut de la façade devient `data-facade-type` (JS + CSS) :
+  plus aucune collision avec les cartes de choix ;
+- tous les sélecteurs de liaison de listeners des listes
+  reconstruites sont scopés à leur conteneur (`#typeGrid`,
+  `#items`, `#challengesList`, `#skillGrid`, `#shelves`) ;
+- `openShop` refuse tout type invalide (garde d'action) ;
+- sauvegarde héritée avec `type:""` normalisée en `null` au
+  chargement (déjà le cas) : au rechargement, écran de choix
+  fonctionnel, Signatures préservées. SAVE_KEY inchangée.
