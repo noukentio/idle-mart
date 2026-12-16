@@ -118,6 +118,42 @@ function load(){
     state.challengeRun = !!(parsed.challengeRun || state.activeChallenge
       || state.type===BAZAR_TYPE);
     if(!state.type && !state.activeChallenge) state.challengeRun=false;
+    // Migration v3.16.6 -> v3.17 : verrou de type jusqu'à la première
+    // maîtrise. Une maîtrise déjà obtenue = choix libre, verrou effacé.
+    // Sinon, le type verrouillé est déduit sans rien perdre : champ
+    // déjà présent, sinon type de la franchise normale en cours, sinon
+    // type comptant le plus de Signatures (partie d'Alexandre :
+    // quincaillerie 3/10, aucune maîtrise -> verrouillé quincaillerie,
+    // y compris si la sauvegarde est sur l'écran de choix du type ou
+    // en pleine franchise de défi à type imposé). Aucune Signature et
+    // aucune franchise en cours : choix initial encore libre.
+    if(masteredNow>=1){
+      state.lockedType=null;
+    }else if(!TYPES[state.lockedType]){
+      if(TYPES[state.type] && !state.challengeRun){
+        state.lockedType=state.type;
+      }else{
+        let best=null, bestCount=0;
+        for(const k of Object.keys(TYPES)){
+          const n=signatures[k].filter(Boolean).length;
+          if(n>bestCount){ best=k; bestCount=n; }
+        }
+        state.lockedType=best;
+      }
+    }
+    // Sauvegarde héritée posée sur l'écran de choix du type alors que
+    // le verrou s'applique : enchaîner directement sur le choix de
+    // spécialisation du type verrouillé, comme après une relance.
+    // Un défi en cours (type libre ou imposé) n'est pas interrompu.
+    if(state.lockedType && !state.type && !state.activeChallenge
+       && !state.challengeRun){
+      state.type=state.lockedType;
+      state.specialization=null; state.specRevenue=0;
+      state.awaitingSpecialization=true;
+      state.owned=Array(10).fill(0);
+      state.claimedMilestones=Array(10).fill(0);
+      state.money=Math.max(state.money,START_MONEY);
+    }
     state.version=3;
     return state;
   }catch(e){ return freshState(); }

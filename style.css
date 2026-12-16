@@ -235,6 +235,11 @@ h2{font-size:1.05rem;margin:4px 0 10px;color:var(--accent-dark);transition:color
 .type b{display:block;font-size:1.05rem;margin-bottom:4px}
 .type span{color:var(--muted);font-size:.88rem;font-weight:500}
 button.type:disabled{opacity:.55}
+/* Cartes de défis sur l'écran de choix (v3.17) : même grille que les
+   types, mais bordure pointillée et fond teinté pour les distinguer. */
+.choiceSectionTitle{grid-column:1/-1;font-weight:800;color:var(--accent-dark);margin-top:6px}
+.type.challengeCard{border-style:dashed;background:var(--accent-softer)}
+.type.challengeCard span{display:block}
 .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
 .row:last-child{border-bottom:0}
 .done{color:var(--accent-dark);font-weight:800}

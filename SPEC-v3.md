@@ -637,3 +637,70 @@ couleurs orange par défaut et la page son thème menthe d'origine.
   type comme avant ; bazar inchangé (arc-en-ciel). Retour au gris
   générique dès qu'on repasse sans type, sans rechargement.
 - Sauvegarde inchangée.
+
+## Verrou de type et défis sur l'écran de choix (v3.17.0, design d'Alexandre 2026-12-16)
+
+« Je n'avais pas prévu qu'il soit possible de changer de type de
+boutique entre chaque relance, mais après une maîtrise. » Variante
+retenue par Alexandre : **verrouillé jusqu'à maîtrise, puis choix
+libre du type suivant** (variante écartée : re-verrouiller sur
+chaque type suivant jusqu'à sa maîtrise).
+
+- Tant qu'aucun type n'est maîtrisé (10/10 Signature), le joueur
+  reste sur le type choisi au départ (`S.lockedType`) : relance et
+  validation enchaînent directement sur le choix de spécialisation
+  du même type, sans écran de choix du type. L'écran de
+  spécialisation explique le verrou (« 🔒 Quincaillerie jusqu'à sa
+  maîtrise (3/10 Signature)… », FR/EN, sans spoiler Or/défis/arbre)
+  et les cartes du choix initial annoncent l'engagement.
+- Garde d'action : `openShop` d'un autre type refusé tant que
+  verrouillé, hors franchise de défi. Le reset dur (qui garde les
+  Signatures) ne contourne pas le verrou : retour direct à la
+  spécialisation du type verrouillé.
+- À la validation de la 10e Signature (première maîtrise), le
+  verrou tombe : écran de choix du type, choix libre à chaque
+  relance ensuite (y compris revenir sur le type maîtrisé pour
+  l'Or), toast « 🔓 Choix du type débloqué » dans la file de toasts
+  existante (après révélation Or/défis débloqués).
+- Sacrifice : maîtrises à zéro, `lockedType` effacé, le prochain
+  type choisi re-verrouille jusqu'à la prochaine première maîtrise.
+- Migration sans perte : maîtrise déjà obtenue = choix libre ;
+  sinon type verrouillé déduit du champ, du type de la franchise
+  normale en cours, ou du type comptant le plus de Signatures
+  (partie d'Alexandre : quincaillerie 3/10 → verrouillé
+  quincaillerie). Sauvegarde posée sur l'écran de choix du type :
+  enchaînement direct sur la spécialisation du type verrouillé.
+  Aucune Signature et aucune franchise en cours : choix initial
+  encore libre.
+- Contrat quotidien : il peut cibler un autre type pendant le
+  verrou ; il ne progressera simplement pas ce jour-là (assumé).
+  L'objectif « relancer dans 3 types » devient atteignable après
+  le déverrouillage.
+
+« Je préfère que le lancement d'un défi se substitue au choix de
+type de boutique, présent dans la même interface » (Alexandre,
+même jour) :
+
+- Les défis sont des **cartes de l'écran de choix de franchise**,
+  au même niveau que les types (bordure pointillée, contrainte,
+  récompense +1 point, état réussi/verrouillé avec condition).
+  Choisir un défi remplace le choix d'un type pour cette franchise.
+  Les cartes apparaissent sur l'écran de choix du type et sur
+  celui de spécialisation (boutique pas encore ouverte) — ce
+  second cas couvre l'après-sacrifice, où le type est re-verrouillé
+  mais les défis restent débloqués.
+- On ne lance plus un défi depuis Progression en abandonnant la
+  franchise en cours : la section défis de Progression devient
+  informative (liste, conditions, réussites, abandon d'un défi en
+  cours), sans bouton de lancement. Garde d'action :
+  `startChallenge` refusé boutique ouverte ou pendant une
+  franchise de défi.
+- Flux : carte défi à type imposé/bazar → spécialisation directe ;
+  défi à type libre → choix du type (le défi reste actif, annoncé
+  sur l'écran) puis spécialisation. Fin de défi : retour au choix
+  libre, ou au type verrouillé si toujours aucune maîtrise.
+- Cohérence anti-spoil : les défis se débloquent à 1 maîtrise,
+  moment où le choix du type devient libre ; avant toute maîtrise,
+  aucun défi visible nulle part. Le badge Progression « nouveaux
+  défis » s'éteint quand les cartes ont été vues sur l'écran de
+  choix comme sur Progression.

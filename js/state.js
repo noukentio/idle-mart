@@ -13,6 +13,14 @@
 function freshState(){
   return {
     version:3, shopName:"Idle Mart", type:null, money:START_MONEY,
+    // Verrou de type (v3.17, design d'Alexandre) : tant qu'aucun type
+    // n'est maîtrisé (10/10 Signature), le joueur reste sur le type
+    // choisi au départ — pas de changement de type entre relances.
+    // lockedType mémorise ce type, y compris pendant un défi à type
+    // imposé (exception temporaire) ; il est effacé à la première
+    // maîtrise (choix libre ensuite) et au sacrifice (le prochain
+    // type choisi re-verrouille). Voir isTypeLocked(), calculations.js.
+    lockedType:null,
     owned:Array(10).fill(0), claimedMilestones:Array(10).fill(0), runStartedAt:Date.now(),
     // Spécialisation de la franchise en cours (choisie à sa création).
     specialization:null, awaitingSpecialization:false, specRevenue:0,

@@ -124,6 +124,11 @@ $("hardResetBtn").addEventListener("click",()=>{
   if(!confirm(hardResetConfirmText())) return;
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
   S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false; resetRun(false);
+  // Verrou de type v3.17 : le reset dur garde les Signatures, donc
+  // pas de maîtrise = pas de changement de type non plus par ce
+  // biais — retour direct au choix de spécialisation du type
+  // verrouillé. Après une maîtrise, choix du type libre comme avant.
+  if(isTypeLocked()){ S.type=S.lockedType; S.awaitingSpecialization=true; }
   choicesSig=""; save(); render();
 });
 $("wipeBtn").addEventListener("click",()=>{

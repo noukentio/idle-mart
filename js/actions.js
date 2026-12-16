@@ -30,6 +30,16 @@ function openShop(type){
   // n'est pas une carte de choix) ne doit jamais ouvrir une
   // franchise fantôme ni réinitialiser la boutique en cours.
   if(!TYPES[type] && type!==BAZAR_TYPE) return;
+  // Verrou de type v3.17 : tant qu'aucun type n'est maîtrisé, ouvrir
+  // un autre type que le type verrouillé est refusé — sauf franchise
+  // de défi (type imposé, bazar, ou type libre du défi : exception
+  // temporaire, le retour au type verrouillé se fait en fin de défi).
+  if(isTypeLocked() && type!==S.lockedType && !isChallengeRun()) return;
+  // Premier choix (ou premier choix après sacrifice) : ce type
+  // devient le type verrouillé jusqu'à la première maîtrise.
+  if(!isChallengeRun() && TYPES[type] && masteredCount()===0)
+    S.lockedType=type;
+  if(masteredCount()>=1) S.lockedType=null; // choix libre, filet de sécurité
   chooseTitleOverride=null;
   S.type=type; S.owned=Array(10).fill(0);
   S.money=Math.max(S.money,startMoney());
@@ -48,6 +58,7 @@ function chooseSpecialization(i){
     // Verrou v3.10 : pas de re-spécialisation Or avant la maîtrise du type.
     if(i!==null && signed(i) && !goldUnlocked(S.type)) return;
   }
+  chooseTitleOverride=null; // le titre de fin de franchise a été lu
   S.specialization=i; S.specRevenue=0; S.awaitingSpecialization=false;
   S.runStartedAt=Date.now();
   // Le chrono d'un défi express démarre au choix de la spécialisation.
@@ -94,6 +105,7 @@ function resetRun(keepMoney){
 function endFranchise(unlockSignature){
   const oldType=S.type, spec=S.specialization;
   const wasMastered=mastered(oldType);
+  const wasTypeLocked=isTypeLocked(); // v3.17 : pour le toast de déverrouillage
   // Règle stricte v3.16 (décision d'Alexandre) : une franchise de
   // défi — bazar inclus, abandonné ou non — ne rapporte AUCUN gain
   // de progression : ni Signature/Or, ni vibe, ni boutique de
@@ -139,7 +151,20 @@ function endFranchise(unlockSignature){
   // La franchise de défi se termine ici : la suivante est normale
   // et regagne tout (Signature, vibe, franchise…).
   S.challengeRun=false; S.activeChallenge=null; S.challengeStartedAt=0;
-  S.type=null; resetRun(false);
+  // Verrou de type v3.17 : la première maîtrise déverrouille le
+  // choix du type (libre à chaque relance ensuite). Tant qu'aucun
+  // type n'est maîtrisé, pas d'écran de choix du type : la franchise
+  // suivante est directement celle du type verrouillé, on enchaîne
+  // sur le choix de spécialisation — y compris après un défi à type
+  // imposé, qui ne déverrouille rien.
+  if(masteredCount()>=1) S.lockedType=null;
+  const justUnlockedType=wasTypeLocked && masteredCount()>=1;
+  if(isTypeLocked()){
+    S.type=S.lockedType; resetRun(false); S.awaitingSpecialization=true;
+    choicesSig="";
+  }else{
+    S.type=null; resetRun(false);
+  }
   chooseTitleOverride = strictRun
     ? (bazarRun ? t("newFranchiseAfterBazar")
        : t(unlockSignature?"newFranchiseAfterChallenge":"newFranchiseAfterChallengeRelaunch"))
@@ -168,6 +193,8 @@ function endFranchise(unlockSignature){
     if(unlockSignature && !goldRun && mastered(oldType))
       toasts.push(t(wasMastered?"typeMasteredToast":"goldRevealToast",
         {type:typeLabel(oldType)}));
+    if(justUnlockedType)
+      toasts.push(t("typeUnlockedToast"));
     if(allMastered() && !Object.keys(S.skillTree).length && S.skillPoints===0)
       toasts.push(t("treeRevealedToast"));
   }
@@ -176,15 +203,23 @@ function endFranchise(unlockSignature){
 }
 
 // --- Défis de franchise (v3.8) ------------------------------------------
-// Démarrer un défi abandonne la franchise en cours (confirmation) et en
-// ouvre une nouvelle sous contrainte, type imposé ou au choix.
+// Lancement depuis l'écran de choix de franchise (v3.17, demande
+// d'Alexandre : le défi se substitue au choix de type, même
+// interface) : plus d'abandon de franchise en cours pour lancer un
+// défi. Type imposé/bazar : enchaînement direct sur la
+// spécialisation ; type libre : choix du type puis spécialisation,
+// défi actif. Le verrou de type (v3.17) est préservé : retour au
+// type verrouillé en fin de défi si aucune maîtrise.
 function startChallenge(id){
   const ch=CHALLENGES.find(c=>c.id===id);
   if(!ch || S.challengesDone[id] || S.activeChallenge) return;
   // Garde-fou v3.11 : palier de maîtrises non atteint, pas de démarrage
-  // (l'UI masque aussi le bouton, mais l'action refuse d'elle-même).
+  // (l'UI masque aussi la carte, mais l'action refuse d'elle-même).
   if(!challengeUnlocked(ch)) return;
-  if(S.type && !confirm(t("challengeStartConfirm",{label:challengeText(ch)[0]}))) return;
+  // Garde v3.17 : uniquement depuis un écran de choix (type ou
+  // spécialisation, boutique pas encore ouverte), jamais en pleine
+  // franchise ni pendant une franchise de défi.
+  if(shopOpen() || isChallengeRun()) return;
   S.activeChallenge=id; S.challengeStartedAt=Date.now();
   // Règle stricte v3.16 : la franchise qui démarre est marquée
   // franchise de défi jusqu'à sa fin, même après abandon du défi.
@@ -245,6 +280,9 @@ function sacrificeShops(){
     S.gold[k]=Array(10).fill(false); // les points Or déjà gagnés le restent
   }
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
+  // Sacrifice : maîtrises à zéro, donc re-verrouillage v3.17 sur le
+  // prochain type choisi (lockedType repart à null, choix initial).
+  S.lockedType=null;
   S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false;
   S.skillPoints+=SACRIFICE_POINTS; S.sacrifices+=1;
   resetRun(false);

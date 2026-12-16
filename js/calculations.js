@@ -44,6 +44,15 @@ function signed(i,type){
 function signatureCount(type){ return (S.signatures[type]||[]).filter(Boolean).length; }
 // Maîtriser un type = tous ses produits Signature débloqués (10/10).
 function mastered(type){ return !!type && signatureCount(type)>=10; }
+// Verrou de type (v3.17, design d'Alexandre) : « je n'avais pas prévu
+// qu'il soit possible de changer de type de boutique entre chaque
+// relance, mais après une maîtrise ». Tant qu'aucun type n'est
+// maîtrisé, les franchises s'enchaînent dans le type choisi au
+// départ (S.lockedType, mémorisé même pendant un défi à type imposé,
+// exception temporaire) ; dès la première maîtrise, le choix du
+// type redevient libre à chaque relance/validation. Le sacrifice
+// remet les maîtrises à zéro : le prochain type choisi re-verrouille.
+function isTypeLocked(){ return !!S.lockedType && masteredCount()===0; }
 function allMastered(){ return Object.keys(TYPES).every(mastered); }
 function totalSignatures(){ return Object.keys(TYPES).reduce((a,k)=>a+signatureCount(k),0); }
 // Signature Or (v3.7) : deuxième niveau de collection, x12 permanent.

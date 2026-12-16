@@ -177,7 +177,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3166"); if(news) news.textContent=t("news3166");
+  const news=$("news3170"); if(news) news.textContent=t("news3170");
   renderTheme();
   // Textes statiques sensibles au spoil (Or v3.12, défis/arbre
   // v3.16.4) : listes « gardés » dynamiques, mises à jour à chaque
@@ -216,16 +216,59 @@ function render(){
 // générique, l'écran semblait ne pas réagir à la validation.
 let chooseTitleOverride=null;
 let choicesSig="";
+// Cartes de défis dans l'écran de choix (v3.17, demande d'Alexandre :
+// « le lancement d'un défi se substitue au choix de type de
+// boutique, présent dans la même interface »). Choisir un défi
+// remplace le choix d'un type pour cette franchise ; on ne lance
+// plus un défi depuis Progression en abandonnant la franchise en
+// cours. Les cartes apparaissent sur l'écran de choix (type, et
+// spécialisation tant que la boutique n'est pas ouverte — utile
+// après un sacrifice, où le type est re-verrouillé mais les défis
+// restent débloqués). Avant la première maîtrise, aucun défi
+// visible nulle part (anti-spoil v3.11 inchangé).
+function challengeChoiceCards(){
+  if(!challengesVisible() || S.activeChallenge || isChallengeRun()) return "";
+  return '<div class="choiceSectionTitle">'+t("challengeChoiceTitle")+"</div>"+
+    CHALLENGES.map(c=>{
+      const done=!!S.challengesDone[c.id], locked=!challengeUnlocked(c);
+      const state=done?t("challengeDone")
+        :locked?"🔒 "+t("challengeLocked",{n:c.unlockMasteries})
+        :t("challengeStartHere");
+      return '<button class="type challengeCard" '+
+        (done||locked?"disabled":'data-challenge="'+c.id+'"')+"><b>"+
+        (done?"✅":locked?"🔒":"🏅")+" "+challengeText(c)[0]+"</b><span>"+
+        challengeText(c)[1]+"</span><span>"+t("challengeReward")+
+        " · "+state+"</span></button>";
+    }).join("");
+}
+function bindChallengeChoiceCards(){
+  document.querySelectorAll("#typeGrid [data-challenge]").forEach(b=>
+    b.addEventListener("click",()=>{ choicesSig=""; startChallenge(b.dataset.challenge); }));
+}
 function renderChoices(){
-  const sig = lang()+"|"+(!S.type ? "type|"+Object.keys(TYPES).map(k=>signatureCount(k)+"/"+(goldVisibleFor(k)?goldCount(k):"-")).join(",")
+  // Les défis vus sur l'écran de choix ne doivent plus alimenter le
+  // badge Progression « nouveaux défis » (cohérence v3.17).
+  if(challengesVisible()) S.seenChallengeLevel=challengeMasteryLevel();
+  const challengeSig="|ch"+challengeMasteryLevel()+"|"+(S.activeChallenge||"")+"|"+
+    CHALLENGES.map(c=>S.challengesDone[c.id]?1:0).join("");
+  const sig = lang()+"|"+(chooseTitleOverride||"")+"|"+(S.lockedType||"")+"|"+
+    (!S.type ? "type|"+Object.keys(TYPES).map(k=>signatureCount(k)+"/"+(goldVisibleFor(k)?goldCount(k):"-")).join(",")
                       : "spec|"+S.type+"|"+signatureCount(S.type)+"|"+goldCount(S.type)+"|"+(goldVisibleFor(S.type)?1:0)
-                        +"|"+(isChallengeRun()?1:0)+"|"+(S.activeChallenge||"")
-                        +(isBazar()?"|"+BAZAR_ITEMS.map((o,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join(""):""));
+                        +"|"+(isChallengeRun()?1:0)
+                        +(isBazar()?"|"+BAZAR_ITEMS.map((o,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join(""):""))
+    +challengeSig;
   if(sig===choicesSig) return;
   if(!S.type){
     $("chooseTitle").textContent = chooseTitleOverride
       || (S.stats.relances||S.sacrifices ? t("chooseNew") : t("chooseFirst"));
-    $("chooseDesc").innerHTML = t("chooseTypeDesc");
+    // Verrou v3.17 : mention sur l'écran initial (et après
+    // sacrifice) — ce choix engage jusqu'à la première maîtrise.
+    // Défi à type libre en cours : le type choisi est celui du défi.
+    const lockingChoice=masteredCount()===0 && !isChallengeRun();
+    $("chooseDesc").innerHTML = t("chooseTypeDesc")
+      +(lockingChoice ? t("chooseTypeDescLocked") : "")
+      +(S.activeChallenge ? t("chooseTypeDescChallenge",
+          {label:challengeText(activeChallengeDef())[0]}) : "");
     $("typeGrid").innerHTML = Object.entries(TYPES)
       .sort((a,b)=>a[1].difficulty-b[1].difficulty).map(([k,ty])=>
       '<button class="type" data-type="'+k+'"><b>'+ty.icon+" "+typeLabel(k)+"</b>"+
@@ -234,7 +277,10 @@ function renderChoices(){
       "<span>"+t("profile_"+k)+"</span>"+
       "<span>⭐ "+signatureCount(k)+"/10 "+t("signatureProducts")+
       (goldVisibleFor(k)?" · 🏆 "+goldCount(k)+"/10 "+t("goldProducts"):"")+
-      (mastered(k)?' · <span class="done">'+t("mastered")+'</span>':"")+"</span></button>").join("");
+      (mastered(k)?' · <span class="done">'+t("mastered")+'</span>':"")+"</span>"+
+      (lockingChoice ? "<span>"+t("typeCardLocked")+"</span>" : "")+
+      "</button>").join("")
+      +challengeChoiceCards();
     // Sélecteur scopé au conteneur (v3.16.2) : "[data-type]" seul
     // attrapait aussi la façade persistante (#clickBtn, qui portait
     // data-type pour son CSS) et lui empilait un listener openShop
@@ -242,8 +288,12 @@ function renderChoices(){
     // exponentielle au tap, gel total du thread principal.
     document.querySelectorAll("#typeGrid [data-type]").forEach(b=>
       b.addEventListener("click",()=>{ choicesSig=""; openShop(b.dataset.type); }));
+    bindChallengeChoiceCards();
   }else{
-    $("chooseTitle").textContent = t("specChoiceTitle",{type:typeLabel(S.type)});
+    // Titre de fin de franchise conservé (v3.16.1), sinon titre de
+    // spécialisation ; le verrou est expliqué dans la description.
+    $("chooseTitle").textContent = chooseTitleOverride
+      || t("specChoiceTitle",{type:typeLabel(S.type)});
     // Franchise de défi (règle stricte v3.16, bazar inclus) : texte
     // honnête — aucune variante à gagner, juste le point éventuel,
     // variante anti-spoil Or par principe v3.12.
@@ -255,6 +305,12 @@ function renderChoices(){
           bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus())})
       : t(goldVisibleFor(S.type)?"specChoiceDesc":"specChoiceDescEarly",{
           bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()), mult:trim(signatureMult())});
+    // Verrou de type v3.17 : expliquer pourquoi il n'y a pas de
+    // choix de type, sans spoiler Or/défis/arbre.
+    if(isTypeLocked() && S.type===S.lockedType && !isChallengeRun())
+      $("chooseDesc").innerHTML =
+        t("typeLockedDesc",{type:typeLabel(S.type),n:signatureCount(S.type)})
+        +$("chooseDesc").innerHTML;
     $("typeGrid").innerHTML =
       '<button class="type" data-spec="none"><b>'+t("noSpec")+'</b><span>'+
         t(isChallengeRun()?"noSpecDescChallenge":"noSpecDesc")+'</span></button>'+
@@ -276,10 +332,16 @@ function renderChoices(){
             ? t("goldObjectiveOf",{v:eur(objectiveTargetFor(i)),g:trim(goldMult())})
             : t("objectiveOf",{v:eur(objectiveTargetFor(i))}))+
           "</span></button>";
-      }).join("");
+      }).join("")
+      // Défis en cartes de choix (v3.17) : aussi sur l'écran de
+      // spécialisation, boutique pas encore ouverte — indispensable
+      // après un sacrifice, où le type est re-verrouillé (donc pas
+      // d'écran de choix du type) mais les défis restent débloqués.
+      +challengeChoiceCards();
     document.querySelectorAll("#typeGrid [data-spec]").forEach(b=>
       b.addEventListener("click",()=>{ choicesSig="";
         chooseSpecialization(b.dataset.spec==="none"?null:+b.dataset.spec); }));
+    bindChallengeChoiceCards();
   }
   // Signature posée après construction réussie (v3.16.1) : si la
   // construction throw, le prochain rendu réessaie au lieu de
@@ -510,13 +572,14 @@ function renderChallenges(){
         :t("challengeTodo");
       return '<div class="row"><span>'+(done?"✅":active?"🏅":locked?"🔒":"⬜")+" <b>"+challengeText(c)[0]+"</b><br><small>"+
         challengeText(c)[1]+" · "+t("challengeReward")+" · "+state+"</small></span>"+
-        (done||locked?"":active
+        // Progression informative (v3.17) : plus de lancement ici,
+        // les défis se choisissent sur l'écran de choix de franchise.
+        // Seul l'abandon d'un défi en cours reste possible ici.
+        (active
           ? '<button data-abandon-challenge="1">'+t("challengeAbandon")+"</button>"
-          : '<button data-start-challenge="'+c.id+'" '+(S.activeChallenge?"disabled":"")+">"+t("challengeStart")+"</button>")+
+          : "")+
         "</div>";
     }).join("");
-    document.querySelectorAll("#challengesList [data-start-challenge]").forEach(b=>
-      b.addEventListener("click",()=>startChallenge(b.dataset.startChallenge)));
     document.querySelectorAll("#challengesList [data-abandon-challenge]").forEach(b=>
       b.addEventListener("click",abandonChallenge));
     challengesSig=sig;
