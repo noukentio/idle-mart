@@ -418,7 +418,7 @@ function abandonChallenge(){
 }
 
 function validatePrestige(){
-  if(!objectiveReached()) return;
+  if(!canValidatePrestige()) return;
   endFranchise(true);
 }
 

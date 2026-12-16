@@ -498,6 +498,31 @@ function objectiveTarget(){
 function objectiveReached(){
   return S.specialization!==null && S.specRevenue>=objectiveTarget();
 }
+// Condition du prototype (v3.21, décision d'Alexandre : « condition
+// seulement à partir de la 2e maîtrise ») : dans le prototype Rezona,
+// débloquer la Signature demandait le compteur de revenus ET d'avoir
+// possédé au moins une fois le 10e article. Appliquée dès le début,
+// elle transformerait la première Signature (~1 min) en mur (le 10e
+// article coûte 850 M€). Elle ne s'applique donc qu'à partir de
+// TOP_ITEM_CONDITION_MASTERIES types maîtrisés, sur le MAXIMUM jamais
+// atteint (maxMasteries) : sacrifier un type ne permet pas de la
+// contourner, comme pour les facteurs d'objectif. Portée : franchises
+// normales, Signatures ET Or, types originaux et améliorés (l'Or a
+// déjà des objectifs énormes, posséder le 10e y est banal : simulation
+// SPEC). Jamais en franchise de défi : l'objectif y est proportionnel
+// au pic et aucun gain de progression n'y est en jeu (règle stricte),
+// et Petits articles (noTop) / Mono-produit rendraient la condition
+// impossible. Bazar exclu de même (pas de 10e article).
+function topItemConditionApplies(){
+  return !isChallengeRun() && !isBazar() && !!S.type
+    && Math.max(S.maxMasteries||0, masteredCount())
+       >= TOP_ITEM_CONDITION_MASTERIES;
+}
+function topItemOwned(){ return (S.owned[9]||0)>=1; }
+function canValidatePrestige(){
+  return objectiveReached()
+    && (!topItemConditionApplies() || topItemOwned());
+}
 
 // --- Contrat quotidien (v3.9) ------------------------------------------
 // Un contrat par jour, graine déterministe par date locale : même jour,

@@ -1135,3 +1135,61 @@ inchangées :
 | Intermédiaire (3 maîtrises) | Malus extrême, Sans Signature, Petits articles, Objectif doublé, Bazar | objectif de spécialisation −15 % en plus, hors défis |
 | Difficile (5 maîtrises) | Hypermarché sans franchise, Boulangerie express, Sans vibe | gain de vibe à la relance +50 % |
 | Extrême (premier sacrifice + 5 maîtrises) | Or sans réserve | thésaurisation renforcée : facteur maximal ×7 au lieu de ×5 |
+
+## Condition du 10e article à partir de la 2e maîtrise (v3.21.0, décision d'Alexandre le 2026-12-16)
+
+Dans le prototype Rezona, débloquer l'article Signature demandait le
+compteur de revenus **et** d'avoir possédé au moins une fois le 10e
+article. Alexandre : « cette condition augmente drastiquement le
+temps de déblocage des premiers articles » (le 10e coûte 850 M€, la
+première Signature tombe en ~1 min), donc compromis : « condition
+seulement à partir de la 2e maîtrise ». Intention : « ça devrait
+pousser les joueurs à faire des défis avant de tenter la deuxième
+maîtrise » — le palier facile se débloque à 1 maîtrise, fenêtre
+naturelle pour engranger points et récompense de palier avant que la
+condition ne s'applique.
+
+Règle exacte (`topItemConditionApplies` / `canValidatePrestige`,
+js/calculations.js, seuil `TOP_ITEM_CONDITION_MASTERIES = 2`) :
+
+- À partir de **2 types maîtrisés**, valider le prestige exige, en
+  plus de l'objectif de revenus, de **posséder au moins 1 exemplaire
+  du 10e article du type dans la franchise en cours**. Avant :
+  inchangé, premières Signatures rapides préservées.
+- Le seuil suit le **maximum de maîtrises jamais atteint**
+  (`maxMasteries`), comme les facteurs d'objectif : sacrifier un
+  type ne permet pas de contourner la condition.
+- Portée : franchises normales, **Signatures et Or**, types
+  originaux et améliorés. L'Or a déjà des objectifs énormes,
+  posséder le 10e y est banal (simulation ci-dessous).
+- **Jamais en franchise de défi** (bazar inclus) : l'objectif y est
+  proportionnel au pic, aucun gain de progression n'y est en jeu
+  (règle stricte), et Petits articles (10e article interdit à
+  l'achat) comme Mono-produit rendraient la condition impossible.
+- Interface : condition annoncée à l'écran de spécialisation avant
+  engagement, état coché/non coché sous la jauge d'objectif, bouton
+  de validation désactivé avec la raison (« Possède aussi le 10e
+  article : … »), FR/EN. Anti-spoil : rien ne la mentionne avant
+  2 maîtrises.
+- Aucun nouveau champ de sauvegarde : la condition se déduit de
+  `maxMasteries` et du stock du 10e article, migration sans perte.
+
+Simulation (`~/workspace/proactivity/idle-mart-v321-sim/sim321.py`,
+route v3.20 finale rejouée avec/sans condition, joueur greedy
+quasi-optimal) : route totale **inchangée, 35,83 h** dans les deux
+cas ; 370 franchises soumises à la condition, **aucune retardée** —
+à ce stade de la partie, le joueur greedy possède déjà le 10e
+article quand l'objectif de revenus tombe (revenu de franchise et
+rentabilité du 10e). Première Signature du 3e type : 18 s, inchangée.
+Pas de mur nouveau ; la condition mord surtout le joueur qui
+spécialiserait un petit article pour valider sans développer sa
+boutique, ce qui est l'esprit du prototype.
+
+Fenêtre défis vérifiée : les 3 défis faciles se débloquent à la
+1re maîtrise (~2,5 h en boulangerie), durées simulées v3.18 de
+8,4 à 9,7 min chacun (~27 min au total), pour +3 points — les
+premiers points d'arbre de la partie — et la récompense de palier
+(malus de spécialisation ×0,3). La condition ne s'appliquant
+qu'une fois la 2e maîtrise **terminée**, la fenêtre couvre aussi
+toute la 2e maîtrise ; les défis eux-mêmes sont exemptés de la
+condition. Fenêtre réelle et rentable, cohérente avec l'intention.

@@ -113,7 +113,7 @@ $("relaunchBtn").addEventListener("click",()=>{
   }else if(S.activeChallenge){
     if(!confirm(t("relaunchConfirmChallenge",
       {label:challengeText(activeChallengeDef())[0]}))) return;
-  }else if(S.specialization!==null && !objectiveReached() &&
+  }else if(S.specialization!==null && !canValidatePrestige() &&
      !confirm(t(isChallengeRun()?"relaunchConfirmChallengeLegacy":"relaunchConfirm"))) return;
   endFranchise(false);
 });

@@ -129,7 +129,7 @@ function renderTabs(choosing){
     && (c.unlockMasteries||0)<=challengeMasteryLevel()
     && !S.challengesDone[c.id] && S.activeChallenge!==c.id).length;
   const badges={
-    shop:(choosing||objectiveReached())?"!":"",
+    shop:(choosing||canValidatePrestige())?"!":"",
     // Contrat non réclamable pendant une franchise de défi (v3.16) :
     // pas de badge pour une réclamation bloquée.
     progress:String(((contractReached() && !isChallengeRun())?1:0)+unseenChallenges),
@@ -182,7 +182,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3201"); if(news) news.textContent=t("news3201");
+  const news=$("news3210"); if(news) news.textContent=t("news3210");
   renderTheme();
   // Textes statiques sensibles au spoil (Or v3.12, défis/arbre
   // v3.16.4) : listes « gardés » dynamiques, mises à jour à chaque
@@ -278,6 +278,7 @@ function renderChoices(){
     (!S.type ? "type|"+unlockedTypeKeys().map(k=>signatureCount(k)+"/"+(goldVisibleFor(k)?goldCount(k):"-")).join(",")
                       : "spec|"+S.type+"|"+signatureCount(S.type)+"|"+goldCount(S.type)+"|"+(goldVisibleFor(S.type)?1:0)
                         +"|"+(isChallengeRun()?1:0)
+                        +"|"+(topItemConditionApplies()?1:0)
                         +(isBazar()?"|"+BAZAR_ITEMS.map((o,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join(""):""))
     +challengeSig;
   if(sig===choicesSig) return;
@@ -356,6 +357,12 @@ function renderChoices(){
     // de spécialisation du défi facile, avant de s'engager.
     if(challengeFlag("sameFranchise"))
       $("chooseDesc").innerHTML+=t("specChoiceSameFranchise");
+    // Condition 10e article (v3.21) : annoncée avant engagement,
+    // seulement quand elle s'applique (anti-spoil avant 2 maîtrises,
+    // jamais en défi).
+    if(topItemConditionApplies())
+      $("chooseDesc").innerHTML+=t("specChoiceTopItem",
+        {top:itemName(S.type,9)});
     if(isTypeLocked() && S.type===S.lockedType && !isChallengeRun())
       $("chooseDesc").innerHTML =
         t("typeLockedDesc",{type:typeLabel(S.type),n:signatureCount(S.type)})
@@ -529,7 +536,7 @@ function renderRelaunch(){
         ? t("relaunchInfoChallengeSameFranchise")
         : t(S.activeChallenge?"relaunchInfoChallenge"
           :"relaunchInfoChallengeLegacy")+
-        (S.activeChallenge && S.specialization!==null && !objectiveReached()
+        (S.activeChallenge && S.specialization!==null && !canValidatePrestige()
           ? t("relaunchAbandonChallenge") : "");
       btn.disabled=false;
     }else{
@@ -544,7 +551,7 @@ function renderRelaunch(){
         total:trim(1+S.vibe+relaunchGain()),
         tree:hasNode("fr_vibe")?t("relaunchTree"):"",
         top:itemName(S.type,9), n:S.owned[9]})+
-      (S.specialization!==null && !objectiveReached() ? t("relaunchAbandon")
+      (S.specialization!==null && !canValidatePrestige() ? t("relaunchAbandon")
         : S.owned[9]<5 ? t("relaunchLow") : t("relaunchMore"));
     btn.disabled=false;
   }else{
@@ -581,11 +588,15 @@ function renderSpecialization(){
         bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()),
         rev:eur(S.specRevenue), target:eur(target), pct:trim(pct),
         type:typeLabel(S.type), n:count, g:goldCount(S.type)});
+  if(topItemConditionApplies())
+    $("specInfo").innerHTML+=t(topItemOwned()
+      ?"specTopItemDone":"specTopItemTodo",{top:itemName(S.type,9)});
   bar.hidden=false;
   bar.firstElementChild.style.width=pct+"%";
   btn.hidden=false;
-  btn.disabled=!objectiveReached();
+  btn.disabled=!canValidatePrestige();
   btn.textContent=!objectiveReached() ? t("validateLocked")
+    : !canValidatePrestige() ? t("validateLockedTop",{top:itemName(S.type,9)})
     : isBazar() ? t(S.activeChallenge==="bazar"?"validateBtnBazar":"validateBtnBazarPlain")
     : isChallengeRun() ? t(S.activeChallenge?"validateBtnChallenge":"validateBtnChallengePlain")
     : t(goldRun?"validateBtnGold":"validateBtn",{name:name});
