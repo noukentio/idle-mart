@@ -155,8 +155,8 @@ dans les réglages.
   en < 10 min, chrono au choix de la spécialisation), Sans Signature,
   Sans paliers, Sans vibe, Petits articles (dernier article interdit),
   Objectif doublé. Démarrer abandonne la franchise en cours
-  (confirmation), type imposé ou au choix, abandon possible sans
-  pénalité. Réussi en validant un prestige sous contrainte : **+1 point
+  (confirmation), type imposé ou au choix ; abandonner un défi force
+  un reset dur (v3.17.3). Réussi en validant un prestige sous contrainte : **+1 point
   d'arbre**, une fois par défi. Relancer sans valider abandonne le défi.
 - **Contrat quotidien** : un par jour, graine déterministe par date
   locale (même contrat pour tous ce jour-là, aucun serveur) : type +
@@ -420,9 +420,8 @@ description du défi FR/EN).
 - **Fin de franchise** : valider le prestige sous le défi = défi
   réussi (+1 point, toast), vibe et boutique de franchise comme
   d'habitude, **signatures/gold strictement inchangés**. Relancer
-  sans valider abandonne le défi sans pénalité ; abandonner le défi
-  en cours laisse la franchise bazar continuer (validation ensuite
-  sans point ni Signature). **Vibe de relance** : pas d'article du
+  sans valider abandonne le défi sans gain ; abandonner le défi
+  en cours force un reset dur (v3.17.3, bazar inclus). **Vibe de relance** : pas d'article du
   haut au bazar, donc **+0,001 par article n°2 possédé**
   (emplacements 5 à 9, majoré par le nœud « Réputation ») ; un run
   complet en stocke quelques centaines, gain comparable à une
@@ -448,12 +447,27 @@ règle du bazar v3.15 (aucune Signature créditée) est généralisée à
 tous les défis et à toutes les fuites de progression.
 
 - **Marquage** : une franchise démarrée comme défi est marquée
-  `S.challengeRun=true` jusqu'à sa fin, **même si le défi est
-  abandonné** en cours de route (abandon, reset doux) : la
-  contrainte est levée et le point perdu, mais la franchise reste
-  une franchise de défi — sinon abandon puis validation/relance
-  normale contournerait la règle. L'abandon le dit clairement
-  FR/EN. Migration : sauvegarde avec `activeChallenge` →
+  `S.challengeRun=true` jusqu'à sa fin, **même si la contrainte est
+  levée** en cours de route par un reset doux : le point est perdu,
+  mais la franchise reste une franchise de défi — sinon lever la
+  contrainte puis valider/relancer normalement contournerait la
+  règle. Le reset doux le dit clairement FR/EN.
+- **Abandon de défi** (v3.17.3, décision d'Alexandre : « L'abandon
+  d'un défi force un reset dur ») : le bouton d'abandon (Progression)
+  demande une confirmation explicite FR/EN annonçant le reset dur
+  forcé et ses conséquences exactes, puis applique exactement le
+  reset dur des Réglages (code factorisé `hardReset()`) :
+  franchise/vibe/pic à zéro, défi et marque de franchise de défi
+  effacés, retour à l'écran de choix du type avec les règles
+  v3.17.1/v3.17.2 (re-choix du type, perte des Signatures du type
+  abandonné si changement de type avant maîtrise, y compris après
+  rechargement ; même type ou maîtrise obtenue = aucune perte).
+  Annuler la confirmation laisse le défi intact. C'est une pénalité,
+  pas un contournement : aucun gain de progression, le point est
+  perdu. Bazar et types imposés/libres, sous verrou (défi hérité) et
+  en choix libre : même règle. Le reset doux reste inchangé (il lève
+  la contrainte, la marque de défi est conservée jusqu'à la fin de
+  la franchise). Migration : sauvegarde avec `activeChallenge` →
   `challengeRun=true` ; franchise bazar en cours → `true` aussi (le
   bazar ne naît que d'un défi) ; sans boutique ni défi actif, pas
   de marquage. Hard reset, sacrifice et suppression repartent sans

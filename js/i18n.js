@@ -36,7 +36,7 @@ const STRINGS = {
     keepGold:"Or", keepChallenges:"défis", keepGoals:"objectifs",
     keepTree:"arbre", keepTreeFull:"arbre de compétences",
     language:"Langue",
-    footer:"Idle Mart v3.17.2 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
+    footer:"Idle Mart v3.17.3 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
     offline:"🌙 Pendant ton absence ({min} min comptées), la boutique a rapporté {gain} (50 % du rythme normal).", close:"Fermer",
     difficulty:"Difficulté",
     diff_1:"Facile", diff_2:"Douce", diff_3:"Normale", diff_4:"Exigeante", diff_5:"Expert",
@@ -45,7 +45,7 @@ const STRINGS = {
     profile_maison:"Courbe équilibrée : ni cadeau, ni mur.",
     profile_quincaillerie:"Courbe raide : début lent, gros articles très rentables.",
     profile_hypermarche:"Courbe exponentielle : démarrage rude, fin explosive.",
-    news3172:"Nouveautés v3.17.2 — après un reset dur, changer de type de boutique fait perdre les Signatures du type abandonné ; re-choisir le même type ne fait rien perdre. Le reset doux permet toujours de re-choisir la spécialisation.",
+    news3173:"Nouveautés v3.17.3 — abandonner un défi force un reset dur : franchise, vibe et pic perdus, retour au choix du type. Le reset doux, lui, lève seulement la contrainte.",
     tabShop:"Boutique", tabProgress:"Progression", tabSkills:"Compétences", tabSettings:"Réglages",
     chooseFirst:"Ouvrir ta première boutique",
     chooseNew:"Créer une nouvelle franchise",
@@ -105,7 +105,7 @@ const STRINGS = {
     relaunchConfirm:"Relancer abandonne la spécialisation en cours, sans variante. Continuer ?",
     renamedToast:"Boutique renommée : {name}",
     softResetConfirm:"Reset doux : recommencer cette franchise sans bonus ? {kept} sont gardés.",
-    hardResetConfirm:"Reset dur : perdre franchise et vibe, garder {kept}, et re-choisir ton type de boutique ?",
+    hardResetConfirm:"Reset dur : perdre franchise, vibe et pic de production, garder {kept}, et re-choisir ton type de boutique ?",
     wipeConfirm1:"Supprimer définitivement la sauvegarde Idle Mart ?",
     wipeConfirm2:"Vraiment tout effacer, {kept} ?",
     goldProducts:"produits Signature Or", goldSuffix:" Signature Or", signatureSuffix:" Signature",
@@ -117,14 +117,15 @@ const STRINGS = {
     goldUnlocked:"produits Signature Or débloqués",
     goldTypeToast:"🏆 {type} 10/10 Signature Or : +1 point de compétence ({n} en réserve) !",
     challengesTitle:"🏅 Défis de franchise",
-    challengesHint:"Des franchises à contrainte : réussis-en une en validant un prestige sous la contrainte pour gagner +1 point de compétence (une fois par défi). <b>Un défi ne fait pas progresser</b> : pendant sa franchise, aucune Signature, aucune vibe, aucune boutique de franchise, aucun contrat ni objectif permanent — juste le point. Tes Signature déjà débloquées s'y appliquent. Un défi se choisit sur l'écran de choix de franchise, à la place d'un type de boutique. D'autres défis se débloquent à 3 puis 5 types maîtrisés.",
+    challengesHint:"Des franchises à contrainte : réussis-en une en validant un prestige sous la contrainte pour gagner +1 point de compétence (une fois par défi). <b>Un défi ne fait pas progresser</b> : pendant sa franchise, aucune Signature, aucune vibe, aucune boutique de franchise, aucun contrat ni objectif permanent — juste le point. Tes Signature déjà débloquées s'y appliquent. Un défi se choisit sur l'écran de choix de franchise, à la place d'un type de boutique. <b>Abandonner un défi force un reset dur.</b> D'autres défis se débloquent à 3 puis 5 types maîtrisés.",
     challengeReward:"+1 point de compétence",
     challengeTodo:"à faire", challengeDoing:"en cours", challengeDone:"réussi",
     challengeLocked:"Débloqué à {n} types maîtrisés",
     challengesUnlockedToast:"🏅 Nouveaux défis débloqués : {names} ! +1 point de compétence chacun.",
     challengeAbandon:"Abandonner le défi",
+    challengeAbandonConfirm:"Abandonner le défi {label} ? Le point est perdu et l'abandon force un reset dur. ",
     challengeStartedToast:"🏅 Défi commencé : {label}. Valide un prestige sous contrainte pour gagner +1 point — aucun autre gain de progression pendant cette franchise.",
-    challengeAbandonedToast:"Défi abandonné : {label}. La contrainte est levée et le point est perdu, mais cette franchise reste une franchise de défi jusqu'à sa fin : aucun gain de progression.",
+    challengeAbandonedToast:"Défi abandonné : {label}. Reset dur forcé : franchise, vibe et pic perdus, retour au choix du type.",
     challengeDoneToast:"🏅 Défi réussi : {label} ! +1 point de compétence ({n} en réserve).",
     challengeFailedToast:"⏱️ Défi {label} raté : prestige validé hors délai, pas de point.",
     challengeActiveInfo:"🏅 Défi en cours : <b>{label}</b> — {desc}{timer}",
@@ -202,7 +203,7 @@ const STRINGS = {
     keepGold:"Gold", keepChallenges:"challenges", keepGoals:"goals",
     keepTree:"tree", keepTreeFull:"skill tree",
     language:"Language",
-    footer:"Idle Mart v3.17.2 — automatic local save, offline gains at 50% (8 h cap).",
+    footer:"Idle Mart v3.17.3 — automatic local save, offline gains at 50% (8 h cap).",
     offline:"🌙 While you were away ({min} min counted), the shop earned {gain} (50% of the normal rate).", close:"Close",
     difficulty:"Difficulty",
     diff_1:"Easy", diff_2:"Gentle", diff_3:"Normal", diff_4:"Demanding", diff_5:"Expert",
@@ -211,7 +212,7 @@ const STRINGS = {
     profile_maison:"Balanced curve: no gift, no wall.",
     profile_quincaillerie:"Steep curve: slow start, top items pay off big.",
     profile_hypermarche:"Exponential curve: rough start, explosive finish.",
-    news3172:"What's new in v3.17.2 — after a hard reset, switching shop type loses the abandoned type's Signatures; choosing the same type again loses nothing. A soft reset always lets you choose the specialization again.",
+    news3173:"What's new in v3.17.3 — abandoning a challenge forces a hard reset: franchise, vibe and production peak lost, back to choosing your shop type. A soft reset only lifts the constraint.",
     tabShop:"Shop", tabProgress:"Progress", tabSkills:"Skills", tabSettings:"Settings",
     chooseFirst:"Open your first shop",
     chooseNew:"Create a new franchise",
@@ -271,7 +272,7 @@ const STRINGS = {
     relaunchConfirm:"Relaunching abandons the current specialization, with no variant. Continue?",
     renamedToast:"Shop renamed: {name}",
     softResetConfirm:"Soft reset: restart this franchise with no bonus? {kept} are kept.",
-    hardResetConfirm:"Hard reset: lose franchise and vibe, keep {kept}, and choose your shop type again?",
+    hardResetConfirm:"Hard reset: lose franchise, vibe and production peak, keep {kept}, and choose your shop type again?",
     wipeConfirm1:"Permanently delete the Idle Mart save?",
     wipeConfirm2:"Really erase everything, {kept} included?",
     goldProducts:"Gold Signature products", goldSuffix:" Gold Signature", signatureSuffix:" Signature",
@@ -283,14 +284,15 @@ const STRINGS = {
     goldUnlocked:"Gold Signature products unlocked",
     goldTypeToast:"🏆 {type} 10/10 Gold Signature: +1 skill point ({n} in reserve)!",
     challengesTitle:"🏅 Franchise challenges",
-    challengesHint:"Constrained franchises: complete one by validating a prestige under the constraint to earn +1 skill point (once per challenge). <b>A challenge does not advance your progression</b>: during its franchise, no Signature, no vibe, no franchise shop, no contract and no permanent goal — just the point. Your already-unlocked Signatures still apply. A challenge is chosen on the franchise choice screen, instead of a shop type. More challenges unlock at 3 and then 5 mastered types.",
+    challengesHint:"Constrained franchises: complete one by validating a prestige under the constraint to earn +1 skill point (once per challenge). <b>A challenge does not advance your progression</b>: during its franchise, no Signature, no vibe, no franchise shop, no contract and no permanent goal — just the point. Your already-unlocked Signatures still apply. A challenge is chosen on the franchise choice screen, instead of a shop type. <b>Abandoning a challenge forces a hard reset.</b> More challenges unlock at 3 and then 5 mastered types.",
     challengeReward:"+1 skill point",
     challengeTodo:"to do", challengeDoing:"in progress", challengeDone:"done",
     challengeLocked:"Unlocks at {n} mastered types",
     challengesUnlockedToast:"🏅 New challenges unlocked: {names}! +1 skill point each.",
     challengeAbandon:"Abandon challenge",
+    challengeAbandonConfirm:"Abandon the {label} challenge? The point is lost and abandoning forces a hard reset. ",
     challengeStartedToast:"🏅 Challenge started: {label}. Validate a prestige under the constraint to earn +1 point — no other progression during this franchise.",
-    challengeAbandonedToast:"Challenge abandoned: {label}. The constraint is lifted and the point is lost, but this franchise stays a challenge franchise until it ends: no progression gains.",
+    challengeAbandonedToast:"Challenge abandoned: {label}. Forced hard reset: franchise, vibe and production peak lost, back to choosing your shop type.",
     challengeDoneToast:"🏅 Challenge complete: {label}! +1 skill point ({n} in reserve).",
     challengeFailedToast:"⏱️ Challenge {label} failed: prestige validated after the deadline, no point.",
     challengeActiveInfo:"🏅 Active challenge: <b>{label}</b> — {desc}{timer}",
@@ -436,6 +438,15 @@ function hardResetConfirmText(){
   if(loss) text+=t("hardResetLossWarning",
     {n:loss.n, type:typeLabel(loss.type)});
   return text;
+}
+function challengeAbandonConfirmText(ch){
+  // Abandon de défi (v3.17.3) : la confirmation annonce le reset dur
+  // forcé et ses conséquences exactes en réutilisant le texte du
+  // reset dur des Réglages (perte franchise/vibe/pic, éléments
+  // gardés selon les révélations, re-choix du type, avertissement
+  // de perte de Signatures sous verrou) — anti-spoil inchangé.
+  return t("challengeAbandonConfirm",{label:challengeText(ch)[0]})
+    +hardResetConfirmText();
 }
 function wipeConfirm2Text(){
   // Accord FR : « signatures comprises » sans l'arbre,

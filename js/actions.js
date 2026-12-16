@@ -126,6 +126,33 @@ function resetRun(keepMoney){
   S.runStartedAt=Date.now();
 }
 
+// Reset dur (Réglages, et abandon de défi v3.17.3) : réinitialise la
+// boutique — franchise, vibe et pic de production à zéro, défi et
+// marque de franchise de défi effacés, retour à l'écran de choix du
+// type. Il efface aussi le verrou de type v3.17 et permet de
+// re-choisir son type (v3.17.1, porte de sortie si on s'est trompé
+// de type initial) ; Signatures/objectifs/défis/arbre conservés. Le
+// type alors choisi re-verrouille si toujours aucune maîtrise
+// (openShop) ; le marqueur typeChoiceAfterHardReset fait survivre le
+// re-choix à un rechargement sur l'écran de choix (save.js). Après
+// une maîtrise, choix libre comme avant, marqueur inutile.
+// Fermeture d'exploit v3.17.2 : le type abandonné est mémorisé avant
+// d'effacer le verrou, changer de type au re-choix efface ses
+// Signatures (openShop), re-choisir le même type ne fait rien perdre.
+// Un second reset dur sur l'écran de re-choix garde le même type
+// abandonné (hardResetLoss le retrouve). La confirmation (Réglages
+// ou abandon de défi) avertit avant le point de non-retour.
+function hardReset(){
+  const loss=hardResetLoss();
+  S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
+  S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false;
+  resetRun(false);
+  S.lockedType=null;
+  S.typeChoiceAfterHardReset=masteredCount()===0;
+  S.abandonedTypeAfterHardReset=loss ? loss.type : null;
+  choicesSig=""; save(); render();
+}
+
 // Fin de franchise commune : relance classique ou validation du prestige.
 function endFranchise(unlockSignature){
   const oldType=S.type, spec=S.specialization;
@@ -259,11 +286,23 @@ function startChallenge(id){
 function abandonChallenge(){
   const ch=activeChallengeDef();
   if(!ch) return;
-  // Abandonner lève la contrainte et perd le point, mais la
-  // franchise reste une franchise de défi (S.challengeRun) jusqu'à
-  // sa fin : aucun gain de progression, même en validant ensuite.
-  S.activeChallenge=null; S.challengeStartedAt=0;
-  save(); render();
+  // Abandon de défi (v3.17.3, décision d'Alexandre : « L'abandon
+  // d'un défi force un reset dur ») : confirmation explicite, puis
+  // exactement le reset dur des Réglages — franchise/vibe/pic à
+  // zéro, défi et marque de franchise de défi effacés, retour au
+  // choix du type avec les règles v3.17.1/v3.17.2 (re-choix, perte
+  // des Signatures du type abandonné si changement de type avant
+  // maîtrise, y compris après rechargement). C'est une pénalité, pas
+  // un contournement de la règle stricte : aucun gain de
+  // progression, le point est perdu. Annuler la confirmation laisse
+  // le défi intact. Le reset doux, lui, reste inchangé : il lève la
+  // contrainte mais la franchise reste marquée défi jusqu'à sa fin.
+  if(!confirm(challengeAbandonConfirmText(ch))) return;
+  hardReset();
+  // Le bouton d'abandon vit dans Progression : basculer sur Boutique
+  // pour que l'écran de choix du type soit sous les yeux.
+  S.activeTab="shop"; save(); render();
+  window.scrollTo({top:0,behavior:"smooth"});
   toast(t("challengeAbandonedToast",{label:challengeText(ch)[0]}));
 }
 
