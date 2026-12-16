@@ -40,6 +40,7 @@ function openShop(type){
   if(!isChallengeRun() && TYPES[type] && masteredCount()===0)
     S.lockedType=type;
   if(masteredCount()>=1) S.lockedType=null; // choix libre, filet de sécurité
+  S.typeChoiceAfterHardReset=false; // re-choix consommé (v3.17.1)
   chooseTitleOverride=null;
   S.type=type; S.owned=Array(10).fill(0);
   S.money=Math.max(S.money,startMoney());
@@ -282,7 +283,7 @@ function sacrificeShops(){
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
   // Sacrifice : maîtrises à zéro, donc re-verrouillage v3.17 sur le
   // prochain type choisi (lockedType repart à null, choix initial).
-  S.lockedType=null;
+  S.lockedType=null; S.typeChoiceAfterHardReset=false;
   S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false;
   S.skillPoints+=SACRIFICE_POINTS; S.sacrifices+=1;
   resetRun(false);

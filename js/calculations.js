@@ -52,6 +52,8 @@ function mastered(type){ return !!type && signatureCount(type)>=10; }
 // exception temporaire) ; dès la première maîtrise, le choix du
 // type redevient libre à chaque relance/validation. Le sacrifice
 // remet les maîtrises à zéro : le prochain type choisi re-verrouille.
+// Le reset dur, lui, réinitialise la boutique : il efface le verrou
+// et permet de re-choisir son type (v3.17.1, porte de sortie).
 function isTypeLocked(){ return !!S.lockedType && masteredCount()===0; }
 function allMastered(){ return Object.keys(TYPES).every(mastered); }
 function totalSignatures(){ return Object.keys(TYPES).reduce((a,k)=>a+signatureCount(k),0); }

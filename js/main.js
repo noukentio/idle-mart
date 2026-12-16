@@ -124,11 +124,16 @@ $("hardResetBtn").addEventListener("click",()=>{
   if(!confirm(hardResetConfirmText())) return;
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
   S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false; resetRun(false);
-  // Verrou de type v3.17 : le reset dur garde les Signatures, donc
-  // pas de maîtrise = pas de changement de type non plus par ce
-  // biais — retour direct au choix de spécialisation du type
-  // verrouillé. Après une maîtrise, choix du type libre comme avant.
-  if(isTypeLocked()){ S.type=S.lockedType; S.awaitingSpecialization=true; }
+  // Reset dur v3.17.1 (correction d'Alexandre) : il réinitialise la
+  // boutique, donc il efface aussi le verrou de type v3.17 et permet
+  // de re-choisir son type — la porte de sortie si on s'est trompé
+  // de type initial. Signatures/objectifs/défis/arbre conservés. Le
+  // type alors choisi re-verrouille si toujours aucune maîtrise
+  // (openShop) ; le marqueur fait survivre le re-choix à un
+  // rechargement sur l'écran de choix (save.js). Après une maîtrise,
+  // choix libre comme avant, marqueur inutile.
+  S.lockedType=null;
+  S.typeChoiceAfterHardReset=masteredCount()===0;
   choicesSig=""; save(); render();
 });
 $("wipeBtn").addEventListener("click",()=>{

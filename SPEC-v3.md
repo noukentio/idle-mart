@@ -654,9 +654,19 @@ chaque type suivant jusqu'à sa maîtrise).
   maîtrise (3/10 Signature)… », FR/EN, sans spoiler Or/défis/arbre)
   et les cartes du choix initial annoncent l'engagement.
 - Garde d'action : `openShop` d'un autre type refusé tant que
-  verrouillé, hors franchise de défi. Le reset dur (qui garde les
-  Signatures) ne contourne pas le verrou : retour direct à la
-  spécialisation du type verrouillé.
+  verrouillé, hors franchise de défi. **Le reset dur est la porte
+  de sortie du verrou** (v3.17.1, correction d'Alexandre : « Le
+  reset dur réinitialise la boutique, et par conséquent permet de
+  re-choisir son type ») : il efface `lockedType` en plus de la
+  franchise/vibe/pic, retour à l'écran de choix du type,
+  Signatures/objectifs/défis/arbre conservés ; le type alors choisi
+  re-verrouille si toujours aucune maîtrise. Un marqueur
+  `typeChoiceAfterHardReset` fait survivre ce re-choix à un
+  rechargement sur l'écran de choix (sinon la migration v3.17
+  re-déduirait le verrou depuis les Signatures conservées) ; il est
+  effacé dès qu'un type est choisi. Confirmation et aide des
+  réglages annoncent le re-choix (FR/EN, anti-spoil v3.16.4
+  respecté). Reset doux, suppression et sacrifice inchangés.
 - À la validation de la 10e Signature (première maîtrise), le
   verrou tombe : écran de choix du type, choix libre à chaque
   relance ensuite (y compris revenir sur le type maîtrisé pour

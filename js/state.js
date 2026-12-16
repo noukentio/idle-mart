@@ -21,6 +21,15 @@ function freshState(){
     // maîtrise (choix libre ensuite) et au sacrifice (le prochain
     // type choisi re-verrouille). Voir isTypeLocked(), calculations.js.
     lockedType:null,
+    // Reset dur (v3.17.1, correction d'Alexandre) : il réinitialise la
+    // boutique, donc il efface le verrou et permet de re-choisir son
+    // type — la porte de sortie si on s'est trompé de type initial.
+    // Ce marqueur mémorise ce re-choix en attente : sans lui, un
+    // rechargement sur l'écran de choix re-déduirait le verrou depuis
+    // les Signatures conservées (migration v3.17, save.js). Effacé dès
+    // qu'un type est choisi (openShop), qui re-verrouille si toujours
+    // aucune maîtrise.
+    typeChoiceAfterHardReset:false,
     owned:Array(10).fill(0), claimedMilestones:Array(10).fill(0), runStartedAt:Date.now(),
     // Spécialisation de la franchise en cours (choisie à sa création).
     specialization:null, awaitingSpecialization:false, specRevenue:0,

@@ -127,7 +127,17 @@ function load(){
     // y compris si la sauvegarde est sur l'écran de choix du type ou
     // en pleine franchise de défi à type imposé). Aucune Signature et
     // aucune franchise en cours : choix initial encore libre.
+    // Reset dur v3.17.1 : re-choix du type en attente. Le marqueur
+    // n'est valide que sur l'écran de choix (pas de type, pas de défi
+    // en cours, aucune maîtrise) ; dans ce cas on ne re-déduit pas le
+    // verrou depuis les Signatures conservées, sinon un rechargement
+    // annulerait le re-choix offert par le reset dur.
+    state.typeChoiceAfterHardReset=!!parsed.typeChoiceAfterHardReset
+      && !state.type && !state.activeChallenge && masteredNow===0;
     if(masteredNow>=1){
+      state.lockedType=null;
+      state.typeChoiceAfterHardReset=false;
+    }else if(state.typeChoiceAfterHardReset){
       state.lockedType=null;
     }else if(!TYPES[state.lockedType]){
       if(TYPES[state.type] && !state.challengeRun){
