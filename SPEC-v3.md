@@ -357,8 +357,9 @@ gênent » — onglets **Boutique / Progression / Compétences / Réglages**.
   par `renderTheme()` à chaque rendu — simple attribut, aucune
   reconstruction. Palettes : quincaillerie orange `#e8a13d`,
   épicerie vert `#57b96a`, boulangerie rose `#f2a7c3`, maison bleu
-  `#6aa9e8`, hypermarché violet `#a678e8` ; sans boutique ouverte,
-  thème neutre menthe d'origine (`#39b98a`). Repeints : onglet
+  `#6aa9e8`, hypermarché violet `#a678e8` ; sans type choisi,
+  thème générique gris (v3.16.6, voir section dédiée ci-dessous).
+  Repeints : onglet
   actif, boutons primaires et d'achat, modes d'achat sélectionnés,
   barres de progression, titres de cartes, bordures de cartes,
   ligne compacte cliquable, badges d'onglets, focus, fond de page
@@ -366,7 +367,7 @@ gênent » — onglets **Boutique / Progression / Compétences / Réglages**.
   danger/sacrifice rouge, bonus palier violet, Signature Or doré,
   vibe violet. Le thème suit le type courant : nouvelle franchise
   d'un autre type = nouveau thème, relance même type inchangée,
-  reset/sacrifice sans boutique = neutre. Transition douce,
+  reset/sacrifice sans type = gris générique. Transition douce,
   coupée par `prefers-reduced-motion`.
 
 ## Défi « Bazar des bonnes affaires » (v3.15, idée d'Alexandre 2026-12-15)
@@ -613,3 +614,26 @@ est donc retiré proprement :
   de partie, relance, validation du prestige, sacrifice, resets
   doux/dur, suppression, démarrage de défi (type libre ou imposé,
   bazar inclus). Sauvegarde inchangée.
+
+## Apparence générique sans type (v3.16.6, demande d'Alexandre 2026-12-16)
+
+« L'apparence de la boutique ressemble à une quincaillerie quand
+aucun type n'a été choisi. Il faudrait une apparence générique, un
+thème gris et pas d'objet en vitrine. » Deux replis quincaillerie
+subsistaient : les vitrines de la façade et les rayons affichaient
+ses objets quand `S.type` était null, la façade gardait ses
+couleurs orange par défaut et la page son thème menthe d'origine.
+
+- **Aucun type choisi** (début de partie, entre franchises, après
+  sacrifice/reset/suppression) : façade générique grise (enseigne
+  au nom choisi par le joueur, logo 🏪, auvent/porte/bordures
+  gris, aucun nom de type), **vitrines vides**, rayons vides,
+  thème de page gris (fond, cartes, accents, onglet actif,
+  badges, boutons, barres — contrastes vérifiés : texte d'accent
+  et onglet actif lisibles). Défauts statiques d'`index.html`
+  déjà gris et vides avant le premier rendu.
+- **Type connu** (y compris pendant le choix de spécialisation,
+  boutique fermée mais type choisi) : façade, thème et objets du
+  type comme avant ; bazar inchangé (arc-en-ciel). Retour au gris
+  générique dès qu'on repasse sans type, sans rechargement.
+- Sauvegarde inchangée.

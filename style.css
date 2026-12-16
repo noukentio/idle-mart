@@ -4,21 +4,38 @@
    Les variables --* en tete pilotent la palette. */
 
 :root{
+  /* Aucun type choisi (v3.16.6, demande d'Alexandre) : apparence
+     générique grise, pas la quincaillerie par défaut. Dès qu'un type
+     est connu, body[data-theme="<type>"] ci-dessous restaure la base
+     chaude et repeint les accents à la couleur du type — la même que
+     sa façade (v3.14 : quincaillerie = orange). --accent = couleur
+     vive (fonds, bordures), --accent-dark = variante lisible en
+     texte, --accent-soft = fond pastel (onglet actif, modes, achat),
+     --accent-softer = voile très pâle, --accent-ink = texte posé sur
+     l'accent/soft. */
+  --bg:#f3f4f6; --card:#fbfbfc; --ink:#374151; --muted:#6b7280;
+  --violet:#6b7280; --line:#d1d5db; --shadow:0 10px 30px rgba(55,65,81,.14);
+  --accent:#9ca3af; --accent-dark:#4b5563; --accent-soft:#e5e7eb;
+  --accent-softer:rgba(107,114,128,.14); --accent-ink:#1f2937;
+  --accent-glow:rgba(107,114,128,.32);
+  --bg1:#f3f4f6; --bg2:#f9fafb; --bg3:#e5e7eb;
+  --tabbar-bg:rgba(249,250,251,.94);
+  --button-bg:#e5e7eb; --button-soft:#eceff3; --track:#e5e7eb;
+  --shelf:#9ca3af; --shelf-glow:rgba(107,114,128,.16);
+  --facade-bg1:#ffffff; --facade-bg2:#eceff3; --facade-sign2:#f3f4f6;
+  --window1:#f3f4f6; --window2:#e5e7eb; --window-line:#d1d5db;
+  --door1:#e5e7eb; --door2:#d1d5db; --toast-bg:#374151;
+}
+/* Base chaude historique dès qu'un type (ou le bazar) est connu ;
+   seuls les accents changent ensuite selon le type. */
+body[data-theme]:not([data-theme=""]){
   --bg:#fff4e3; --card:#fffaf1; --ink:#4a3428; --muted:#8a7163;
-  --violet:#8b6fd8; --line:#f0ddc4; --shadow:0 10px 30px rgba(122,84,50,.14);
-  /* Thème neutre (aucune boutique ouverte) : menthe d'origine.
-     Dès qu'une boutique est ouverte, body[data-theme="<type>"]
-     ci-dessous repeint les accents à la couleur du type — la même
-     que sa façade (v3.14, demande d'Alexandre : quincaillerie =
-     orange). --accent = couleur vive (fonds, bordures),
-     --accent-dark = variante lisible en texte, --accent-soft =
-     fond pastel (onglet actif, modes, achat), --accent-softer =
-     voile très pâle, --accent-ink = texte posé sur l'accent/soft. */
-  --accent:#39b98a; --accent-dark:#1f7a5c; --accent-soft:#a8e6cf;
-  --accent-softer:rgba(57,185,138,.12); --accent-ink:#14532d;
-  --accent-glow:rgba(57,185,138,.30);
-  --bg1:#ffeeda; --bg2:#fff4e3; --bg3:#ffe9f2;
-  --tabbar-bg:rgba(255,250,241,.94);
+  --violet:#8b6fd8; --shadow:0 10px 30px rgba(122,84,50,.14);
+  --button-bg:#f6e7d2; --button-soft:#fdf0dc; --track:#f6e7d2;
+  --shelf:#eebd8d; --shelf-glow:rgba(238,189,141,.18);
+  --facade-bg1:#fffdf8; --facade-bg2:#fff3df; --facade-sign2:#fff8ec;
+  --window1:#eaf6ff; --window2:#d7ecff; --window-line:#bcd9f5;
+  --door1:#ffe9c9; --door2:#ffd9a0; --toast-bg:#3d2b52;
 }
 body[data-theme="quincaillerie"]{
   --accent:#e8a13d; --accent-dark:#a96f1c; --accent-soft:#f9dcb4;
@@ -101,8 +118,8 @@ h1{font-size:1rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute
 /* --- Rayons et client --- */
 .shelves{margin:18px 0 6px;position:relative}
 .shelf{display:flex;justify-content:space-around;align-items:flex-end;min-height:62px;
-  border-bottom:10px solid #eebd8d;border-radius:8px;padding:0 6px;margin-bottom:10px;
-  background:linear-gradient(180deg,transparent 55%,rgba(238,189,141,.18))}
+  border-bottom:10px solid var(--shelf);border-radius:8px;padding:0 6px;margin-bottom:10px;
+  background:linear-gradient(180deg,transparent 55%,var(--shelf-glow))}
 .shelf:nth-child(2){background:linear-gradient(180deg,var(--accent-softer),var(--accent-soft));border-radius:16px}
 .slot{text-align:center;font-size:2.1rem;position:relative;line-height:1;animation:slotPop .35s ease both}
 .slot .bob{display:inline-block;animation:bob 2.6s ease-in-out infinite}
@@ -124,7 +141,7 @@ h1{font-size:1rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute
 
 /* --- Boutons --- */
 button{font:inherit;border:0;border-radius:18px;padding:12px 16px;font-weight:800;cursor:pointer;
-  background:#f6e7d2;color:var(--ink);transition:transform .08s ease,background .15s ease,box-shadow .15s ease}
+  background:var(--button-bg);color:var(--ink);transition:transform .08s ease,background .15s ease,box-shadow .15s ease}
 button:not(:disabled):active{transform:scale(.96)}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.primary{position:relative;overflow:hidden;width:100%;font-size:1.08rem;color:var(--accent-ink);
@@ -132,9 +149,9 @@ button.primary{position:relative;overflow:hidden;width:100%;font-size:1.08rem;co
   animation:shine 4s linear infinite;box-shadow:0 6px 18px var(--accent-glow)}
 @keyframes shine{to{background-position:200% 0}}
 /* --- Façade de la boutique (bouton des 10 % de revenus) --- */
-.facade{--facade:#e8a13d;--facade-dark:#b97a24;display:block;width:100%;margin-top:14px;
+.facade{--facade:#6b7280;--facade-dark:#374151;display:block;width:100%;margin-top:14px;
   padding:0;overflow:hidden;border-radius:22px;text-align:center;color:var(--ink);
-  background:linear-gradient(180deg,#fffdf8,#fff3df);
+  background:linear-gradient(180deg,var(--facade-bg1),var(--facade-bg2));
   border:3px solid var(--facade);box-shadow:0 8px 22px rgba(0,0,0,.10)}
 .facade[data-facade-type="quincaillerie"]{--facade:#e8a13d;--facade-dark:#b97a24}
 .facade[data-facade-type="epicerie"]{--facade:#57b96a;--facade-dark:#3c8a4c}
@@ -145,7 +162,7 @@ button.primary{position:relative;overflow:hidden;width:100%;font-size:1.08rem;co
 .facade[data-facade-type="bazar"] .facadeAwning{
   background:repeating-linear-gradient(90deg,#e8a13d 0 26px,#57b96a 26px 52px,#f2a7c3 52px 78px,#6aa9e8 78px 104px,#a678e8 104px 130px,#ffffff 130px 156px)}
 .facadeSign{display:flex;align-items:center;justify-content:center;gap:12px;
-  padding:12px 14px 10px;background:linear-gradient(180deg,#ffffff,#fff8ec)}
+  padding:12px 14px 10px;background:linear-gradient(180deg,#ffffff,var(--facade-sign2))}
 .facadeLogo{font-size:2.2rem;line-height:1;animation:bob 2.6s ease-in-out infinite}
 .facadeTexts{display:flex;flex-direction:column;min-width:0}
 .facadeName{font-size:1.45rem;font-weight:900;letter-spacing:.02em;color:var(--facade-dark);
@@ -158,10 +175,10 @@ button.primary{position:relative;overflow:hidden;width:100%;font-size:1.08rem;co
 .facadeFront{display:flex;align-items:stretch;justify-content:center;gap:10px;padding:12px 16px 4px}
 .facadeWindow{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;
   font-size:1.7rem;padding:10px 4px;border-radius:12px;
-  background:linear-gradient(160deg,#eaf6ff,#d7ecff);border:2px solid #bcd9f5}
+  background:linear-gradient(160deg,var(--window1),var(--window2));border:2px solid var(--window-line)}
 .facadeDoor{display:flex;align-items:flex-end;justify-content:center;font-size:2.6rem;
   padding:2px 10px 0;border-radius:12px 12px 0 0;
-  background:linear-gradient(180deg,#ffe9c9,#ffd9a0);border:2px solid var(--facade);border-bottom:0}
+  background:linear-gradient(180deg,var(--door1),var(--door2));border:2px solid var(--facade);border-bottom:0}
 .facadeCaption{display:block;padding:8px 10px 12px;font-weight:900;color:var(--accent-ink)}
 .facade:not(:disabled):hover{box-shadow:0 10px 26px rgba(0,0,0,.14)}
 .facade:not(:disabled):active{transform:scale(.985)}
@@ -178,7 +195,7 @@ button.buy:not(:disabled):hover{background:var(--accent)}
 
 /* --- Modes d'achat --- */
 .modes{display:flex;gap:10px;margin:12px 0}
-.modes button{flex:1;border-radius:999px;background:#fdf0dc}
+.modes button{flex:1;border-radius:999px;background:var(--button-soft)}
 .modes button.on{background:var(--accent-soft);color:var(--accent-ink);box-shadow:0 4px 12px var(--accent-glow)}
 
 /* --- Articles --- */
@@ -239,7 +256,7 @@ button.type:disabled{opacity:.55}
   padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-ink);
   box-shadow:0 2px 8px var(--accent-glow);
   font-size:.72rem;font-weight:900;line-height:20px;text-align:center}
-.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);background:#3d2b52;color:#fff;
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);background:var(--toast-bg);color:#fff;
   padding:12px 18px;border-radius:16px;box-shadow:var(--shadow);opacity:0;pointer-events:none;
   transition:opacity .25s,transform .25s;max-width:92vw;text-align:center;z-index:5}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -251,7 +268,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
 footer{text-align:center;color:var(--muted);font-size:.85rem}
 
 /* --- Barre d'objectif --- */
-.progress{height:16px;background:#f6e7d2;border-radius:999px;overflow:hidden;margin:10px 0}
+.progress{height:16px;background:var(--track);border-radius:999px;overflow:hidden;margin:10px 0}
 .progress>div{height:100%;border-radius:999px;transition:width .3s;
   background:repeating-linear-gradient(45deg,var(--accent) 0 14px,var(--accent-dark) 14px 28px);
   animation:stripes 1.2s linear infinite}

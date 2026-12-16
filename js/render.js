@@ -19,9 +19,10 @@ function toast(msg){
 
 // Thème de page (v3.14) : les accents CSS suivent la couleur du type
 // de boutique en cours (body[data-theme], palettes dans style.css —
-// quincaillerie orange, comme sa façade). Sans boutique, thème neutre
-// menthe. Simple attribut : aucune liste n'est reconstruite, la
-// transition CSS adoucit le changement (coupée en reduced-motion).
+// quincaillerie orange, comme sa façade). Sans type choisi, thème
+// générique gris (v3.16.6). Simple attribut : aucune liste n'est
+// reconstruite, la transition CSS adoucit le changement (coupée en
+// reduced-motion).
 function renderTheme(){
   if(document.body) document.body.dataset.theme=S.type||"";
 }
@@ -52,11 +53,17 @@ function renderFacade(){
   $("facadeLogo2").textContent=logo;
   $("facadeName").textContent=S.shopName;
   $("facadeType").textContent=S.type?typeLabel(S.type):"";
-  if(isBazar()){
+  if(!S.type){
+    // Aucun type choisi (v3.16.6) : façade générique grise (CSS par
+    // défaut), logo 🏪, aucun nom de type et vitrines vides — pas
+    // les objets de la quincaillerie en repli.
+    $("facadeWindow1").textContent="";
+    $("facadeWindow2").textContent="";
+  }else if(isBazar()){
     $("facadeWindow1").textContent=slotIcon(0)+" "+slotIcon(4);
     $("facadeWindow2").textContent=slotIcon(5)+" "+slotIcon(9);
   }else{
-    const items=S.type?TYPES[S.type].items:TYPES.quincaillerie.items;
+    const items=TYPES[S.type].items;
     $("facadeWindow1").textContent=items[0][1]+" "+items[4][1];
     $("facadeWindow2").textContent=items[5][1]+" "+items[9][1];
   }
@@ -170,7 +177,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3165"); if(news) news.textContent=t("news3165");
+  const news=$("news3166"); if(news) news.textContent=t("news3166");
   renderTheme();
   // Textes statiques sensibles au spoil (Or v3.12, défis/arbre
   // v3.16.4) : listes « gardés » dynamiques, mises à jour à chaque
@@ -287,19 +294,24 @@ function renderShelves(){
   const sig=lang()+"|"+(S.type||"")+"|"+S.specialization+"|"+
     (S.type?COSTS.map((_,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join(""):"");
   if(sig!==shelvesSig){
-    const items = TYPES.quincaillerie.items; // repli sans boutique ouverte
     let html="";
-    for(let row=0;row<2;row++){
-      html+='<div class="shelf">';
-      for(let col=0;col<5;col++){
-        const i=row*5+col;
-        html+='<div class="slot" data-slot="'+i+'"'+(isBazar()?' data-origin="'+slotOrigin(i).type+'"':"")+
-              ' title="'+(S.type?itemName(S.type,i)+(isBazar()?" ("+typeLabel(slotOrigin(i).type)+")":""):items[i][0])+(goldSigned(i)?t("goldSuffix"):signed(i)?t("signatureSuffix"):"")+
-              (S.specialization===i?" ("+t("specializationTag")+")":"")+
-              '"><span class="bob" style="animation-delay:'+(i*0.23)+'s">'+(S.type?slotIcon(i):items[i][1])+"</span>"+
-              '<small data-slot-count="'+i+'"></small></div>';
+    if(!S.type){
+      // Aucun type choisi (v3.16.6) : rayons génériques vides, aucun
+      // objet — surtout pas ceux de la quincaillerie en repli.
+      html='<div class="shelf"></div><div class="shelf"></div>';
+    }else{
+      for(let row=0;row<2;row++){
+        html+='<div class="shelf">';
+        for(let col=0;col<5;col++){
+          const i=row*5+col;
+          html+='<div class="slot" data-slot="'+i+'"'+(isBazar()?' data-origin="'+slotOrigin(i).type+'"':"")+
+                ' title="'+itemName(S.type,i)+(isBazar()?" ("+typeLabel(slotOrigin(i).type)+")":"")+(goldSigned(i)?t("goldSuffix"):signed(i)?t("signatureSuffix"):"")+
+                (S.specialization===i?" ("+t("specializationTag")+")":"")+
+                '"><span class="bob" style="animation-delay:'+(i*0.23)+'s">'+slotIcon(i)+"</span>"+
+                '<small data-slot-count="'+i+'"></small></div>';
+        }
+        html+="</div>";
       }
-      html+="</div>";
     }
     $("shelves").innerHTML=html;
     shelvesSig=sig;
