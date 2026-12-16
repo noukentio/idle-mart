@@ -26,6 +26,7 @@ function checkGoals(){
 // Étape 1 : choisir le type de magasin. Étape 2 : choisir la
 // spécialisation (ou la refuser), avant de vendre quoi que ce soit.
 function openShop(type){
+  chooseTitleOverride=null;
   S.type=type; S.owned=Array(10).fill(0);
   S.money=Math.max(S.money,startMoney());
   S.specialization=null; S.specRevenue=0; S.awaitingSpecialization=true;
@@ -135,7 +136,7 @@ function endFranchise(unlockSignature){
   // et regagne tout (Signature, vibe, franchise…).
   S.challengeRun=false; S.activeChallenge=null; S.challengeStartedAt=0;
   S.type=null; resetRun(false);
-  $("chooseTitle").textContent = strictRun
+  chooseTitleOverride = strictRun
     ? (bazarRun ? t("newFranchiseAfterBazar")
        : t(unlockSignature?"newFranchiseAfterChallenge":"newFranchiseAfterChallengeRelaunch"))
     : unlockSignature
@@ -243,7 +244,7 @@ function sacrificeShops(){
   S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false;
   S.skillPoints+=SACRIFICE_POINTS; S.sacrifices+=1;
   resetRun(false);
-  $("chooseTitle").textContent=t("newStart");
+  chooseTitleOverride=t("newStart");
   save(); render();
   window.scrollTo({top:0,behavior:"smooth"});
   toast(t("sacrificeToast",{n:S.skillPoints}));

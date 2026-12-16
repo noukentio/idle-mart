@@ -491,3 +491,32 @@ tous les défis et à toutes les fuites de progression.
 - SAVE_KEY inchangée, README inchangé, note de version v3.16.
   (La section Bazar ci-dessus décrit la v3.15 : sa vibe de relance
   et sa boutique de franchise sont remplacées par cette règle.)
+
+## Correctif anti-gel (v3.16.1, bug rapporté le 2026-12-16)
+
+« L'écran s'est figé après avoir validé ma première signature. »
+Aucune boucle infinie dans le chemin nominal (balayage de 28
+scénarios : spécialisations, onglets, modes, montants extrêmes,
+10e Signature, Or, relance, fin de défi). Trois mécanismes
+produisaient un écran figé ou immobile, tous corrigés :
+
+- **Revenu de franchise pendant le choix** : après une validation,
+  l'écran de choix affichait « +X/s » (revenu de franchise) mais
+  l'argent ne progressait pas — le tick ne créditait que boutique
+  ouverte et spécialisation choisie. Le revenu de franchise tombe
+  désormais aussi pendant le choix du type / de la spécialisation,
+  en jeu et hors-ligne. Le titre « ⭐ X Signature débloqué ! »
+  n'est plus écrasé par le titre générique du choix.
+- **Boucle increvable** : le prochain `requestAnimationFrame` est
+  programmé en premier et le tick est contenu par un try/catch ;
+  avant, la moindre exception (rendu, sauvegarde) tuait la boucle
+  définitivement. `save()` avale ses erreurs d'écriture (quota,
+  navigation privée) au lieu d'interrompre l'action en cours.
+- **Sauvegarde héritée normalisée** au chargement (objectifs,
+  stats, stocks, spécialisation, contrat, chiffres) : un champ
+  null/invalide ne fait plus throw chaque rendu. Signatures de
+  structure posées après construction réussie (un échec transitoire
+  réessaie au rendu suivant), maîtrises/objectifs mis en cache
+  (plus de `innerHTML` reconstruit toutes les 100 ms).
+- SAVE_KEY inchangée : au rechargement, la Signature débloquée est
+  retrouvée et l'écran de choix est fonctionnel.

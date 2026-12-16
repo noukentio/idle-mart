@@ -132,27 +132,41 @@ $("wipeBtn").addEventListener("click",()=>{
 
 let last=performance.now(), saveTimer=0, lastRender=0;
 function tick(now){
+  // Le prochain frame est programmé EN PREMIER (v3.16.1) : une
+  // exception dans le tick ou le rendu ne doit plus tuer la boucle
+  // de jeu définitivement (écran figé rapporté après la validation
+  // d'une première Signature). Le try/catch contient l'erreur, le
+  // jeu continue au frame suivant.
+  requestAnimationFrame(tick);
   const dt=Math.min(1,(now-last)/1000); last=now;
-  if(S.type && !S.awaitingSpecialization){
-    const gain=pps()*dt;
+  try{
+    const activeShop=S.type && !S.awaitingSpecialization;
+    // Pendant le choix du type / de la spécialisation (v3.16.1), le
+    // revenu de franchise affiché (+X/s) doit réellement tomber :
+    // avant, l'argent restait immobile sur l'écran de choix malgré
+    // le rythme affiché — impression d'écran figé après une
+    // validation de prestige.
+    const gain=(activeShop?pps():franchisePps())*dt;
     S.money+=gain;
-    if(S.specialization!==null) S.specRevenue+=itemPps(S.specialization)*dt;
+    if(activeShop && S.specialization!==null)
+      S.specRevenue+=itemPps(S.specialization)*dt;
     // Règle stricte v3.16 : en franchise de défi, stats, contrat,
     // pic de production et objectifs permanents sont gelés — seuls
     // l'argent et l'objectif de spécialisation progressent.
     if(!isChallengeRun()){
       S.stats.totalEarned+=gain;
-      const contract=ensureContract();
-      if(S.type===contract.type)
-        contract.progress=(contract.progress||0)+itemPps(contract.item)*dt;
-      S.peakPps=Math.max(S.peakPps,shopPps());
-      checkGoals();
+      if(activeShop){
+        const contract=ensureContract();
+        if(S.type===contract.type)
+          contract.progress=(contract.progress||0)+itemPps(contract.item)*dt;
+        S.peakPps=Math.max(S.peakPps,shopPps());
+        checkGoals();
+      }
     }
-  }
-  saveTimer+=dt;
-  if(saveTimer>5){ saveTimer=0; save(); }
-  if(now-lastRender>100){ lastRender=now; render(); }
-  requestAnimationFrame(tick);
+    saveTimer+=dt;
+    if(saveTimer>5){ saveTimer=0; save(); }
+    if(now-lastRender>100){ lastRender=now; render(); }
+  }catch(e){ console.error("Idle Mart tick:",e); }
 }
 
 // --- Petits clients qui achètent dans les rayons (purement visuel) ---

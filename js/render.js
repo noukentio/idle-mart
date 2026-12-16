@@ -159,7 +159,9 @@ function renderTabs(choosing){
 }
 
 function render(){
-  $("news316").textContent=t("news316");
+  // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
+  // version ne doit pas faire throw chaque rendu.
+  const news=$("news3161"); if(news) news.textContent=t("news3161");
   renderTheme();
   // Textes statiques sensibles au spoil Or (v3.12) : variantes neutres
   // tant que l'Or n'est pas révélé, mises à jour à la révélation.
@@ -184,6 +186,11 @@ function render(){
 }
 
 // --- Choix de franchise : type, puis spécialisation -------------------
+// Titre de fin de franchise (v3.16.1) : « ⭐ X Signature débloqué ! »
+// posé par endFranchise/sacrificeShops doit survivre au rendu du
+// choix — avant, renderChoices l'écrasait aussitôt par le titre
+// générique, l'écran semblait ne pas réagir à la validation.
+let chooseTitleOverride=null;
 let choicesSig="";
 function renderChoices(){
   const sig = lang()+"|"+(!S.type ? "type|"+Object.keys(TYPES).map(k=>signatureCount(k)+"/"+(goldVisibleFor(k)?goldCount(k):"-")).join(",")
@@ -191,10 +198,9 @@ function renderChoices(){
                         +"|"+(isChallengeRun()?1:0)+"|"+(S.activeChallenge||"")
                         +(isBazar()?"|"+BAZAR_ITEMS.map((o,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join(""):""));
   if(sig===choicesSig) return;
-  choicesSig=sig;
   if(!S.type){
-    $("chooseTitle").textContent = S.stats.relances||S.sacrifices
-      ? t("chooseNew") : t("chooseFirst");
+    $("chooseTitle").textContent = chooseTitleOverride
+      || (S.stats.relances||S.sacrifices ? t("chooseNew") : t("chooseFirst"));
     $("chooseDesc").innerHTML = t("chooseTypeDesc");
     $("typeGrid").innerHTML = Object.entries(TYPES)
       .sort((a,b)=>a[1].difficulty-b[1].difficulty).map(([k,ty])=>
@@ -246,6 +252,10 @@ function renderChoices(){
       b.addEventListener("click",()=>{ choicesSig="";
         chooseSpecialization(b.dataset.spec==="none"?null:+b.dataset.spec); }));
   }
+  // Signature posée après construction réussie (v3.16.1) : si la
+  // construction throw, le prochain rendu réessaie au lieu de
+  // laisser une grille périmée/morte à l'écran.
+  choicesSig=sig;
 }
 
 let shelvesSig="";
@@ -255,7 +265,6 @@ function renderShelves(){
   const sig=lang()+"|"+(S.type||"")+"|"+S.specialization+"|"+
     (S.type?COSTS.map((_,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join(""):"");
   if(sig!==shelvesSig){
-    shelvesSig=sig;
     const items = TYPES.quincaillerie.items; // repli sans boutique ouverte
     let html="";
     for(let row=0;row<2;row++){
@@ -271,6 +280,7 @@ function renderShelves(){
       html+="</div>";
     }
     $("shelves").innerHTML=html;
+    shelvesSig=sig;
   }
   document.querySelectorAll("[data-slot]").forEach(el=>{
     const i=+el.dataset.slot;
@@ -298,7 +308,6 @@ function renderItems(){
   const sig=lang()+"|"+S.type+"|"+S.specialization+"|"+
     COSTS.map((_,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join("")+"|"+(S.activeChallenge||"")+"|"+(isChallengeRun()?1:0);
   if(sig!==itemsSig){
-    itemsSig=sig;
     $("items").innerHTML = COSTS.map((_,i)=>
       '<div class="item'+(goldSigned(i)?" gold":signed(i)?" signed":"")+(S.specialization===i?" spec":"")+'"'+
       (isBazar()?' data-origin="'+slotOrigin(i).type+'"':"")+'><div class="icon">'+slotIcon(i)+'</div><div class="grow">'+
@@ -309,6 +318,7 @@ function renderItems(){
       '<button class="buy" data-buy="'+i+'"></button></div>').join("");
     document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>buy(+b.dataset.buy)));
     document.querySelectorAll("[data-claim]").forEach(b=>b.addEventListener("click",()=>claimMilestone(+b.dataset.claim)));
+    itemsSig=sig;
   }
   updateItemsDynamic(counts);
 }
@@ -422,7 +432,14 @@ function renderSpecialization(){
     : t(goldRun?"validateBtnGold":"validateBtn",{name:name});
 }
 
+let masteriesSig="";
 function renderMasteries(){
+  // Cache v3.16.1 : reconstruire ce HTML toutes les 100 ms ne sert
+  // à rien (il ne change qu'à une Signature/maîtrise) et coûte cher
+  // sur téléphone. Même principe pour les objectifs ci-dessous.
+  const sig=lang()+"|"+Object.keys(TYPES).map(k=>signatureCount(k)+"/"+goldCount(k)).join(",")
+    +"|"+(goldRevealed()?1:0);
+  if(sig===masteriesSig) return;
   $("masteries").innerHTML = Object.entries(TYPES).map(([k,ty])=>
     '<div class="row"><span>'+ty.icon+" "+typeLabel(k)+'</span><span>⭐ '+signatureCount(k)+"/10"+
     (goldVisibleFor(k)?" · 🏆 "+goldCount(k)+"/10":"")+
@@ -431,6 +448,7 @@ function renderMasteries(){
     (goldRevealed()
       ? '<div class="row"><span>'+t("goldUnlocked")+'</span><b>'+totalGold()+"/50</b></div>"
       : "");
+  masteriesSig=sig;
 }
 
 // --- Défis de franchise (v3.8, déblocage progressif v3.11) -------------
@@ -450,7 +468,6 @@ function renderChallenges(){
   const sig=lang()+"|"+challengeMasteryLevel()+"|"+(S.activeChallenge||"")+"|"+(isChallengeRun()?1:0)+"|"+
     CHALLENGES.map(c=>S.challengesDone[c.id]?1:0).join("");
   if(sig!==challengesSig){
-    challengesSig=sig;
     $("challengesList").innerHTML=CHALLENGES.map(c=>{
       const done=!!S.challengesDone[c.id], active=S.activeChallenge===c.id;
       const locked=!challengeUnlocked(c);
@@ -468,6 +485,7 @@ function renderChallenges(){
       b.addEventListener("click",()=>startChallenge(b.dataset.startChallenge)));
     document.querySelectorAll("[data-abandon-challenge]").forEach(b=>
       b.addEventListener("click",abandonChallenge));
+    challengesSig=sig;
   }
   const info=$("challengeActiveInfo"), ch=activeChallengeDef();
   if(!ch){
@@ -529,7 +547,6 @@ function renderSkillTree(){
   card.hidden=false;
   const sig=lang()+"|"+S.skillPoints+"|"+Object.keys(S.skillTree).sort().join(",")+"|"+(allMastered()?1:0);
   if(sig===skillSig) return;
-  skillSig=sig;
   $("skillInfo").innerHTML=t("skillPoints",{n:S.skillPoints,
     plural:S.skillPoints>1?"s":"", factor:trim(treeFactor())});
   $("skillGrid").innerHTML=SKILL_TREE.map(n=>{
@@ -543,12 +560,17 @@ function renderSkillTree(){
   const btn=$("sacrificeBtn");
   btn.hidden=!allMastered();
   btn.textContent=t("sacrificeBtn");
+  skillSig=sig;
 }
 
+let goalsSig="";
 function renderGoals(){
+  const sig=lang()+"|"+GOALS.map(g=>S.goals[g.id]?1:0).join("");
+  if(sig===goalsSig) return;
   $("goals").innerHTML = GOALS.map(g=>
     '<div class="row"><span>'+(S.goals[g.id]?"✅":"⬜")+" "+goalText(g)[0]+"<br><small>"+goalText(g)[1]+"</small></span>"+
     (S.goals[g.id]?'<span class="done">'+t("permanent")+'</span>':"")+"</div>").join("");
+  goalsSig=sig;
 }
 function renderModes(){
   document.querySelectorAll("[data-mode]").forEach(b=>

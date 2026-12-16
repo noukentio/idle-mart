@@ -35,7 +35,42 @@ function load(){
       activeChallenge:CHALLENGES.some(c=>c.id===parsed.activeChallenge)?parsed.activeChallenge:null,
       contract:(parsed.contract && typeof parsed.contract==="object")?parsed.contract:null,
       skillTree:{...(parsed.skillTree||{})},
-      stats:{...base.stats, ...(parsed.stats||{})}};
+      goals:(parsed.goals && typeof parsed.goals==="object")?{...parsed.goals}:{},
+      stats:{...base.stats, ...(parsed.stats||{}),
+        typesRelaunched:(parsed.stats && parsed.stats.typesRelaunched
+          && typeof parsed.stats.typesRelaunched==="object")
+          ?{...parsed.stats.typesRelaunched}:{}}};
+    // Normalisation v3.16.1 : une sauvegarde héritée ou partiellement
+    // corrompue ne doit jamais geler le jeu au premier rendu (un
+    // champ null/invalide faisait throw render/tick en boucle).
+    // Chaque champ est ramené à une forme sûre, sans rien perdre de
+    // valide — la Signature débloquée par Alexandre est préservée.
+    const num=(v,d)=>Number.isFinite(v)?v:d;
+    state.money=num(state.money,START_MONEY);
+    state.vibe=num(state.vibe,0); state.franchise=num(state.franchise,0);
+    state.peakPps=num(state.peakPps,0); state.specRevenue=num(state.specRevenue,0);
+    state.skillPoints=num(state.skillPoints,0); state.sacrifices=num(state.sacrifices,0);
+    state.maxMasteries=num(state.maxMasteries,0);
+    state.owned=Array.from({length:10},(_,i)=>num((state.owned||[])[i],0));
+    state.claimedMilestones=Array.from({length:10},
+      (_,i)=>num((state.claimedMilestones||[])[i],0));
+    if(!Number.isInteger(state.specialization)
+       || state.specialization<0 || state.specialization>9)
+      state.specialization=null;
+    state.awaitingSpecialization=!!state.awaitingSpecialization;
+    if(!["1","10","max"].includes(state.buyMode)) state.buyMode="1";
+    if(!["fr","en",null].includes(state.lang)) state.lang=null;
+    if(typeof state.shopName!=="string" || !state.shopName)
+      state.shopName=base.shopName;
+    if(state.contract && (!TYPES[state.contract.type]
+       || !Number.isInteger(state.contract.item)
+       || state.contract.item<0 || state.contract.item>9
+       || !Number.isFinite(state.contract.target)))
+      state.contract=null;
+    state.stats.relances=num(state.stats.relances,0);
+    state.stats.maxOwnedSingle=num(state.stats.maxOwnedSingle,0);
+    state.stats.totalEarned=num(state.stats.totalEarned,0);
+    state.stats.everComplete=!!state.stats.everComplete;
     // Migration v3.10 -> v3.11 : déblocage progressif des défis par
     // maîtrises. maxMasteries est reconstruit sans rien re-verrouiller :
     // maîtrises actuelles, palier des défis déjà réussis ou en cours
@@ -87,14 +122,25 @@ function load(){
     return state;
   }catch(e){ return freshState(); }
 }
-function save(){ S.lastSeen = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
+function save(){
+  S.lastSeen = Date.now();
+  // v3.16.1 : un échec d'écriture (quota, navigation privée) ne doit
+  // jamais interrompre l'action en cours ni geler l'écran — la
+  // partie continue en mémoire, la prochaine sauvegarde réessaiera.
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }
+  catch(e){ console.error("Idle Mart save:",e); }
+}
 
 // Gains hors-ligne, appliqués une fois au démarrage par js/main.js.
 function applyOfflineGains(){
   const elapsed=(Date.now()-(S.lastSeen||Date.now()))/1000;
-  if(S.type && !S.awaitingSpecialization && elapsed>60){
+  if(elapsed>60){
     const cap=OFFLINE_CAP_HOURS*3600;
-    const gain=pps()*Math.min(elapsed,cap)*OFFLINE_RATE;
+    // v3.16.1 : pendant le choix du type / de la spécialisation, le
+    // revenu de franchise tombe aussi hors-ligne (cohérent avec le
+    // rythme affiché) ; objectif et contrat seulement boutique ouverte.
+    const activeShop=S.type && !S.awaitingSpecialization;
+    const gain=(activeShop?pps():franchisePps())*Math.min(elapsed,cap)*OFFLINE_RATE;
     if(gain>0){
       S.money+=gain;
       // Règle stricte v3.16 : en franchise de défi, l'argent et
@@ -102,9 +148,9 @@ function applyOfflineGains(){
       // mais stats et contrat quotidien sont gelés.
       if(!isChallengeRun()) S.stats.totalEarned+=gain;
       // La part du produit spécialisé compte pour son objectif de revenus.
-      if(S.specialization!==null && pps()>0)
+      if(activeShop && S.specialization!==null && pps()>0)
         S.specRevenue+=gain*(itemPps(S.specialization)/pps());
-      if(!isChallengeRun() && S.contract && S.type===S.contract.type && pps()>0)
+      if(activeShop && !isChallengeRun() && S.contract && S.type===S.contract.type && pps()>0)
         S.contract.progress=(S.contract.progress||0)+gain*(itemPps(S.contract.item)/pps());
       const el=$("offline"); el.hidden=false;
       $("offlineText").textContent=t("offline",{min:Math.round(Math.min(elapsed,cap)/60),gain:eur(gain)});
