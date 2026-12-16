@@ -161,7 +161,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3162"); if(news) news.textContent=t("news3162");
+  const news=$("news3163"); if(news) news.textContent=t("news3163");
   renderTheme();
   // Textes statiques sensibles au spoil Or (v3.12) : variantes neutres
   // tant que l'Or n'est pas révélé, mises à jour à la révélation.
@@ -570,7 +570,7 @@ function renderSkillTree(){
 
 let goalsSig="";
 function renderGoals(){
-  const sig=lang()+"|"+GOALS.map(g=>S.goals[g.id]?1:0).join("");
+  const sig=lang()+"|"+(treeVisible()?1:0)+"|"+GOALS.map(g=>S.goals[g.id]?1:0).join(""); // révélation arbre incluse (v3.16.3) : le bonus mystère bascule sans rechargement
   if(sig===goalsSig) return;
   $("goals").innerHTML = GOALS.map(g=>
     '<div class="row"><span>'+(S.goals[g.id]?"✅":"⬜")+" "+goalText(g)[0]+"<br><small>"+goalText(g)[1]+"</small></span>"+

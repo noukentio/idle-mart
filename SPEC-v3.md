@@ -549,3 +549,14 @@ Correctif à la racine, défense en profondeur :
 - sauvegarde héritée avec `type:""` normalisée en `null` au
   chargement (déjà le cas) : au rechargement, écran de choix
   fonctionnel, Signatures préservées. SAVE_KEY inchangée.
+
+## Anti-spoil objectifs (v3.16.3, demande d'Alexandre 2026-12-16)
+
+L'objectif « Maîtriser les 5 types » affichait « révèle l'arbre de
+compétences » dès le début dans l'onglet Progression. Avant la
+révélation de l'arbre (`treeVisible()`), son bonus devient « ??? »
+(choix d'Alexandre) ;
+le texte complet n'apparaît qu'une fois l'arbre révélé. La signature
+de cache du rendu des objectifs inclut l'état de révélation, donc la
+bascule se fait sans rechargement. Aucun autre objectif ne nomme un
+système caché (Or, défis, arbre). Sauvegarde inchangée.

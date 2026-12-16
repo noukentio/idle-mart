@@ -32,7 +32,7 @@ const STRINGS = {
     wipeBtn:"Supprimer la sauvegarde",
     settingsHint:"Le reset doux recommence la franchise sans bonus. Le reset dur recommence le magasin mais garde les signatures, les objectifs et l'arbre de compétences. Supprimer efface tout.",
     language:"Langue",
-    footer:"Idle Mart v3.16.2 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
+    footer:"Idle Mart v3.16.3 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
     offline:"🌙 Pendant ton absence ({min} min comptées), la boutique a rapporté {gain} (50 % du rythme normal).", close:"Fermer",
     difficulty:"Difficulté",
     diff_1:"Facile", diff_2:"Douce", diff_3:"Normale", diff_4:"Exigeante", diff_5:"Expert",
@@ -41,7 +41,7 @@ const STRINGS = {
     profile_maison:"Courbe équilibrée : ni cadeau, ni mur.",
     profile_quincaillerie:"Courbe raide : début lent, gros articles très rentables.",
     profile_hypermarche:"Courbe exponentielle : démarrage rude, fin explosive.",
-    news3162:"Nouveautés v3.16.2 — correctif : le gel après validation d'une Signature est réparé à la racine, la façade ne peut plus accumuler de clics fantômes qui saturent l'écran.",
+    news3163:"Nouveautés v3.16.3 — petit correctif d'affichage dans les objectifs : les récompenses lointaines gardent leur part de mystère.",
     tabShop:"Boutique", tabProgress:"Progression", tabSkills:"Compétences", tabSettings:"Réglages",
     chooseFirst:"Ouvrir ta première boutique",
     chooseNew:"Créer une nouvelle franchise",
@@ -183,7 +183,7 @@ const STRINGS = {
     wipeBtn:"Delete the save",
     settingsHint:"A soft reset restarts the franchise with no bonus. A hard reset restarts the shop but keeps signatures, goals and the skill tree. Deleting erases everything.",
     language:"Language",
-    footer:"Idle Mart v3.16.2 — automatic local save, offline gains at 50% (8 h cap).",
+    footer:"Idle Mart v3.16.3 — automatic local save, offline gains at 50% (8 h cap).",
     offline:"🌙 While you were away ({min} min counted), the shop earned {gain} (50% of the normal rate).", close:"Close",
     difficulty:"Difficulty",
     diff_1:"Easy", diff_2:"Gentle", diff_3:"Normal", diff_4:"Demanding", diff_5:"Expert",
@@ -192,7 +192,7 @@ const STRINGS = {
     profile_maison:"Balanced curve: no gift, no wall.",
     profile_quincaillerie:"Steep curve: slow start, top items pay off big.",
     profile_hypermarche:"Exponential curve: rough start, explosive finish.",
-    news3162:"What's new in v3.16.2 — fix: the freeze after validating a Signature is repaired at the root; the facade can no longer accumulate phantom clicks that saturate the screen.",
+    news3163:"What's new in v3.16.3 — small display fix in the goals: distant rewards keep their share of mystery.",
     tabShop:"Shop", tabProgress:"Progress", tabSkills:"Skills", tabSettings:"Settings",
     chooseFirst:"Open your first shop",
     chooseNew:"Create a new franchise",
@@ -362,7 +362,15 @@ function itemName(type,i){
   if(type==="bazar"){ const o=BAZAR_ITEMS[i]; return itemName(o.type,o.rank); }
   return lang()==="en" ? ITEM_NAMES_EN[type][i] : TYPES[type].items[i][0];
 }
-function goalText(g){ return lang()==="en" ? GOALS_EN[g.id] : [g.label,g.bonus]; }
+function goalText(g){
+  const base = lang()==="en" ? GOALS_EN[g.id] : [g.label,g.bonus];
+  // Anti-spoil (v3.16.3, décision d'Alexandre) : l'objectif des
+  // 5 maîtrises ne nomme pas l'arbre de compétences tant qu'il
+  // n'est pas révélé ; bonus mystère avant, texte complet après.
+  if(g.id==="allMastered" && !treeVisible())
+    return [base[0], "???"];
+  return base;
+}
 function nodeText(n){ return lang()==="en" ? NODES_EN[n.id] : [n.branch,n.label]; }
 const CHALLENGES_EN = {
   no_click:["No click","Neither the facade nor the amount earns anything: shelves only."],
