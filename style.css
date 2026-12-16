@@ -72,6 +72,44 @@ body[data-theme="hypermarche"]{
   --bg1:#f3ecfd; --bg2:#faf7ff; --bg3:#eadffc;
   --tabbar-bg:rgba(250,247,255,.94);
 }
+/* Boutiques améliorées (v3.19) : thèmes propres, plus saturés que
+   leurs originales — fleuriste magenta, librairie sépia, jouets
+   turquoise, animalerie olive, électronique indigo électrique. */
+body[data-theme="fleuriste"]{
+  --accent:#e84393; --accent-dark:#b51f6e; --accent-soft:#fbcfe3;
+  --accent-softer:rgba(232,67,147,.16); --accent-ink:#6e0f42;
+  --accent-glow:rgba(232,67,147,.40); --line:#f5d3e4;
+  --bg1:#ffeef6; --bg2:#fff5f9; --bg3:#ffdfee;
+  --tabbar-bg:rgba(255,245,249,.94);
+}
+body[data-theme="librairie"]{
+  --accent:#b07d4f; --accent-dark:#7d5327; --accent-soft:#ecd9bf;
+  --accent-softer:rgba(176,125,79,.16); --accent-ink:#4d3010;
+  --accent-glow:rgba(176,125,79,.38); --line:#e8dcc8;
+  --bg1:#f7efe0; --bg2:#fcf7ec; --bg3:#f1e4cb;
+  --tabbar-bg:rgba(252,247,236,.94);
+}
+body[data-theme="jouets"]{
+  --accent:#17b6a6; --accent-dark:#0b7d72; --accent-soft:#bdeee8;
+  --accent-softer:rgba(23,182,166,.15); --accent-ink:#064e47;
+  --accent-glow:rgba(23,182,166,.38); --line:#cdeeea;
+  --bg1:#e6faf7; --bg2:#f2fdfb; --bg3:#d7f5f0;
+  --tabbar-bg:rgba(242,253,251,.94);
+}
+body[data-theme="animalerie"]{
+  --accent:#8a9a2e; --accent-dark:#5f6d18; --accent-soft:#e2e9bb;
+  --accent-softer:rgba(138,154,46,.16); --accent-ink:#39420c;
+  --accent-glow:rgba(138,154,46,.38); --line:#e3e8cb;
+  --bg1:#f3f7e2; --bg2:#fafcf0; --bg3:#e9f0cd;
+  --tabbar-bg:rgba(250,252,240,.94);
+}
+body[data-theme="electronique"]{
+  --accent:#4f5fe8; --accent-dark:#2f3bb5; --accent-soft:#c9cefb;
+  --accent-softer:rgba(79,95,232,.16); --accent-ink:#1c2470;
+  --accent-glow:rgba(79,95,232,.42); --line:#d5d9f7;
+  --bg1:#eceefd; --bg2:#f5f6ff; --bg3:#dde1fd;
+  --tabbar-bg:rgba(245,246,255,.94);
+}
 /* Bazar (v3.15) : pas la couleur d'un type — corail « bonnes
    affaires » et fond multi-teintes très pâle (arc-en-ciel discret),
    l'auvent de la façade porte les rayures multicolores. */
@@ -158,6 +196,11 @@ button.primary{position:relative;overflow:hidden;width:100%;font-size:1.08rem;co
 .facade[data-facade-type="boulangerie"]{--facade:#f2a7c3;--facade-dark:#d97ba1}
 .facade[data-facade-type="maison"]{--facade:#6aa9e8;--facade-dark:#4a82c4}
 .facade[data-facade-type="hypermarche"]{--facade:#a678e8;--facade-dark:#7f54c9}
+.facade[data-facade-type="fleuriste"]{--facade:#e84393;--facade-dark:#b51f6e}
+.facade[data-facade-type="librairie"]{--facade:#b07d4f;--facade-dark:#7d5327}
+.facade[data-facade-type="jouets"]{--facade:#17b6a6;--facade-dark:#0b7d72}
+.facade[data-facade-type="animalerie"]{--facade:#8a9a2e;--facade-dark:#5f6d18}
+.facade[data-facade-type="electronique"]{--facade:#4f5fe8;--facade-dark:#2f3bb5}
 .facade[data-facade-type="bazar"]{--facade:#e2607a;--facade-dark:#b23a52}
 .facade[data-facade-type="bazar"] .facadeAwning{
   background:repeating-linear-gradient(90deg,#e8a13d 0 26px,#57b96a 26px 52px,#f2a7c3 52px 78px,#6aa9e8 78px 104px,#a678e8 104px 130px,#ffffff 130px 156px)}

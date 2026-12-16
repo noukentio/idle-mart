@@ -117,7 +117,6 @@ $("relaunchBtn").addEventListener("click",()=>{
 });
 $("validateBtn").addEventListener("click",validatePrestige);
 $("contractBtn").addEventListener("click",claimContract);
-$("sacrificeBtn").addEventListener("click",()=>{ skillSig=""; sacrificeShops(); });
 $("renameBtn").addEventListener("click",()=>{
   const name=$("renameInput").value.trim();
   if(name){ S.shopName=name; save(); render(); toast(t("renamedToast",{name:name})); }

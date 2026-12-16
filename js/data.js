@@ -12,9 +12,10 @@
 // Courbe de revenus par type : production de l'article i multipliée par
 // level * curve^(i-4,5). Courbe < 1 : croissance plate, démarrage doux,
 // fin lente (boulangerie). Courbe > 1 : croissance exponentielle,
-// démarrage rude, fin explosive (hypermarché). difficulty (1-5) est
-// affichée au joueur lors du choix du type.
-const TYPES = {
+// démarrage rude, fin explosive (hypermarché). difficulty est affichée
+// au joueur lors du choix du type (1-5 pour les types originaux,
+// 6-10 pour leurs versions améliorées, voir ci-dessous).
+const BASE_TYPES = {
   quincaillerie:{label:"Quincaillerie",icon:"🔧",curve:1.06,level:0.92,difficulty:4,items:[
     ["Clous","🔩"],["Marteau","🔨"],["Tournevis","🪛"],["Seau","🪣"],["Règle","📏"],
     ["Clé à molette","🔧"],["Lunettes de protection","🥽"],["Boîte à outils","🧰"],["Échelle","🪜"],["Scie électrique","⚙️"]]},
@@ -41,9 +42,47 @@ const TYPES = {
 // des types ci-dessus. Chaque emplacement garde son type et son rang
 // d'origine (nom, icône, prix, production, courbe, Signature/Or déjà
 // débloqués) ; voir slotOrigin() dans js/calculations.js.
+// Versions améliorées (v3.19, décision d'Alexandre) : sacrifier un
+// type original maîtrisé débloque définitivement sa version
+// améliorée, beaucoup plus dure (difficulté 6-10, courbe raide,
+// niveau bas, objectif de spécialisation multiplié par
+// objectiveMult, objectif Or encore x10 — voir config.js).
+// Calibrées par simulation pour l'après-défis : en route tardive
+// (5 originales maîtrisées + Or + défis, ~23,35 h), chaque type
+// amélioré prend ~3,1 à 4,4 h (maîtrise + Or), total ~41,6 h
+// (voir SPEC-v3.md). Anti-spoil : une version améliorée
+// n'apparaît nulle part avant le sacrifice de son originale ;
+// seul le bouton de sacrifice, visible à la maîtrise, l'annonce.
+const UPGRADED_TYPES = {
+  fleuriste:{label:"Fleuriste",icon:"🌸",curve:0.98,level:0.6,difficulty:6,upgradedFrom:"boulangerie",objectiveMult:3,items:[
+    ["Graines","🌱"],["Bouquet du jour","💐"],["Roses rouges","🌹"],["Tulipes","🌷"],["Tournesols","🌻"],
+    ["Orchidée","🌺"],["Couronne de fleurs","💮"],["Jardin vertical","🌿"],["Serre tropicale","🌴"],["Fleur éternelle","✨"]]},
+  librairie:{label:"Librairie",icon:"📚",curve:1.02,level:0.45,difficulty:7,upgradedFrom:"epicerie",objectiveMult:5,items:[
+    ["Magazine","📰"],["Roman de poche","📖"],["Bande dessinée","💬"],["Atlas illustré","🗺️"],["Collection reliée","📚"],
+    ["Manuscrit rare","📜"],["Édition limitée","🔖"],["Bibliothèque privée","🏛️"],["Archive secrète","🗄️"],["Livre d'or","🌟"]]},
+  jouets:{label:"Magasin de jouets",icon:"🧸",curve:1.06,level:0.35,difficulty:8,upgradedFrom:"maison",objectiveMult:7,items:[
+    ["Toupie","🌀"],["Peluche","🧸"],["Train miniature","🚂"],["Jeu de société","🎲"],["Château de briques","🏰"],
+    ["Robot télécommandé","🤖"],["Manège miniature","🎠"],["Parc d'attractions","🎡"],["Usine à jouets","🏭"],["Peluche géante","🐻"]]},
+  animalerie:{label:"Animalerie",icon:"🐾",curve:1.1,level:0.28,difficulty:9,upgradedFrom:"quincaillerie",objectiveMult:10,items:[
+    ["Graines pour oiseaux","🌾"],["Poisson rouge","🐠"],["Hamster","🐹"],["Perruche","🦜"],["Chat de race","🐱"],
+    ["Chien de race","🐶"],["Aquarium récifal","🪸"],["Volière tropicale","🦩"],["Refuge animalier","🏡"],["Licorne","🦄"]]},
+  electronique:{label:"Électronique",icon:"🎮",curve:1.16,level:0.2,difficulty:10,upgradedFrom:"hypermarche",objectiveMult:15,items:[
+    ["Câble USB","🔌"],["Casque audio","🎧"],["Manette pro","🎮"],["Console rétro","🕹️"],["PC gaming","💻"],
+    ["Casque VR","🥽"],["Borne d'arcade","👾"],["Salle e-sport","🏆"],["Studio de jeux","🎬"],["Console du futur","🚀"]]}
+};
+// TYPES regroupe originaux et améliorés pour les lectures
+// (articles, courbe, libellé) ; tout ce qui PROPOSE un type au
+// joueur doit filtrer par typeUnlocked() (calculations.js).
+const TYPES = {...BASE_TYPES, ...UPGRADED_TYPES};
+const BASE_TYPE_KEYS = Object.keys(BASE_TYPES);
+const UPGRADED_TYPE_KEYS = Object.keys(UPGRADED_TYPES);
+const UPGRADE_OF = Object.fromEntries(
+  UPGRADED_TYPE_KEYS.map(k=>[UPGRADED_TYPES[k].upgradedFrom,k]));
+
 const BAZAR_TYPE = "bazar";
+// Bazar inchangé (v3.19) : articles des 5 types originaux seulement.
 const BAZAR_ITEMS = [0,1].flatMap(rank =>
-  Object.keys(TYPES).map(type => ({type:type, rank:rank})));
+  BASE_TYPE_KEYS.map(type => ({type:type, rank:rank})));
 
 // Objectifs permanents : conditions concrètes, bonus définitifs.
 // Leurs effets sont appliqués dans js/calculations.js.
@@ -65,7 +104,13 @@ const GOALS = [
   {id:"spec1", label:"Maîtriser un type de boutique (10/10 produits Signature)", bonus:"+15 % de production globale",
    test:s=>Object.values(s.signatures||{}).some(a=>a.length===10 && a.every(Boolean))},
   {id:"allMastered", label:"Maîtriser les 5 types de boutique (50 produits Signature)", bonus:"révèle l'arbre de compétences",
-   test:s=>Object.values(s.signatures||{}).every(a=>a.length===10 && a.every(Boolean))}
+   test:s=>BASE_TYPE_KEYS.every(k=>(s.signatures[k]||[]).length===10 && s.signatures[k].every(Boolean))},
+  // Objectifs des versions améliorées (v3.19) : masqués tant
+  // qu'aucune n'est débloquée (anti-spoil, voir renderGoals).
+  {id:"upgraded1", label:"Maîtriser une boutique améliorée (10/10 produits Signature)", bonus:"+15 % de production globale",
+   test:s=>UPGRADED_TYPE_KEYS.some(k=>(s.signatures[k]||[]).every(Boolean))},
+  {id:"allUpgradedMastered", label:"Maîtriser les 5 boutiques améliorées (50 produits Signature)", bonus:"+25 % de production globale",
+   test:s=>UPGRADED_TYPE_KEYS.every(k=>(s.signatures[k]||[]).every(Boolean))}
 ];
 
 // Défis de franchise (v3.8) : runs à contrainte, +1 point d'arbre chacun,
@@ -122,7 +167,7 @@ const CHALLENGES = [
   {id:"no_vibe", label:"Sans vibe", desc:"La vibe accumulée ne compte pas pendant ce run.", noVibe:true, objectiveCoeff:20, unlockMasteries:5}
 ];
 
-// Arbre de compétences : points multi-sources (sacrifice +3, défis +1,
+// Arbre de compétences : points multi-sources (sacrifice de type +1, défis +1,
 // type Or complet +1), 1 point par nœud,
 // ordre de dépense libre. Les valeurs affichées sont les bonus RÉELS,
 // majorés de +10 % par point non dépensé (voir treeFactor()).

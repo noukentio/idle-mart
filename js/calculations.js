@@ -57,14 +57,36 @@ function mastered(type){ return !!type && signatureCount(type)>=10; }
 // changer alors de type fait perdre les Signatures du type abandonné
 // (v3.17.2 : pas d'exploit « Signatures puis changement sans
 // maîtrise »). Re-choisir le même type ne fait rien perdre.
-function isTypeLocked(){ return !!S.lockedType && masteredCount()===0; }
+// v3.19 : une fois une première maîtrise obtenue (maxMasteries>=1),
+// le choix du type reste libre pour toujours — sacrifier son unique
+// type maîtrisé ne re-verrouille pas sur la version améliorée, bien
+// plus dure, qu'on peut donc reporter après les défis.
+function isTypeLocked(){
+  return !!S.lockedType && masteredCount()===0 && (S.maxMasteries||0)===0;
+}
+// Versions améliorées (v3.19) : débloquées définitivement par le
+// sacrifice de leur type original maîtrisé (S.unlockedUpgrades).
+// Anti-spoil : typeUnlocked pilote tout affichage de type au joueur
+// (choix de franchise, maîtrises, contrat).
+function isUpgradedType(type){ return !!UPGRADED_TYPES[type]; }
+function upgradeFor(type){ return UPGRADE_OF[type] || null; }
+function typeUnlocked(type){
+  if(BASE_TYPES[type]) return true;
+  if(UPGRADED_TYPES[type]) return !!(S.unlockedUpgrades||{})[type];
+  return false;
+}
+function unlockedTypeKeys(){ return Object.keys(TYPES).filter(typeUnlocked); }
+function anyUpgradeUnlocked(){ return UPGRADED_TYPE_KEYS.some(typeUnlocked); }
+// Compteurs premium : 50 au départ, +10 par version améliorée
+// débloquée, jusqu'à 100. Le dénominateur ne spoile rien.
+function premiumTotal(){ return 10*unlockedTypeKeys().length; }
 // Type dont les Signatures sont en jeu si le joueur change de type :
 // avant le reset dur, le type verrouillé (ou, à défaut, le type en
 // cours / déjà abandonné par un reset dur précédent) ; après, le
 // type abandonné mémorisé. null si aucune maîtrise n'est en jeu
 // (choix libre) ou si le type n'a aucune Signature à perdre.
 function hardResetLoss(){
-  if(masteredCount()>=1) return null;
+  if(masteredCount()>=1 || (S.maxMasteries||0)>=1) return null;
   let type=S.abandonedTypeAfterHardReset;
   if(!TYPES[type]) type=S.lockedType;
   if(!TYPES[type] && TYPES[S.type]) type=S.type;
@@ -72,7 +94,10 @@ function hardResetLoss(){
   const n=signatureCount(type);
   return n>0 ? {type:type, n:n} : null;
 }
-function allMastered(){ return Object.keys(TYPES).every(mastered); }
+// allMastered = les 5 types ORIGINAUX (objectif historique, arbre) ;
+// les versions améliorées ont leurs propres objectifs (v3.19).
+function allMastered(){ return BASE_TYPE_KEYS.every(mastered); }
+function allUpgradedMastered(){ return UPGRADED_TYPE_KEYS.every(mastered); }
 function totalSignatures(){ return Object.keys(TYPES).reduce((a,k)=>a+signatureCount(k),0); }
 // Signature Or (v3.7) : deuxième niveau de collection, x12 permanent.
 function goldSigned(i,type){
@@ -198,6 +223,8 @@ function globalMult(){
   if(S.goals.types3) m*=1.15;
   if(S.goals.signature1) m*=1.10;
   if(S.goals.spec1) m*=1.15;
+  if(S.goals.upgraded1) m*=1.15;
+  if(S.goals.allUpgradedMastered) m*=1.25;
   if(hasNode("rev_global")) m*=1+0.25*treeFactor();
   return m;
 }
@@ -266,6 +293,12 @@ function canRelaunch(){
 // Nombre de types maîtrisés (10/10 Signature) : pilote la croissance
 // de l'objectif de spécialisation (x10 par type depuis la v3.18).
 function masteredCount(){ return Object.keys(TYPES).filter(mastered).length; }
+// Niveau de maîtrises pour les facteurs d'objectif (v3.19) :
+// maximum jamais atteint, plafonné — voir objectiveTargetFor.
+function objectiveMasteryLevel(){
+  return Math.min(Math.max(S.maxMasteries||0, masteredCount()),
+    OBJECTIVE_MASTERY_CAP);
+}
 // Objectif de défi proportionnel au pic (v3.18) : coefficient du
 // défi x meilleur pic jamais atteint (plancher pour les sauvegardes
 // héritées sans pic), x2 pour Objectif doublé, -30 % avec le nœud
@@ -280,7 +313,7 @@ function challengeObjectiveFor(ch){
   // proportionnel à un pic construit sur des articles de tête.
   if(ch.id==="bazar")
     return BAZAR_OBJECTIVE_MULT*COSTS[BAZAR_OBJECTIVE_RANK]
-      *Math.pow(2,masteredCount()-3)*(1+S.vibe)/BAZAR_OBJECTIVE_VIBE_REF
+      *Math.pow(2,objectiveMasteryLevel()-3)*(1+S.vibe)/BAZAR_OBJECTIVE_VIBE_REF
       *(hasNode("sig_objectif") ? 0.7 : 1);
   const ref=Math.max(S.peakPps||0, S.bestPeakPps||0, CHALLENGE_PEAK_FLOOR);
   return (ch.objectiveCoeff||900)*ref*(ch.objectiveMult||1)
@@ -303,9 +336,22 @@ function objectiveTargetFor(i){
   // x5 par maîtrise qui rendait la route « 50 Signatures puis 50 Or »
   // interminable (~2,8 jours simulés ; voir SPEC-v3.md). Inchangé en v3.18.
   const goldRun = signed(i) && !goldSigned(i);
-  const masteryFactor = goldRun
-    ? GOLD_OBJECTIVE_MULT*Math.pow(GOLD_OBJECTIVE_PER_MASTERY,masteredCount())
-    : Math.pow(OBJECTIVE_PER_MASTERY,masteredCount());
+  // v3.19 : le facteur suit le maximum de maîtrises jamais atteint
+  // (plafonné à 5) — sacrifier un type ne fait pas baisser les
+  // objectifs, et maîtriser les versions améliorées ne les fait
+  // pas exploser au-delà du plafond. Les types améliorés ont en
+  // plus leur propre multiplicateur (objectiveMult, data.js) et
+  // un objectif Or encore x10 : beaucoup plus durs, calibrés
+  // après-défis par simulation (SPEC-v3.md).
+  const level=objectiveMasteryLevel();
+  let masteryFactor = goldRun
+    ? GOLD_OBJECTIVE_MULT*Math.pow(GOLD_OBJECTIVE_PER_MASTERY,level)
+    : Math.pow(OBJECTIVE_PER_MASTERY,level);
+  const ty=TYPES[S.type];
+  if(ty && ty.objectiveMult){
+    masteryFactor*=ty.objectiveMult;
+    if(goldRun) masteryFactor*=UPGRADED_GOLD_OBJECTIVE_MULT;
+  }
   return OBJECTIVE_COST_MULT*COSTS[i]*masteryFactor
     *(hasNode("sig_objectif") ? 0.7 : 1);
 }
@@ -326,11 +372,13 @@ function contractDateKey(d){
   d=d||new Date();
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
-function dailyContractFor(dateKey, masteries){
+function dailyContractFor(dateKey, masteries, types){
   let h=2166136261;
   for(let i=0;i<dateKey.length;i++){ h^=dateKey.charCodeAt(i); h=Math.imul(h,16777619); }
   const rand=()=>{ h=Math.imul(h^h>>>15,2246822519); h^=h>>>13; return (h>>>0)/4294967296; };
-  const types=Object.keys(TYPES);
+  // v3.19 : le contrat ne cible que des types débloqués (une version
+  // améliorée débloquée peut être ciblée, jamais avant : anti-spoil).
+  types=(types && types.length) ? types : BASE_TYPE_KEYS;
   const type=types[Math.floor(rand()*types.length)];
   const item=Math.floor(rand()*10);
   const target=CONTRACT_COST_MULT*COSTS[item]*Math.pow(CONTRACT_PER_MASTERY,masteries||0);
@@ -341,7 +389,7 @@ function dailyContractFor(dateKey, masteries){
 function ensureContract(){
   const today=contractDateKey();
   if(!S.contract || S.contract.date!==today)
-    S.contract=dailyContractFor(today, masteredCount());
+    S.contract=dailyContractFor(today, objectiveMasteryLevel(), unlockedTypeKeys());
   return S.contract;
 }
 function contractReached(){

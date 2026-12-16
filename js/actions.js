@@ -30,6 +30,9 @@ function openShop(type){
   // n'est pas une carte de choix) ne doit jamais ouvrir une
   // franchise fantôme ni réinitialiser la boutique en cours.
   if(!TYPES[type] && type!==BAZAR_TYPE) return;
+  // Anti-spoil v3.19 : une version améliorée non débloquée ne peut
+  // pas être ouverte, même si un élément périmé la propose.
+  if(TYPES[type] && !typeUnlocked(type)) return;
   // Verrou de type v3.17 : tant qu'aucun type n'est maîtrisé, ouvrir
   // un autre type que le type verrouillé est refusé — sauf franchise
   // de défi (type imposé, bazar, ou type libre du défi : exception
@@ -60,9 +63,10 @@ function openShop(type){
   }
   // Premier choix (ou premier choix après sacrifice / reset dur) :
   // ce type devient le type verrouillé jusqu'à la première maîtrise.
-  if(!isChallengeRun() && TYPES[type] && masteredCount()===0)
+  if(!isChallengeRun() && TYPES[type] && masteredCount()===0
+     && (S.maxMasteries||0)===0)
     S.lockedType=type;
-  if(masteredCount()>=1) S.lockedType=null; // choix libre, filet de sécurité
+  if(masteredCount()>=1 || (S.maxMasteries||0)>=1) S.lockedType=null; // choix libre, filet de sécurité
   chooseTitleOverride=null;
   S.type=type; S.owned=Array(10).fill(0);
   S.money=Math.max(S.money,startMoney());
@@ -156,7 +160,7 @@ function hardReset(){
   // prochain défi reste proportionnel au meilleur pic jamais atteint.
   resetRun(false);
   S.lockedType=null;
-  S.typeChoiceAfterHardReset=masteredCount()===0;
+  S.typeChoiceAfterHardReset=masteredCount()===0 && (S.maxMasteries||0)===0;
   S.abandonedTypeAfterHardReset=loss ? loss.type : null;
   choicesSig=""; save(); render();
 }
@@ -245,7 +249,7 @@ function endFranchise(unlockSignature){
   // suivante est directement celle du type verrouillé, on enchaîne
   // sur le choix de spécialisation — y compris après un défi à type
   // imposé, qui ne déverrouille rien.
-  if(masteredCount()>=1) S.lockedType=null;
+  if(masteredCount()>=1 || (S.maxMasteries||0)>=1) S.lockedType=null;
   const justUnlockedType=wasTypeLocked && masteredCount()>=1;
   if(relaunchInChallenge){
     // Même type (imposé, libre déjà choisi, ou bazar), pas d'écran
@@ -421,29 +425,41 @@ function buySkillNode(id){
   toast(t("nodeUnlockedToast",{label:nodeText(node)[1],n:S.skillPoints,
         factor:trim(treeFactor())}));
 }
-// Sacrifier ses boutiques : maîtrises et Or réinitialisés, +3 points.
-// maxMasteries n'est PAS réinitialisé (v3.11) : les défis débloqués et
-// réussis, et leurs points, survivent au sacrifice.
-function sacrificeShops(){
-  if(!allMastered()) return;
-  if(!confirm(t("sacrificeConfirm"))) return;
-  for(const k of Object.keys(TYPES)){
-    S.signatures[k]=Array(10).fill(false);
-    S.gold[k]=Array(10).fill(false); // les points Or déjà gagnés le restent
-  }
-  S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
-  // Sacrifice : maîtrises à zéro, donc re-verrouillage v3.17 sur le
-  // prochain type choisi (lockedType repart à null, choix initial).
-  S.lockedType=null; S.typeChoiceAfterHardReset=false;
-  S.abandonedTypeAfterHardReset=null;
-  S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false;
-  S.challengeTimerStarted=false; S.challengeObjective=null;
-  // bestPeakPps conservé (v3.18) : pas d'objectif de défi trivial
-  // après un sacrifice.
+// Sacrifice par type (v3.19, décision d'Alexandre : « 1 nouveau
+// type par sacrifice, 5 sacrifices au total », « sacrifice par type
+// maîtrisé, les autres types sont conservés »). Remplace l'ancien
+// sacrifice global (+3 points, tout réinitialisé). Sacrifier un
+// type original maîtrisé (10/10 Signature) réinitialise SES
+// Signatures et SON Or (il pourra être re-maîtrisé), débloque
+// définitivement sa version améliorée, beaucoup plus dure, et
+// rapporte +1 point d'arbre. Les autres types, la vibe, la
+// franchise, les défis et l'arbre sont conservés. Une seule fois
+// par type : une fois la version améliorée débloquée, re-maîtriser
+// l'originale ne permet pas de re-sacrifier (pas de farm de points).
+// Le point Or déjà gagné pour ce type reste gagné.
+function sacrificeType(type){
+  const upgrade=upgradeFor(type);
+  if(!upgrade || !mastered(type) || typeUnlocked(upgrade)) return;
+  if(isChallengeRun()) return; // pas de sacrifice en franchise de défi
+  if(!confirm(t("sacrificeTypeConfirm",{
+      type:typeLabel(type), icon:TYPES[upgrade].icon,
+      upgrade:typeLabel(upgrade), gold:goldCount(type)}))) return;
+  S.signatures[type]=Array(10).fill(false);
+  S.gold[type]=Array(10).fill(false);
+  if(!S.unlockedUpgrades) S.unlockedUpgrades={};
+  S.unlockedUpgrades[upgrade]=true;
   S.skillPoints+=SACRIFICE_POINTS; S.sacrifices+=1;
-  resetRun(false);
-  chooseTitleOverride=t("newStart");
+  // Franchise du type sacrifié en cours : elle se termine, retour
+  // au choix du type (la version améliorée y apparaît). Franchise
+  // d'un autre type : elle continue, rien ne change pour elle.
+  if(S.type===type){
+    S.type=null; resetRun(false);
+    chooseTitleOverride=t("newFranchiseAfterSacrifice",{
+      icon:TYPES[upgrade].icon, upgrade:typeLabel(upgrade)});
+  }
+  choicesSig=""; masteriesSig=""; goalsSig="";
+  checkGoals();
   save(); render();
-  window.scrollTo({top:0,behavior:"smooth"});
-  toast(t("sacrificeToast",{n:S.skillPoints}));
+  toast(t("sacrificeTypeToast",{icon:TYPES[upgrade].icon,
+    upgrade:typeLabel(upgrade), n:S.skillPoints}));
 }

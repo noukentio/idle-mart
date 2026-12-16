@@ -40,7 +40,9 @@ const GOLD_OBJECTIVE_MULT = 1200;    // objectif Or = 100 x prix de base x1200 (
 const GOLD_OBJECTIVE_PER_MASTERY = 2; // ... x2 par type maîtrisé (au lieu du x10 Signature)
 const GOLD_PRICE_MULT = 12;          // prix de vente d'une version Signature Or (x12 au lieu de x4)
 const GOLD_PRICE_MULT_TREE = 18;     // ... x18 avec le nœud « Édition limitée » (Signature x6)
-const SACRIFICE_POINTS = 3;          // points d'arbre gagnés en sacrifiant les 5 maîtrises
+const SACRIFICE_POINTS = 1;          // v3.19 : +1 point par sacrifice de type maîtrisé (ancien sacrifice global +3 supprimé)
+const OBJECTIVE_MASTERY_CAP = 5;     // v3.19 : facteur d'objectif plafonné à 5 maîtrises (maxMasteries, voir calculations.js)
+const UPGRADED_GOLD_OBJECTIVE_MULT = 10; // v3.19 : objectif Or des types améliorés x10 en plus (simulation SPEC)
 const CONTRACT_VIBE = 0.05;          // récompense du contrat quotidien : +0,05 de vibe
 const CONTRACT_COST_MULT = 20;       // objectif du contrat = 20 x prix de base du produit
 const CONTRACT_PER_MASTERY = 5;      // ... x5 par type maîtrisé (inchangé en v3.18 : le contrat reste décoratif, pas la peine de le durcir)

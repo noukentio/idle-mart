@@ -177,7 +177,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3180"); if(news) news.textContent=t("news3180");
+  const news=$("news3190"); if(news) news.textContent=t("news3190");
   renderTheme();
   // Textes statiques sensibles au spoil (Or v3.12, défis/arbre
   // v3.16.4) : listes « gardés » dynamiques, mises à jour à chaque
@@ -211,7 +211,7 @@ function render(){
 
 // --- Choix de franchise : type, puis spécialisation -------------------
 // Titre de fin de franchise (v3.16.1) : « ⭐ X Signature débloqué ! »
-// posé par endFranchise/sacrificeShops doit survivre au rendu du
+// posé par endFranchise/sacrificeType doit survivre au rendu du
 // choix — avant, renderChoices l'écrasait aussitôt par le titre
 // générique, l'écran semblait ne pas réagir à la validation.
 let chooseTitleOverride=null;
@@ -261,7 +261,7 @@ function renderChoices(){
   const loss=(!S.type && S.typeChoiceAfterHardReset) ? hardResetLoss() : null;
   const sig = lang()+"|"+(chooseTitleOverride||"")+"|"+(S.lockedType||"")+"|"+
     (loss?loss.type+":"+loss.n:"")+"|"+
-    (!S.type ? "type|"+Object.keys(TYPES).map(k=>signatureCount(k)+"/"+(goldVisibleFor(k)?goldCount(k):"-")).join(",")
+    (!S.type ? "type|"+unlockedTypeKeys().map(k=>signatureCount(k)+"/"+(goldVisibleFor(k)?goldCount(k):"-")).join(",")
                       : "spec|"+S.type+"|"+signatureCount(S.type)+"|"+goldCount(S.type)+"|"+(goldVisibleFor(S.type)?1:0)
                         +"|"+(isChallengeRun()?1:0)
                         +(isBazar()?"|"+BAZAR_ITEMS.map((o,i)=>(goldSigned(i)?"G":signed(i)?"S":"-")).join(""):""))
@@ -273,7 +273,7 @@ function renderChoices(){
     // Verrou v3.17 : mention sur l'écran initial (et après
     // sacrifice) — ce choix engage jusqu'à la première maîtrise.
     // Défi à type libre en cours : le type choisi est celui du défi.
-    const lockingChoice=masteredCount()===0 && !isChallengeRun();
+    const lockingChoice=masteredCount()===0 && (S.maxMasteries||0)===0 && !isChallengeRun();
     $("chooseDesc").innerHTML = t("chooseTypeDesc")
       +(lockingChoice ? t("chooseTypeDescLocked") : "")
       // Avertissement v3.17.2 sur l'écran de re-choix après reset
@@ -283,11 +283,20 @@ function renderChoices(){
           {n:loss.n, type:typeLabel(loss.type)}) : "")
       +(S.activeChallenge ? t("chooseTypeDescChallenge",
           {label:challengeText(activeChallengeDef())[0]}) : "");
-    $("typeGrid").innerHTML = Object.entries(TYPES)
+    // Anti-spoil v3.19 : seules les versions améliorées débloquées
+    // par un sacrifice apparaissent ici, après les originales
+    // (difficulté 6-10, étoiles au-delà de l'échelle 1-5).
+    $("typeGrid").innerHTML = unlockedTypeKeys()
+      .map(k=>[k,TYPES[k]])
       .sort((a,b)=>a[1].difficulty-b[1].difficulty).map(([k,ty])=>
       '<button class="type" data-type="'+k+'"><b>'+ty.icon+" "+typeLabel(k)+"</b>"+
-      '<span class="difficulty">'+t("difficulty")+" "+"★".repeat(ty.difficulty)+"☆".repeat(5-ty.difficulty)+
-      " · "+t("diff_"+ty.difficulty)+"</span>"+
+      '<span class="difficulty">'+t("difficulty")+" "
+      +(ty.difficulty<=5
+        ? "★".repeat(ty.difficulty)+"☆".repeat(5-ty.difficulty)
+        : "★★★★★+"+(ty.difficulty-5))
+      +" · "+t("diff_"+ty.difficulty)+"</span>"+
+      (isUpgradedType(k)
+        ? "<span>"+t("upgradedBadge",{mult:ty.objectiveMult})+"</span>" : "")+
       "<span>"+t("profile_"+k)+"</span>"+
       "<span>⭐ "+signatureCount(k)+"/10 "+t("signatureProducts")+
       (goldVisibleFor(k)?" · 🏆 "+goldCount(k)+"/10 "+t("goldProducts"):"")+
@@ -562,17 +571,33 @@ function renderMasteries(){
   // Cache v3.16.1 : reconstruire ce HTML toutes les 100 ms ne sert
   // à rien (il ne change qu'à une Signature/maîtrise) et coûte cher
   // sur téléphone. Même principe pour les objectifs ci-dessous.
-  const sig=lang()+"|"+Object.keys(TYPES).map(k=>signatureCount(k)+"/"+goldCount(k)).join(",")
-    +"|"+(goldRevealed()?1:0);
+  const sig=lang()+"|"+unlockedTypeKeys().map(k=>signatureCount(k)+"/"+goldCount(k)).join(",")
+    +"|"+(goldRevealed()?1:0)+"|"+(isChallengeRun()?1:0);
   if(sig===masteriesSig) return;
-  $("masteries").innerHTML = Object.entries(TYPES).map(([k,ty])=>
-    '<div class="row"><span>'+ty.icon+" "+typeLabel(k)+'</span><span>⭐ '+signatureCount(k)+"/10"+
+  // Anti-spoil v3.19 : une version améliorée n'a pas de ligne tant
+  // qu'elle n'est pas débloquée. Le bouton de sacrifice n'existe
+  // que sur un type original maîtrisé dont la version améliorée
+  // n'est pas encore débloquée, et il annonce ce qu'il débloque.
+  $("masteries").innerHTML = unlockedTypeKeys().map(k=>{
+    const ty=TYPES[k], upgrade=upgradeFor(k);
+    const canSacrifice=upgrade && mastered(k) && !typeUnlocked(upgrade)
+      && !isChallengeRun();
+    return '<div class="row"><span>'+ty.icon+" "+typeLabel(k)+'</span><span>⭐ '+signatureCount(k)+"/10"+
     (goldVisibleFor(k)?" · 🏆 "+goldCount(k)+"/10":"")+
-    (mastered(k)?' · <span class="done">'+t("mastered")+'</span>':"")+"</span></div>").join("")+
-    '<div class="row"><span>'+t("premiumUnlocked")+'</span><b>'+totalSignatures()+"/50</b></div>"+
-    (goldRevealed()
-      ? '<div class="row"><span>'+t("goldUnlocked")+'</span><b>'+totalGold()+"/50</b></div>"
+    (mastered(k)?' · <span class="done">'+t("mastered")+'</span>':"")+"</span></div>"+
+    (canSacrifice
+      ? '<div class="row"><span><small>'+t("sacrificeTypeHint",{
+          icon:TYPES[upgrade].icon, upgrade:typeLabel(upgrade)})+
+        '</small></span><button class="danger" data-sacrifice-type="'+k+'">'+
+        t("sacrificeTypeBtn",{type:typeLabel(k)})+"</button></div>"
       : "");
+  }).join("")+
+    '<div class="row"><span>'+t("premiumUnlocked")+'</span><b>'+totalSignatures()+"/"+premiumTotal()+"</b></div>"+
+    (goldRevealed()
+      ? '<div class="row"><span>'+t("goldUnlocked")+'</span><b>'+totalGold()+"/"+premiumTotal()+"</b></div>"
+      : "");
+  document.querySelectorAll("#masteries [data-sacrifice-type]").forEach(b=>
+    b.addEventListener("click",()=>sacrificeType(b.dataset.sacrificeType)));
   masteriesSig=sig;
 }
 
@@ -696,17 +721,19 @@ function renderSkillTree(){
   }).join("");
   document.querySelectorAll("#skillGrid [data-node]").forEach(b=>
     b.addEventListener("click",()=>{ skillSig=""; buySkillNode(b.dataset.node); }));
-  const btn=$("sacrificeBtn");
-  btn.hidden=!allMastered();
-  btn.textContent=t("sacrificeBtn");
   skillSig=sig;
 }
 
 let goalsSig="";
 function renderGoals(){
-  const sig=lang()+"|"+(treeVisible()?1:0)+"|"+GOALS.map(g=>S.goals[g.id]?1:0).join(""); // révélation arbre incluse (v3.16.3) : le bonus mystère bascule sans rechargement
+  const sig=lang()+"|"+(treeVisible()?1:0)+"|"+(anyUpgradeUnlocked()?1:0)+"|"+GOALS.map(g=>S.goals[g.id]?1:0).join(""); // révélations incluses : bonus mystère et objectifs améliorés basculent sans rechargement
   if(sig===goalsSig) return;
-  $("goals").innerHTML = GOALS.map(g=>
+  // Anti-spoil v3.19 : les objectifs des boutiques améliorées
+  // n'apparaissent qu'après le premier déblocage.
+  $("goals").innerHTML = GOALS
+    .filter(g=>anyUpgradeUnlocked()
+      || (g.id!=="upgraded1" && g.id!=="allUpgradedMastered"))
+    .map(g=>
     '<div class="row"><span>'+(S.goals[g.id]?"✅":"⬜")+" "+goalText(g)[0]+"<br><small>"+goalText(g)[1]+"</small></span>"+
     (S.goals[g.id]?'<span class="done">'+t("permanent")+'</span>':"")+"</div>").join("");
   goalsSig=sig;

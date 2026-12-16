@@ -23,6 +23,7 @@ const STRINGS = {
     masteriesHint:"Maîtriser un type = débloquer ses 10 produits Signature. Ensuite seulement, re-spécialise chaque produit pour sa version Signature Or (prix x12). Terminer le jeu = 50 Signature + 50 Or + défis + arbre complet.",
     masteriesHintMid:"Maîtriser un type = débloquer ses 10 produits Signature. Ensuite seulement, re-spécialise chaque produit pour sa version Signature Or (prix x12). Terminer le jeu = 50 Signature + 50 Or + défis.",
     masteriesHintEarly:"Maîtriser un type = débloquer ses 10 produits Signature. Terminer le jeu = maîtriser les 5 types, soit les 50 produits Signature.",
+    masteriesHintUpgraded:"Maîtriser un type = débloquer ses 10 produits Signature, puis re-spécialiser chaque produit pour sa version Signature Or (prix x12). Les boutiques améliorées débloquées par sacrifice comptent aussi : terminer le jeu = {total} Signature + {total} Or + défis + arbre complet.",
     skillTitle:"🌳 Arbre de compétences",
     goalsTitle:"Objectifs — bonus permanents",
     goalsHint:"Conditions concrètes, bonus définitifs. Une fois débloqués, ils survivent à toutes les relances et aux resets.",
@@ -34,18 +35,26 @@ const STRINGS = {
     settingsHint:"Le reset doux recommence la franchise sans bonus et permet de re-choisir la spécialisation. Le reset dur recommence le magasin et permet de re-choisir le type de boutique — avant la première maîtrise, changer de type fait perdre les Signatures du type abandonné — mais garde {kept}. Supprimer efface tout.",
     keepFranchise:"franchise", keepVibe:"vibe", keepSignatures:"signatures",
     keepGold:"Or", keepChallenges:"défis", keepGoals:"objectifs",
+    keepUpgraded:"boutiques améliorées débloquées",
     keepTree:"arbre", keepTreeFull:"arbre de compétences",
     language:"Langue",
-    footer:"Idle Mart v3.18.0 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
+    footer:"Idle Mart v3.19.0 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
     offline:"🌙 Pendant ton absence ({min} min comptées), la boutique a rapporté {gain} (50 % du rythme normal).", close:"Fermer",
     difficulty:"Difficulté",
     diff_1:"Facile", diff_2:"Douce", diff_3:"Normale", diff_4:"Exigeante", diff_5:"Expert",
+    diff_6:"Très exigeante", diff_7:"Redoutable", diff_8:"Extrême", diff_9:"Cauchemar", diff_10:"Légendaire",
+    upgradedBadge:"✨ Boutique améliorée — objectifs x{mult}, pensée pour l'après-défis",
     profile_boulangerie:"Courbe plate : démarrage doux, revenus réguliers, fin tranquille.",
     profile_epicerie:"Courbe douce : début confortable, croissance régulière.",
     profile_maison:"Courbe équilibrée : ni cadeau, ni mur.",
     profile_quincaillerie:"Courbe raide : début lent, gros articles très rentables.",
     profile_hypermarche:"Courbe exponentielle : démarrage rude, fin explosive.",
-    news3180:"Nouveautés v3.18.0 — rééquilibrage : la vibe de relance passe à +0,02 par article du haut, l'objectif de spécialisation est multiplié par 10 par type maîtrisé, et l'objectif des défis est désormais proportionnel à ton meilleur pic de production (affiché sur chaque carte de défi, figé au lancement). Ta vibe déjà accumulée est conservée.",
+    profile_fleuriste:"Boutique améliorée : courbe presque plate mais niveau bas, objectifs triplés.",
+    profile_librairie:"Boutique améliorée : croissance lente, objectifs x5.",
+    profile_jouets:"Boutique améliorée : démarrage rude, objectifs x7.",
+    profile_animalerie:"Boutique améliorée : courbe raide, objectifs x10.",
+    profile_electronique:"Boutique améliorée : la plus dure, objectifs x15, fin explosive.",
+    news3190:"Nouveautés v3.19.0 — le sacrifice change : sacrifier un type de boutique maîtrisé (bouton dans Maîtrises) réinitialise ses Signatures et son Or, rapporte +1 point de compétence et débloque définitivement une nouvelle boutique beaucoup plus dure, pensée pour l'après-défis. Les autres types, ta vibe, ta franchise, tes défis et ton arbre sont conservés. L'ancien sacrifice global disparaît ; tes points déjà gagnés sont conservés.",
     tabShop:"Boutique", tabProgress:"Progression", tabSkills:"Compétences", tabSettings:"Réglages",
     chooseFirst:"Ouvrir ta première boutique",
     chooseNew:"Créer une nouvelle franchise",
@@ -89,7 +98,8 @@ const STRINGS = {
     premiumUnlocked:"Produits premium débloqués",
     skillPoints:"<b>{n} point{plural} de compétence</b> en réserve. Chaque point non dépensé majore les bonus d'arbre débloqués : actuellement <b>x{factor}</b>. Les valeurs ci-dessous sont les bonus <b>réels</b>. Ordre de dépense libre, 1 point par nœud.",
     unlocked:"débloqué",
-    sacrificeBtn:"Sacrifier ses boutiques (+3 points de compétence, maîtrises et Or réinitialisés)",
+    sacrificeTypeBtn:"Sacrifier {type}",
+    sacrificeTypeHint:"Sacrifice disponible : débloque définitivement {icon} {upgrade}, beaucoup plus dure (+1 point de compétence).",
     permanent:"permanent",
     goalUnlocked:"🎯 Objectif débloqué : {label} — {bonus}",
     noSpecToast:"Franchise sans spécialisation : aucune variante à gagner cette fois.",
@@ -99,9 +109,9 @@ const STRINGS = {
     typeMasteredToast:"🏆 {type} maîtrisée (10/10 Signature) !",
     treeRevealedToast:"🌳 Toutes les maîtrises obtenues : l'arbre de compétences est révélé !",
     nodeUnlockedToast:"🌳 {label} débloqué. Points restants : {n} (bonus d'arbre x{factor}).",
-    sacrificeConfirm:"Sacrifier toutes tes boutiques ? Signatures, Signature Or, maîtrises, vibe et franchise repartent de zéro, en échange de 3 points de compétence. L'arbre, ses points, les défis débloqués et réussis et les points Or déjà gagnés sont conservés.",
-    newStart:"Nouveau départ — créer une franchise",
-    sacrificeToast:"🌳 Boutiques sacrifiées : +3 points de compétence ({n} en réserve).",
+    sacrificeTypeConfirm:"Sacrifier {type} ? Ses 10 Signatures et ses {gold} Signature Or repartent de zéro (tu pourras la re-maîtriser), en échange de +1 point de compétence et du déblocage définitif de {icon} {upgrade} — une boutique beaucoup plus dure, pensée pour l'après-défis. Tes autres types, ta vibe, ta franchise, tes défis et ton arbre sont conservés.",
+    newFranchiseAfterSacrifice:"{icon} {upgrade} débloquée ! Nouvelle franchise",
+    sacrificeTypeToast:"{icon} {upgrade} débloquée définitivement ! +1 point de compétence ({n} en réserve).",
     relaunchConfirm:"Relancer abandonne la spécialisation en cours, sans variante. Continuer ?",
     renamedToast:"Boutique renommée : {name}",
     softResetConfirm:"Reset doux : recommencer cette franchise sans bonus ? {kept} sont gardés.",
@@ -201,6 +211,7 @@ const STRINGS = {
     masteriesHint:"Mastering a type means unlocking its 10 Signature products. Only then, re-specialize each product for its Gold Signature version (price x12). Finishing the game means 50 Signature + 50 Gold + challenges + full tree.",
     masteriesHintMid:"Mastering a type means unlocking its 10 Signature products. Only then, re-specialize each product for its Gold Signature version (price x12). Finishing the game means 50 Signature + 50 Gold + challenges.",
     masteriesHintEarly:"Mastering a type means unlocking its 10 Signature products. Finishing the game means mastering all 5 types, i.e. all 50 Signature products.",
+    masteriesHintUpgraded:"Mastering a type means unlocking its 10 Signature products, then re-specializing each product for its Gold Signature version (price x12). Upgraded shops unlocked by sacrifice count too: finishing the game means {total} Signature + {total} Gold + challenges + full tree.",
     skillTitle:"🌳 Skill tree",
     goalsTitle:"Goals — permanent bonuses",
     goalsHint:"Concrete conditions, permanent bonuses. Once unlocked, they survive every relaunch and reset.",
@@ -212,18 +223,26 @@ const STRINGS = {
     settingsHint:"A soft reset restarts the franchise with no bonus and lets you choose the specialization again. A hard reset restarts the shop and lets you choose the shop type again — before the first mastery, switching type loses the abandoned type's Signatures — but keeps {kept}. Deleting erases everything.",
     keepFranchise:"franchise", keepVibe:"vibe", keepSignatures:"signatures",
     keepGold:"Gold", keepChallenges:"challenges", keepGoals:"goals",
+    keepUpgraded:"unlocked upgraded shops",
     keepTree:"tree", keepTreeFull:"skill tree",
     language:"Language",
-    footer:"Idle Mart v3.18.0 — automatic local save, offline gains at 50% (8 h cap).",
+    footer:"Idle Mart v3.19.0 — automatic local save, offline gains at 50% (8 h cap).",
     offline:"🌙 While you were away ({min} min counted), the shop earned {gain} (50% of the normal rate).", close:"Close",
     difficulty:"Difficulty",
     diff_1:"Easy", diff_2:"Gentle", diff_3:"Normal", diff_4:"Demanding", diff_5:"Expert",
+    diff_6:"Very demanding", diff_7:"Formidable", diff_8:"Extreme", diff_9:"Nightmare", diff_10:"Legendary",
+    upgradedBadge:"✨ Upgraded shop — goals x{mult}, built for after the challenges",
     profile_boulangerie:"Flat curve: soft start, steady income, calm finish.",
     profile_epicerie:"Gentle curve: comfortable start, steady growth.",
     profile_maison:"Balanced curve: no gift, no wall.",
     profile_quincaillerie:"Steep curve: slow start, top items pay off big.",
     profile_hypermarche:"Exponential curve: rough start, explosive finish.",
-    news3180:"What's new in v3.18.0 — rebalancing: relaunch vibe is now +0.02 per top item, the specialization goal is multiplied by 10 per mastered type, and challenge goals are now proportional to your best production peak (shown on each challenge card, frozen at launch). Your accumulated vibe is kept.",
+    profile_fleuriste:"Upgraded shop: nearly flat curve but low level, goals tripled.",
+    profile_librairie:"Upgraded shop: slow growth, goals x5.",
+    profile_jouets:"Upgraded shop: rough start, goals x7.",
+    profile_animalerie:"Upgraded shop: steep curve, goals x10.",
+    profile_electronique:"Upgraded shop: the hardest, goals x15, explosive finish.",
+    news3190:"What's new in v3.19.0 — sacrifice changes: sacrificing a mastered shop type (button in Masteries) resets its Signatures and Gold, earns +1 skill point and permanently unlocks a much harder new shop, built for after the challenges. Your other types, vibe, franchise, challenges and tree are kept. The old global sacrifice is gone; points already earned are kept.",
     tabShop:"Shop", tabProgress:"Progress", tabSkills:"Skills", tabSettings:"Settings",
     chooseFirst:"Open your first shop",
     chooseNew:"Create a new franchise",
@@ -267,7 +286,8 @@ const STRINGS = {
     premiumUnlocked:"Premium products unlocked",
     skillPoints:"<b>{n} skill point{plural}</b> in reserve. Each unspent point boosts unlocked tree bonuses: currently <b>x{factor}</b>. The values below are the <b>real</b> bonuses. Spend in any order, 1 point per node.",
     unlocked:"unlocked",
-    sacrificeBtn:"Sacrifice your shops (+3 skill points, masteries and Gold reset)",
+    sacrificeTypeBtn:"Sacrifice {type}",
+    sacrificeTypeHint:"Sacrifice available: permanently unlocks {icon} {upgrade}, much harder (+1 skill point).",
     permanent:"permanent",
     goalUnlocked:"🎯 Goal unlocked: {label} — {bonus}",
     noSpecToast:"Franchise without specialization: no variant to earn this time.",
@@ -277,9 +297,9 @@ const STRINGS = {
     typeMasteredToast:"🏆 {type} mastered (10/10 Signature)!",
     treeRevealedToast:"🌳 All masteries earned: the skill tree is revealed!",
     nodeUnlockedToast:"🌳 {label} unlocked. Points left: {n} (tree bonuses x{factor}).",
-    sacrificeConfirm:"Sacrifice all your shops? Signatures, Gold Signatures, masteries, vibe and franchise start over from zero, in exchange for 3 skill points. The tree, its points, unlocked and completed challenges and Gold points already earned are kept.",
-    newStart:"New start — create a franchise",
-    sacrificeToast:"🌳 Shops sacrificed: +3 skill points ({n} in reserve).",
+    sacrificeTypeConfirm:"Sacrifice {type}? Its 10 Signatures and {gold} Gold Signatures start over from zero (you can master it again), in exchange for +1 skill point and permanently unlocking {icon} {upgrade} — a much harder shop, built for after the challenges. Your other types, vibe, franchise, challenges and tree are kept.",
+    newFranchiseAfterSacrifice:"{icon} {upgrade} unlocked! New franchise",
+    sacrificeTypeToast:"{icon} {upgrade} permanently unlocked! +1 skill point ({n} in reserve).",
     relaunchConfirm:"Relaunching abandons the current specialization, with no variant. Continue?",
     renamedToast:"Shop renamed: {name}",
     softResetConfirm:"Soft reset: restart this franchise with no bonus? {kept} are kept.",
@@ -370,14 +390,21 @@ const STRINGS = {
 // Noms anglais des types et des 50 articles (le français vit dans data.js).
 const TYPE_LABELS_EN = {
   quincaillerie:"Hardware", epicerie:"Grocery", boulangerie:"Bakery",
-  maison:"Home", hypermarche:"Hypermarket"
+  maison:"Home", hypermarche:"Hypermarket",
+  fleuriste:"Florist", librairie:"Bookshop", jouets:"Toy store",
+  animalerie:"Pet shop", electronique:"Electronics"
 };
 const ITEM_NAMES_EN = {
   quincaillerie:["Nails","Hammer","Screwdriver","Bucket","Ruler","Wrench","Safety goggles","Toolbox","Ladder","Power saw"],
   epicerie:["Market apples","Fresh milk","Aged cheese","Coffee beans","Local honey","Homemade jam","Olive oil","Fine chocolate","Rare spices","Black truffle"],
   boulangerie:["Baguette","Croissant","Pain au chocolat","Brioche","Lemon tart","Éclair","Macarons","Homemade cake","Wedding cake","Golden croissant"],
   maison:["Scented candle","Green plant","Soft cushion","Soft lamp","Designer chair","Oak table","Cosy sofa","Bookshelf","Upright piano","Veranda"],
-  hypermarche:["Shopping cart","Deal of the day","Fresh aisle","Appliances","Toys","Clothing","Drive-through","Shopping arcade","Giant warehouse","Hyper-drive"]
+  hypermarche:["Shopping cart","Deal of the day","Fresh aisle","Appliances","Toys","Clothing","Drive-through","Shopping arcade","Giant warehouse","Hyper-drive"],
+  fleuriste:["Seeds","Bouquet of the day","Red roses","Tulips","Sunflowers","Orchid","Flower crown","Vertical garden","Tropical greenhouse","Eternal flower"],
+  librairie:["Magazine","Paperback novel","Comic book","Illustrated atlas","Bound collection","Rare manuscript","Limited edition","Private library","Secret archive","Golden book"],
+  jouets:["Spinning top","Plush toy","Model train","Board game","Brick castle","Remote-control robot","Mini merry-go-round","Amusement park","Toy factory","Giant plush"],
+  animalerie:["Bird seed","Goldfish","Hamster","Budgerigar","Pedigree cat","Pedigree dog","Reef aquarium","Tropical aviary","Animal shelter","Unicorn"],
+  electronique:["USB cable","Headphones","Pro controller","Retro console","Gaming PC","VR headset","Arcade cabinet","Esports arena","Game studio","Console of the future"]
 };
 const GOALS_EN = {
   rayon25:["Own 10 units of the first item (first x2 milestone)","+10% global production"],
@@ -388,7 +415,9 @@ const GOALS_EN = {
   franchise5:["Open 5 franchise shops","franchise: 0.3% of peak/s per shop instead of 0.2%"],
   signature1:["Unlock a first Signature product","+10% global production"],
   spec1:["Master a shop type (10/10 Signature products)","+15% global production"],
-  allMastered:["Master all 5 shop types (50 Signature products)","reveals the skill tree"]
+  allMastered:["Master all 5 shop types (50 Signature products)","reveals the skill tree"],
+  upgraded1:["Master an upgraded shop (10/10 Signature products)","+15% global production"],
+  allUpgradedMastered:["Master all 5 upgraded shops (50 Signature products)","+25% global production"]
 };
 const NODES_EN = {
   rev_global:["Revenue","Bright sign"], rev_click:["Revenue","Attractive window"],
@@ -424,14 +453,19 @@ function challengesKnown(){
   return typeof challengesVisible==="function" && challengesVisible();
 }
 function treeKnown(){ return typeof treeVisible==="function" && treeVisible(); }
+function upgradedKnown(){
+  return typeof anyUpgradeUnlocked==="function" && anyUpgradeUnlocked();
+}
 function softKept(){
   return keptList([t("keepFranchise"), t("keepVibe"), t("keepSignatures"),
+    upgradedKnown() && t("keepUpgraded"),
     goldKnown() && t("keepGold"),
     challengesKnown() && t("keepChallenges"),
     treeKnown() && t("keepTree")]);
 }
 function hardKept(){
   return keptList([t("keepSignatures"),
+    upgradedKnown() && t("keepUpgraded"),
     goldKnown() && t("keepGold"),
     challengesKnown() && t("keepChallenges"),
     t("keepGoals"),
@@ -490,9 +524,12 @@ function wipeConfirm2Text(){
   return t("wipeConfirm2",{kept:kept});
 }
 function masteriesHintText(){
-  // Trois états : avant l'Or (Early), Or connu mais arbre caché
-  // (Mid, v3.16.4 : l'ancien texte complet nommait l'arbre dès la
-  // 1re maîtrise), arbre révélé (texte complet).
+  // v3.19 : dès qu'une boutique améliorée est débloquée, le texte
+  // de fin suit les compteurs réels (60 à 100) ; avant, aucun
+  // spoil. Sinon trois états : avant l'Or (Early), Or connu mais
+  // arbre caché (Mid), arbre révélé (texte complet).
+  if(upgradedKnown())
+    return t("masteriesHintUpgraded",{total:premiumTotal()});
   if(!goldKnown()) return t("masteriesHintEarly");
   return t(treeKnown() ? "masteriesHint" : "masteriesHintMid");
 }

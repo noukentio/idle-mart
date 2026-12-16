@@ -167,7 +167,8 @@ dans les réglages.
   Récompense **+0,05 de vibe**, réclamable une fois ; non réclamé à
   minuit = perdu, nouveau contrat le lendemain.
 - **Points d'arbre multi-sources** : sacrifice des 5 maîtrises **+3**
-  (au lieu de +1), chaque défi +1, chaque type 10/10 Or +1. L'arbre
+  (au lieu de +1 ; remplacé en v3.19 par le sacrifice par type +1,
+  voir section dédiée), chaque défi +1, chaque type 10/10 Or +1. L'arbre
   est visible dès qu'on détient des points, sans attendre les 5
   maîtrises. Finir le jeu = 50 Signature + 50 Or + 10 défis + arbre
   complet.
@@ -764,7 +765,9 @@ chaque type suivant jusqu'à sa maîtrise).
   l'Or), toast « 🔓 Choix du type débloqué » dans la file de toasts
   existante (après révélation Or/défis débloqués).
 - Sacrifice : maîtrises à zéro, `lockedType` effacé, le prochain
-  type choisi re-verrouille jusqu'à la prochaine première maîtrise.
+  type choisi re-verrouille jusqu'à la prochaine première maîtrise
+  (supersédé en v3.19 : sacrifice par type, choix libre pour
+  toujours après la première maîtrise, voir section dédiée).
 - Migration sans perte : maîtrise déjà obtenue = choix libre ;
   sinon type verrouillé déduit du champ, du type de la franchise
   normale en cours, ou du type comptant le plus de Signatures
@@ -864,3 +867,98 @@ l'option 1, plus le correctif d'objectif de défi :
 - Sauvegarde inchangée de clé, migration sans perte
   (`bestPeakPps` déduit du pic, objectif de défi hérité figé au
   chargement), note de version v3.18.0 FR/EN.
+
+## Boutiques améliorées et sacrifice par type (v3.19.0, décisions d'Alexandre le 2026-12-16)
+
+« Nouveaux types de boutique après sacrifice », « 1 nouveau type par
+sacrifice, 5 sacrifices au total », « un sacrifice débloque la
+version améliorée de la boutique (boulangerie débloque fleuriste par
+exemple) et le fleuriste doit être beaucoup plus dur que la
+boulangerie puisqu'elle arrive après les défis », « sacrifice par
+type maîtrisé, les autres types sont conservés ». Types choisis par
+Alexandre (première vague proposée, sans lien thématique avec les
+originales), par ordre de difficulté des originales :
+
+| Originale | Améliorée | Difficulté | Courbe | Niveau | Objectif × |
+|---|---|---|---|---|---|
+| 🥐 Boulangerie | 🌸 Fleuriste | 6 | 0,98 | 0,60 | 3 |
+| 🥬 Épicerie | 📚 Librairie | 7 | 1,02 | 0,45 | 5 |
+| 🏠 Maison | 🧸 Magasin de jouets | 8 | 1,06 | 0,35 | 7 |
+| 🔧 Quincaillerie | 🐾 Animalerie | 9 | 1,10 | 0,28 | 10 |
+| 🛒 Hypermarché | 🎮 Électronique | 10 | 1,16 | 0,20 | 15 |
+
+- **Sacrifice par type** (remplace l'ancien sacrifice global +3,
+  qui n'avait pas de raison d'être : 16 points pour 9 nœuds).
+  Bouton dans **Maîtrises**, visible seulement sur un type original
+  maîtrisé (10/10 Signature) dont la version améliorée n'est pas
+  encore débloquée, jamais en franchise de défi ; il annonce ce
+  qu'il débloque, confirmation explicite FR/EN. Effets :
+  Signatures et Or **de ce type** réinitialisés (re-maîtrisable
+  ensuite), version améliorée débloquée **définitivement**
+  (`S.unlockedUpgrades`), **+1 point d'arbre**, autres types /
+  vibe / franchise / défis / arbre conservés. Franchise du type
+  sacrifié en cours : elle se termine, retour au choix du type ;
+  franchise d'un autre type : inchangée. Une seule fois par type :
+  re-maîtriser l'originale ne permet pas de re-sacrifier (pas de
+  farm de points) ; le point Or déjà gagné reste gagné.
+- **Types améliorés** : 10 articles FR/EN chacun, façade et thème
+  propres (magenta, sépia, turquoise, olive, indigo), difficulté
+  affichée au choix en étoiles au-delà de l'échelle (★★★★★+1 à +5)
+  avec mention « boutique améliorée — objectifs ×N, pensée pour
+  l'après-défis ». Signatures et Or comme les types normaux (Or
+  verrouillé à la maîtrise du type amélioré, anti-spoil Or par
+  type inchangé), objectif de spécialisation multiplié par le
+  facteur du tableau, objectif Or encore ×10.
+- **Anti-spoil** : une version améliorée n'apparaît nulle part
+  avant le sacrifice de son originale — ni choix de type, ni
+  maîtrises, ni contrat quotidien, ni objectifs, ni textes. Seul
+  le bouton de sacrifice, à la maîtrise, l'annonce. Après
+  déblocage, elle apparaît au choix de franchise comme les autres,
+  après les originales (tri par difficulté).
+- **Cohérence système** :
+  - Compteurs premium dynamiques : /50 au départ, +10 par version
+    débloquée, jusqu'à /100 ; le dénominateur ne spoile rien.
+  - Objectif « maîtriser les 5 types » = les 5 **originales**
+    (inchangé, révèle l'arbre) ; deux objectifs cachés jusqu'au
+    premier déblocage : maîtriser une boutique améliorée (+15 %
+    global), maîtriser les 5 améliorées (+25 % global).
+  - Facteur d'objectif (Signature ×10, Or ×2, contrat ×5, bazar
+    ×2) : suit désormais le **maximum de maîtrises jamais atteint,
+    plafonné à 5** — sacrifier ne fait pas baisser les objectifs,
+    maîtriser les améliorées ne les fait pas exploser, et la route
+    sans sacrifice est inchangée. Les maîtrises améliorées comptent
+    dans `masteredCount`/`maxMasteries` (paliers de défis
+    inchangés : 1/3/5, permanents).
+  - Contrat quotidien : ne cible que des types débloqués ; une
+    version améliorée débloquée peut être ciblée.
+  - Bazar inchangé (articles des 5 originales), verrou de type
+    inchangé avant la première maîtrise — mais après, le choix du
+    type reste libre pour toujours : sacrifier son unique type
+    maîtrisé ne re-verrouille pas sur la version améliorée, qu'on
+    peut reporter après les défis. Perte de Signatures par reset
+    dur inchangée (avant première maîtrise seulement).
+  - Migration sans perte, `SAVE_KEY` inchangée : ancien sacrifice
+    global déjà fait = points conservés, `maxMasteries` 5, aucune
+    version débloquée d'office (re-maîtriser puis sacrifier chaque
+    type) ; déblocage déduit si Signatures/Or/franchise d'un type
+    amélioré existent ; contrat ciblant un type verrouillé
+    invalidé.
+- **Simulation** (joueur greedy quasi-optimal idle, scripts dans
+  `~/workspace/proactivity/idle-mart-v319-sim/`) : route tardive =
+  route v3.18 complète (23,35 h : 5 maîtrises + Or + défis), puis
+  5 sacrifices, maîtrise + Or de chaque améliorée, re-maîtrise +
+  Or des originales : **41,57 h** au total. Chaque améliorée :
+  fleuriste 3,72 h + 39 min d'Or, librairie 3,05 h + 34 min,
+  jouets 2,77 h + 29 min, animalerie 2,70 h + 27 min,
+  électronique 3,18 h + 29 min ; re-maîtrises des originales
+  ~12 min au total (vibe/franchise de fin de partie). Sans le
+  multiplicateur d'objectif, la neige vibe/franchise rendait les
+  améliorées triviales dès la deuxième (total 29,97 h avec ×2
+  uniforme) ; ×3 uniforme par type croissant (3/5/7/10/15) donne
+  un vrai morceau de fin de partie chacune, sans mur. Tenter une
+  améliorée dès son déblocage précoce est possible mais lent
+  (fleuriste ~3 h de maîtrise juste après la boulangerie, son Or
+  est un mur à ce stade : à reporter, le choix du type libre le
+  permet). Points d'arbre : 26 au total (11 défis + 10 types Or +
+  5 sacrifices) pour 9 nœuds — le surplus reste un point ouvert,
+  mais le sacrifice a maintenant sa raison d'être : le déblocage.

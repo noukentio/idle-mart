@@ -78,6 +78,10 @@ function freshState(){
     contract:null,
     // Arbre de compétences (points multi-sources depuis v3.8).
     skillPoints:0, skillTree:{}, sacrifices:0,
+    // Versions améliorées débloquées (v3.19) : {fleuriste:true,…},
+    // permanent — sacrifice du type original maîtrisé, jamais perdu
+    // (ni reset dur, ni re-maîtrise de l'originale).
+    unlockedUpgrades:{},
     goals:{}, buyMode:"1", lang:null, lastSeen:Date.now(),
     // Onglets v3.13 : onglet actif conservé, et palier de défis déjà vu
     // (badge « nouveaux défis » sur l'onglet Progression).

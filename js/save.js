@@ -70,7 +70,19 @@ function load(){
     if(!["fr","en",null].includes(state.lang)) state.lang=null;
     if(typeof state.shopName!=="string" || !state.shopName)
       state.shopName=base.shopName;
+    // Versions améliorées (v3.19) : normalisation + déduction sans
+    // perte — une sauvegarde avec des Signatures/Or d'un type
+    // amélioré, ou une franchise de ce type en cours, l'a débloqué.
+    state.unlockedUpgrades={};
+    for(const k of UPGRADED_TYPE_KEYS){
+      if((parsed.unlockedUpgrades||{})[k]
+         || signatures[k].some(Boolean) || gold[k].some(Boolean)
+         || state.type===k)
+        state.unlockedUpgrades[k]=true;
+    }
     if(state.contract && (!TYPES[state.contract.type]
+       || (UPGRADED_TYPES[state.contract.type]
+           && !state.unlockedUpgrades[state.contract.type])
        || !Number.isInteger(state.contract.item)
        || state.contract.item<0 || state.contract.item>9
        || !Number.isFinite(state.contract.target)))
@@ -90,7 +102,14 @@ function load(){
       .filter(c=>state.challengesDone[c.id] || state.activeChallenge===c.id)
       .map(c=>c.unlockMasteries||0));
     state.maxMasteries=Math.max(parsed.maxMasteries||0, masteredNow,
-      challengeTier, (parsed.sacrifices||0)>0?5:0);
+      challengeTier,
+      // Ancien sacrifice global (avant v3.19, pas de champ
+      // unlockedUpgrades) : il supposait les 5 maîtrises. Un
+      // sacrifice par type v3.19 ne force rien. Les points déjà
+      // gagnés (ancien +3) sont conservés tels quels, et aucune
+      // version améliorée n'est débloquée d'office : le joueur
+      // re-maîtrise puis sacrifie chaque type.
+      ((parsed.sacrifices||0)>0 && !parsed.unlockedUpgrades)?5:0);
     // Migration v3.12 -> v3.13 : onglets. Onglet inconnu -> Boutique
     // (le repli Compétences non révélé est fait au rendu, treeVisible
     // dépendant de S). Palier de défis déjà vu : une ancienne sauvegarde
@@ -172,7 +191,7 @@ function load(){
     // choisir un défi ne consomme pas le re-choix, la perte en
     // attente doit toujours s'appliquer au choix normal suivant.
     state.typeChoiceAfterHardReset=!!parsed.typeChoiceAfterHardReset
-      && masteredNow===0
+      && masteredNow===0 && state.maxMasteries===0
       && (!state.type || state.challengeRun || state.activeChallenge);
     // Type abandonné par le reset dur (v3.17.2) : normalisé, et
     // déduit pour les sauvegardes v3.17.1 posées sur l'écran de
@@ -189,7 +208,9 @@ function load(){
       }
       state.abandonedTypeAfterHardReset=best;
     }
-    if(masteredNow>=1){
+    if(masteredNow>=1 || state.maxMasteries>=1){
+      // v3.19 : choix du type libre pour toujours après la 1re
+      // maîtrise, même si elle a été sacrifiée depuis.
       state.lockedType=null;
       state.typeChoiceAfterHardReset=false;
       state.abandonedTypeAfterHardReset=null;
