@@ -151,7 +151,9 @@ function hardReset(){
   const loss=hardResetLoss();
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
   S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false;
-  S.challengeTimerStarted=false;
+  S.challengeTimerStarted=false; S.challengeObjective=null;
+  // bestPeakPps n'est PAS remis à zéro (v3.18) : l'objectif du
+  // prochain défi reste proportionnel au meilleur pic jamais atteint.
   resetRun(false);
   S.lockedType=null;
   S.typeChoiceAfterHardReset=masteredCount()===0;
@@ -233,8 +235,10 @@ function endFranchise(unlockSignature){
   // défi sous la même contrainte.
   if(!relaunchInChallenge){
     S.challengeRun=false; S.activeChallenge=null; S.challengeStartedAt=0;
-    S.challengeTimerStarted=false;
+    S.challengeTimerStarted=false; S.challengeObjective=null;
   }
+  // Relance dans le même défi : l'objectif figé au lancement (v3.18)
+  // est conservé, comme la contrainte et le chrono.
   // Verrou de type v3.17 : la première maîtrise déverrouille le
   // choix du type (libre à chaque relance ensuite). Tant qu'aucun
   // type n'est maîtrisé, pas d'écran de choix du type : la franchise
@@ -314,6 +318,10 @@ function startChallenge(id){
   if(shopOpen() || isChallengeRun()) return;
   S.activeChallenge=id; S.challengeStartedAt=Date.now();
   S.challengeTimerStarted=false; // chrono express au 1er choix de spécialisation
+  // Objectif proportionnel au pic (v3.18) figé MAINTENANT, au
+  // lancement : c'est le montant affiché sur la carte du défi, il ne
+  // bougera plus (reset doux, relance dans le défi, rechargement).
+  S.challengeObjective=challengeObjectiveFor(ch);
   // Règle stricte v3.16 : la franchise qui démarre est marquée
   // franchise de défi jusqu'à sa fin, même après abandon du défi.
   S.challengeRun=true;
@@ -429,7 +437,9 @@ function sacrificeShops(){
   S.lockedType=null; S.typeChoiceAfterHardReset=false;
   S.abandonedTypeAfterHardReset=null;
   S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false;
-  S.challengeTimerStarted=false;
+  S.challengeTimerStarted=false; S.challengeObjective=null;
+  // bestPeakPps conservé (v3.18) : pas d'objectif de défi trivial
+  // après un sacrifice.
   S.skillPoints+=SACRIFICE_POINTS; S.sacrifices+=1;
   resetRun(false);
   chooseTitleOverride=t("newStart");

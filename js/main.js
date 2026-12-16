@@ -167,6 +167,7 @@ function tick(now){
         if(S.type===contract.type)
           contract.progress=(contract.progress||0)+itemPps(contract.item)*dt;
         S.peakPps=Math.max(S.peakPps,shopPps());
+        S.bestPeakPps=Math.max(S.bestPeakPps||0,S.peakPps); // v3.18 : référence objectif de défi
         checkGoals();
       }
     }

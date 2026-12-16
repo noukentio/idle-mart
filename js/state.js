@@ -43,6 +43,15 @@ function freshState(){
     // Spécialisation de la franchise en cours (choisie à sa création).
     specialization:null, awaitingSpecialization:false, specRevenue:0,
     vibe:0, franchise:0, peakPps:0,
+    // Meilleur pic jamais atteint (v3.18) : référence de l'objectif
+    // de défi proportionnel. Jamais remis à zéro (reset dur et
+    // sacrifice remettent peakPps à zéro, pas celui-ci), sinon
+    // l'objectif deviendrait trivial après un reset.
+    bestPeakPps:0,
+    // Objectif du défi en cours (v3.18), figé au lancement depuis le
+    // meilleur pic du moment : il ne bouge ni au reset doux, ni à la
+    // relance dans le même défi, ni au rechargement.
+    challengeObjective:null,
     signatures:Object.fromEntries(Object.keys(TYPES).map(k=>[k,Array(10).fill(false)])),
     // Signature Or (v3.7) : re-spécialiser un produit Signature, objectif x50.
     gold:Object.fromEntries(Object.keys(TYPES).map(k=>[k,Array(10).fill(false)])),

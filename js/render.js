@@ -177,7 +177,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3175"); if(news) news.textContent=t("news3175");
+  const news=$("news3180"); if(news) news.textContent=t("news3180");
   renderTheme();
   // Textes statiques sensibles au spoil (Or v3.12, défis/arbre
   // v3.16.4) : listes « gardés » dynamiques, mises à jour à chaque
@@ -237,7 +237,13 @@ function challengeChoiceCards(){
       return '<button class="type challengeCard" '+
         (done||locked?"disabled":'data-challenge="'+c.id+'"')+"><b>"+
         (done?"✅":locked?"🔒":"🏅")+" "+challengeText(c)[0]+"</b><span>"+
-        challengeText(c)[1]+"</span><span>"+t("challengeReward")+
+        challengeText(c)[1]+"</span>"+
+        // Objectif proportionnel au pic (v3.18) affiché avant
+        // engagement : c'est ce montant, figé au lancement, qu'il
+        // faudra atteindre en revenus du produit spécialisé.
+        (done||locked?"":"<span>"+t("challengeObjectiveOf",
+          {v:eur(challengeObjectiveFor(c))})+"</span>")+
+        "<span>"+t("challengeReward")+
         " · "+state+"</span></button>";
     }).join("");
 }
@@ -250,7 +256,8 @@ function renderChoices(){
   // badge Progression « nouveaux défis » (cohérence v3.17).
   if(challengesVisible()) S.seenChallengeLevel=challengeMasteryLevel();
   const challengeSig="|ch"+challengeMasteryLevel()+"|"+(S.activeChallenge||"")+"|"+
-    CHALLENGES.map(c=>S.challengesDone[c.id]?1:0).join("");
+    CHALLENGES.map(c=>S.challengesDone[c.id]?1:0).join("")+
+    "|pk"+Math.round(Math.max(S.peakPps||0,S.bestPeakPps||0));
   const loss=(!S.type && S.typeChoiceAfterHardReset) ? hardResetLoss() : null;
   const sig = lang()+"|"+(chooseTitleOverride||"")+"|"+(S.lockedType||"")+"|"+
     (loss?loss.type+":"+loss.n:"")+"|"+
@@ -593,7 +600,9 @@ function renderChallenges(){
         :locked?"🔒 "+t("challengeLocked",{n:c.unlockMasteries})
         :t("challengeTodo");
       return '<div class="row"><span>'+(done?"✅":active?"🏅":locked?"🔒":"⬜")+" <b>"+challengeText(c)[0]+"</b><br><small>"+
-        challengeText(c)[1]+" · "+t("challengeReward")+" · "+state+"</small></span>"+
+        challengeText(c)[1]+" · "+t("challengeReward")+" · "+state+
+        (done||locked?"":' · <span data-challenge-objective="'+c.id+'"></span>')+
+        "</small></span>"+
         // Progression informative (v3.17) : plus de lancement ici,
         // les défis se choisissent sur l'écran de choix de franchise.
         // Seul l'abandon d'un défi en cours reste possible ici.
@@ -606,6 +615,17 @@ function renderChallenges(){
       b.addEventListener("click",abandonChallenge));
     challengesSig=sig;
   }
+  // Objectifs de défi (v3.18) mis à jour sur place : l'aperçu suit
+  // le meilleur pic sans reconstruire la liste (anti-clignotement) ;
+  // pour le défi en cours, c'est l'objectif figé au lancement.
+  document.querySelectorAll("#challengesList [data-challenge-objective]")
+    .forEach(el=>{
+      const c=CHALLENGES.find(x=>x.id===el.dataset.challengeObjective);
+      const v=(S.activeChallenge===c.id && S.challengeObjective>0)
+        ? S.challengeObjective : challengeObjectiveFor(c);
+      const label=t("challengeObjectiveOf",{v:eur(v)});
+      if(el.textContent!==label) el.textContent=label;
+    });
   const info=$("challengeActiveInfo"), ch=activeChallengeDef();
   if(!ch){
     // Franchise de défi abandonnée (règle stricte v3.16) : le

@@ -84,6 +84,18 @@ const GOALS = [
 // les défis faciles du palier 1 (sameFranchise) exigent de rester
 // dans la même franchise — relancer ou reset doux fait perdre le
 // défi et force un reset dur, comme l'abandon.
+// Objectif proportionnel au pic (v3.18) : objectiveCoeff x meilleur
+// pic jamais atteint, figé au lancement (voir js/config.js). Les
+// coefficients diffèrent par défi parce que la contrainte change la
+// part du produit spécialisé dans la production (Sans vibe et le
+// bazar, dont les articles sont les moins chers, ont des coefficients
+// très bas ; Malus extrême concentre les revenus sur le spécialisé).
+// Calibrés par simulation (option 1 : vibe +0,02, objectif x10)
+// pour ~6-12 min au palier de déblocage, défis faits dès le
+// déblocage ; l'express vise ~6 min quasi-optimal pour garder une
+// vraie marge sous sa limite de 10 min. Exception : le bazar garde
+// sa formule propre (assortiment d'articles 1-2, le pic n'a pas de
+// sens pour lui), rehaussée en v3.18 (voir BAZAR_OBJECTIVE_*).
 // Déblocage progressif (v3.11, décision d'Alexandre) : les points de
 // compétence sont réservés au milieu/fin de jeu. unlockMasteries = nombre
 // de types maîtrisés (10/10 Signature) requis ; la liste des défis
@@ -92,22 +104,22 @@ const GOALS = [
 // re-verrouille rien.
 const CHALLENGES = [
   // Palier 1 type maîtrisé : les défis « doux », milieu de jeu.
-  {id:"no_click", label:"Sans clic", desc:"Ni la façade ni le montant ne rapportent rien : que les rayons. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", noClick:true, sameFranchise:true, unlockMasteries:1},
-  {id:"mono", label:"Mono-produit", desc:"Achats limités au produit spécialisé. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", mono:true, sameFranchise:true, unlockMasteries:1},
-  {id:"no_milestones", label:"Sans paliers", desc:"Les bonus de palier x2 sont désactivés. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", noMilestones:true, sameFranchise:true, unlockMasteries:1},
+  {id:"no_click", label:"Sans clic", desc:"Ni la façade ni le montant ne rapportent rien : que les rayons. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", noClick:true, sameFranchise:true, objectiveCoeff:900, unlockMasteries:1},
+  {id:"mono", label:"Mono-produit", desc:"Achats limités au produit spécialisé. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", mono:true, sameFranchise:true, objectiveCoeff:900, unlockMasteries:1},
+  {id:"no_milestones", label:"Sans paliers", desc:"Les bonus de palier x2 sont désactivés. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", noMilestones:true, sameFranchise:true, objectiveCoeff:900, unlockMasteries:1},
   // Palier 3 types maîtrisés.
-  {id:"malus_extreme", label:"Malus extrême", desc:"Les autres produits chutent à x0,05 en spécialisation.", malus:0.05, unlockMasteries:3},
-  {id:"no_signature", label:"Sans Signature", desc:"Les bonus Signature et Or sont désactivés.", noSignature:true, unlockMasteries:3},
-  {id:"no_top", label:"Petits articles", desc:"Interdit d'acheter le dernier article du rayon.", noTop:true, unlockMasteries:3},
-  {id:"double_objective", label:"Objectif doublé", desc:"L'objectif de revenus de spécialisation est doublé.", objectiveMult:2, unlockMasteries:3},
+  {id:"malus_extreme", label:"Malus extrême", desc:"Les autres produits chutent à x0,05 en spécialisation.", malus:0.05, objectiveCoeff:2400, unlockMasteries:3},
+  {id:"no_signature", label:"Sans Signature", desc:"Les bonus Signature et Or sont désactivés.", noSignature:true, objectiveCoeff:175, unlockMasteries:3},
+  {id:"no_top", label:"Petits articles", desc:"Interdit d'acheter le dernier article du rayon.", noTop:true, objectiveCoeff:600, unlockMasteries:3},
+  {id:"double_objective", label:"Objectif doublé", desc:"L'objectif de revenus de spécialisation est doublé.", objectiveMult:2, objectiveCoeff:1800, unlockMasteries:3},
   // Bazar (v3.15, idée d'Alexandre) : type imposé « bazar », les 10
   // articles les moins chers des 5 types. Règle stricte v3.16 :
   // aucun gain de progression, juste le point de défi.
   {id:"bazar", label:"Bazar des bonnes affaires", desc:"Assortiment imposé : les 10 articles les moins chers des 5 types. Tes Signature déjà débloquées s'appliquent, mais aucune nouvelle à gagner, et aucun autre gain de progression : juste le point.", type:"bazar", bazar:true, unlockMasteries:3},
   // Palier 5 types maîtrisés : fin de jeu, avec la révélation de l'arbre.
-  {id:"hyper_no_franchise", label:"Hypermarché sans franchise", desc:"Type imposé, revenu de franchise à zéro.", type:"hypermarche", noFranchise:true, unlockMasteries:5},
-  {id:"bakery_express", label:"Boulangerie express", desc:"Type imposé : valider le prestige en moins de 10 minutes.", type:"boulangerie", timeLimit:600, unlockMasteries:5},
-  {id:"no_vibe", label:"Sans vibe", desc:"La vibe accumulée ne compte pas pendant ce run.", noVibe:true, unlockMasteries:5}
+  {id:"hyper_no_franchise", label:"Hypermarché sans franchise", desc:"Type imposé, revenu de franchise à zéro.", type:"hypermarche", noFranchise:true, objectiveCoeff:900, unlockMasteries:5},
+  {id:"bakery_express", label:"Boulangerie express", desc:"Type imposé : valider le prestige en moins de 10 minutes.", type:"boulangerie", timeLimit:600, objectiveCoeff:1500, unlockMasteries:5},
+  {id:"no_vibe", label:"Sans vibe", desc:"La vibe accumulée ne compte pas pendant ce run.", noVibe:true, objectiveCoeff:20, unlockMasteries:5}
 ];
 
 // Arbre de compétences : points multi-sources (sacrifice +3, défis +1,

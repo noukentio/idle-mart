@@ -404,7 +404,7 @@ description du défi FR/EN).
   = pas de validation possible, défi non réussi ; reset doux ou
   relance pour re-choisir une spécialisation, toujours dans le défi
   (v3.17.4), abandon = reset dur (v3.17.3). **Objectif adapté** (100 × 10 € serait trivial à
-  3 maîtrises) : `50 × prix du rang 7 (2 M€) × 2^(types maîtrisés−3)
+  3 maîtrises) : `2500 × prix du rang 7 (2 M€) × 2^(types maîtrisés−3) (×50 en v3.15, rehaussé ×50 en v3.18 : l'ancien donnait 34 s simulées à 3 maîtrises sous l'option 1, le nouveau ~11 min)
   × (1+vibe)/16`, −30 % avec le nœud « Clientèle fidèle »,
   identique quel que soit l'article spécialisé, affiché honnêtement
   au choix. Calibration par simulation gloutonne idle pur (achat au
@@ -546,10 +546,10 @@ tous les défis et à toutes les fuites de progression.
   Signature/Or **déjà débloquées s'appliquent** pendant le run
   (règle bazar généralisée) ; dépenser des points d'arbre déjà
   détenus reste possible.
-- **Objectif de spécialisation en défi** : objectif Signature
-  normal (100× prix de base ×5^maîtrises ; bazar : sa formule
-  adaptée), **jamais l'objectif Or** même si l'article est déjà
-  Signature. Choix de spécialisation : tous les articles proposés
+- **Objectif de spécialisation en défi** : objectif proportionnel
+  au pic figé au lancement (v3.18, voir section rééquilibrage ;
+  bazar : sa formule propre rehaussée), **jamais l'objectif Or**
+  même si l'article est déjà Signature. Choix de spécialisation : tous les articles proposés
   (déjà Signature/Or compris, leur bonus aide), textes FR/EN
   honnêtes — aucune variante à gagner, juste le point. Boutons
   relance/validation : gains affichés à zéro / mention explicite.
@@ -805,3 +805,62 @@ même jour) :
   aucun défi visible nulle part. Le badge Progression « nouveaux
   défis » s'éteint quand les cartes ont été vues sur l'écran de
   choix comme sur Progression.
+
+## Rééquilibrage (v3.18.0, option 1 choisie par Alexandre le 2026-12-16)
+
+Vérification d'équilibrage du 2026-12-16 (v3.17.5) : début sain,
+mais milieu/fin effondrés — route guidée finie en 8,05 h idle
+contre ~25 h visées, maîtrises 2-5 en 82 s à 3,7 min, défis en
+secondes, arbre complet sans sacrifice. Cause principale : la
+vibe (+0,07/article de tête) montait à 516 (production ×517) et
+le revenu de franchise suivait le pic. Alexandre a choisi
+l'option 1, plus le correctif d'objectif de défi :
+
+- **Vibe de relance/validation : +0,02 par article de tête**
+  (au lieu de +0,07 ; nœud « Réputation » +50 % inchangé). La vibe
+  déjà accumulée dans les sauvegardes est conservée telle quelle.
+- **Objectif de spécialisation Signature : 100 × prix de base
+  ×10 par type déjà maîtrisé** (au lieu de ×5). Objectif Or
+  inchangé (100 × prix ×1200 ×2/maîtrise). Contrat quotidien
+  inchangé (20 × prix ×5/maîtrise, `CONTRACT_PER_MASTERY`).
+- **Objectif de défi proportionnel au pic** : l'ancien objectif
+  dépendant de l'article spécialisé était trivial (article n°1 :
+  5 000 € face à des M€/s de franchise). Désormais objectif =
+  `objectiveCoeff` du défi × **meilleur pic jamais atteint**
+  (`bestPeakPps`, jamais remis à zéro — reset dur et sacrifice ne
+  rendent pas l'objectif trivial ; plancher 100 M/s pour les
+  sauvegardes héritées), ×2 pour Objectif doublé, −30 % avec
+  « Clientèle fidèle ». Même objectif quel que soit l'article
+  spécialisé, **affiché sur la carte du défi avant engagement et
+  figé au lancement** (`challengeObjective`, conservé au reset
+  doux, à la relance dans le défi et au rechargement). Pas de
+  coefficient uniforme : les défis qui retirent un multiplicateur
+  inclus dans le pic (Sans vibe, Sans Signature) ou concentrent
+  les revenus (Malus extrême) ont leurs coefficients, calibrés
+  par simulation sous l'option 1 pour ~6-12 min au déblocage,
+  défis faits dès le déblocage : faciles 900 (8,4-9,7 min),
+  Malus extrême 2400 (6,5 min), Sans Signature 175 (7,2 min),
+  Petits articles 600 (5,7 min), Objectif doublé 1800 ×2
+  (6,2 min), Hypermarché sans franchise 900 (7,5 min),
+  Boulangerie express 1500 (5,8 min quasi-optimal, vraie marge
+  sous la limite de 10 min — 1800 × pic uniforme la rendait
+  impossible à 11,4 min), Sans vibe 20 (9,1 min). **Bazar :
+  formule propre conservée** (le pic n'a pas de sens pour son
+  assortiment 1-2), rehaussée ×50 (`BAZAR_OBJECTIVE_MULT`
+  50 → 2500, ~11 min à 3 maîtrises).
+- **Re-simulation** (joueur greedy quasi-optimal, idle, défis dès
+  le déblocage, arbre dépensé au mieux ; scripts dans
+  `~/workspace/proactivity/idle-mart-v318-sim/`) : route guidée
+  facile → expert **23,35 h** (avant : 8,05 h ; option 1 sans le
+  correctif défis : 22,13 h, les défis valent maintenant ~86 min
+  au total), départ quincaillerie 24,17 h, départ hypermarché
+  verrouillé 24,69 h, clics 2/s : 16,25 h. Début inchangé :
+  1re Signature 49 s (boulangerie) à 3,7 min (hypermarché),
+  1re maîtrise 2,54 h. Répartition : Or boulangerie 8,96 h (le
+  gros morceau, assumé dans l'option 1), maîtrises 2-5 de
+  7,6 min à 2,09 h, phases Or ensuite 35-77 min, vibe finale
+  ~161. Points d'arbre toujours surabondants (16 pour 9 nœuds,
+  7 restants) : le rôle du sacrifice reste le point ouvert.
+- Sauvegarde inchangée de clé, migration sans perte
+  (`bestPeakPps` déduit du pic, objectif de défi hérité figé au
+  chargement), note de version v3.18.0 FR/EN.

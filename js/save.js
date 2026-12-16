@@ -49,6 +49,14 @@ function load(){
     state.money=num(state.money,START_MONEY);
     state.vibe=num(state.vibe,0); state.franchise=num(state.franchise,0);
     state.peakPps=num(state.peakPps,0); state.specRevenue=num(state.specRevenue,0);
+    // Migration v3.18 : meilleur pic jamais atteint (référence de
+    // l'objectif de défi proportionnel) déduit du pic enregistré ;
+    // objectif de défi figé normalisé (null si absent/invalide, le
+    // repli d'affichage recalcule alors l'aperçu). La vibe déjà
+    // accumulée est conservée telle quelle.
+    state.bestPeakPps=Math.max(num(state.bestPeakPps,0),state.peakPps);
+    state.challengeObjective=(Number.isFinite(state.challengeObjective)
+      && state.challengeObjective>0) ? state.challengeObjective : null;
     state.skillPoints=num(state.skillPoints,0); state.sacrifices=num(state.sacrifices,0);
     state.maxMasteries=num(state.maxMasteries,0);
     state.owned=Array.from({length:10},(_,i)=>num((state.owned||[])[i],0));
@@ -118,6 +126,21 @@ function load(){
     state.challengeRun = !!(parsed.challengeRun || state.activeChallenge
       || state.type===BAZAR_TYPE);
     if(!state.type && !state.activeChallenge) state.challengeRun=false;
+    // Défi hérité en cours sans objectif figé (avant v3.18) : on le
+    // fige maintenant, proportionnel au pic, pour qu'il ne bouge
+    // plus ensuite (achat de nœud, rechargement).
+    if(state.activeChallenge && !state.challengeObjective){
+      const ch=CHALLENGES.find(c=>c.id===state.activeChallenge);
+      if(ch) state.challengeObjective=(ch.id==="bazar"
+        ? BAZAR_OBJECTIVE_MULT*COSTS[BAZAR_OBJECTIVE_RANK]
+          *Math.pow(2,masteredNow-3)*(1+state.vibe)/BAZAR_OBJECTIVE_VIBE_REF
+        : (ch.objectiveCoeff||900)
+          *Math.max(state.peakPps,state.bestPeakPps,CHALLENGE_PEAK_FLOOR)
+          *(ch.objectiveMult||1))
+        *(state.skillTree.sig_objectif?0.7:1);
+    }
+    if(!state.activeChallenge && !state.challengeRun)
+      state.challengeObjective=null;
     // Chrono express (v3.17.4) : marqueur normalisé. Sauvegarde
     // héritée sans marqueur mais boutique de défi déjà ouverte
     // (spécialisation choisie) : le chrono court déjà depuis ce

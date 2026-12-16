@@ -264,34 +264,49 @@ function canRelaunch(){
   return isBazar() ? S.owned.slice(5).some(n=>n>=1) : S.owned[9]>=1;
 }
 // Nombre de types maîtrisés (10/10 Signature) : pilote la croissance
-// de l'objectif de spécialisation (x5 par type, plan semaine v3.6).
+// de l'objectif de spécialisation (x10 par type depuis la v3.18).
 function masteredCount(){ return Object.keys(TYPES).filter(mastered).length; }
-function objectiveTargetFor(i){
-  // Bazar (v3.15) : objectif adapté, identique quel que soit
-  // l'article spécialisé — 50 x prix du rang 7, x2 par type maîtrisé
-  // au-delà de 3, x (1+vibe)/16. Calibré par simulation gloutonne
-  // idle pour ~15-30 min de run au palier de déblocage (voir
-  // SPEC-v3.md) ; l'objectif classique sur un article à 10/80 €
-  // serait atteint en quelques secondes. Aucune Signature créditée.
-  if(isBazar())
+// Objectif de défi proportionnel au pic (v3.18) : coefficient du
+// défi x meilleur pic jamais atteint (plancher pour les sauvegardes
+// héritées sans pic), x2 pour Objectif doublé, -30 % avec le nœud
+// « Clientèle fidèle ». Même objectif quel que soit l'article
+// spécialisé — spécialiser l'article n°1 ne le rend plus trivial.
+// Affiché sur la carte du défi avant engagement, figé au lancement
+// dans S.challengeObjective (startChallenge).
+function challengeObjectiveFor(ch){
+  if(!ch) return null;
+  // Bazar : formule propre rehaussée (v3.18), pas le pic — son
+  // assortiment d'articles 1-2 ne peut pas atteindre un objectif
+  // proportionnel à un pic construit sur des articles de tête.
+  if(ch.id==="bazar")
     return BAZAR_OBJECTIVE_MULT*COSTS[BAZAR_OBJECTIVE_RANK]
       *Math.pow(2,masteredCount()-3)*(1+S.vibe)/BAZAR_OBJECTIVE_VIBE_REF
       *(hasNode("sig_objectif") ? 0.7 : 1);
-  const c=activeChallengeDef();
-  // En franchise de défi (règle stricte v3.16), l'objectif est
-  // toujours l'objectif Signature normal, même sur un article déjà
-  // Signature : aucun Or n'est à gagner pendant le run.
-  // Re-spécialiser un produit déjà Signature vise sinon la Signature
-  // Or (verrouillée avant la maîtrise du type, v3.10). Objectif Or calibré
+  const ref=Math.max(S.peakPps||0, S.bestPeakPps||0, CHALLENGE_PEAK_FLOOR);
+  return (ch.objectiveCoeff||900)*ref*(ch.objectiveMult||1)
+    *(hasNode("sig_objectif") ? 0.7 : 1);
+}
+function objectiveTargetFor(i){
+  // Franchise de défi (règle stricte v3.16, bazar inclus) : objectif
+  // proportionnel au pic figé au lancement (v3.18), identique pour
+  // tous les articles, jamais l'objectif Or. Repli sur l'aperçu si
+  // une sauvegarde héritée n'a pas d'objectif figé.
+  if(isChallengeRun()){
+    if(S.challengeObjective>0) return S.challengeObjective;
+    const ch=activeChallengeDef();
+    if(ch) return challengeObjectiveFor(ch);
+    if(isBazar()) return challengeObjectiveFor(CHALLENGES.find(c=>c.id==="bazar"));
+  }
+  // Re-spécialiser un produit déjà Signature vise la Signature Or
+  // (verrouillée avant la maîtrise du type, v3.10). Objectif Or calibré
   // par simulation : x1200 et x2 par type maîtrisé, au lieu du x50 avec
   // x5 par maîtrise qui rendait la route « 50 Signatures puis 50 Or »
-  // interminable (~2,8 jours simulés ; voir SPEC-v3.md).
-  const goldRun = !isChallengeRun() && signed(i) && !goldSigned(i);
+  // interminable (~2,8 jours simulés ; voir SPEC-v3.md). Inchangé en v3.18.
+  const goldRun = signed(i) && !goldSigned(i);
   const masteryFactor = goldRun
     ? GOLD_OBJECTIVE_MULT*Math.pow(GOLD_OBJECTIVE_PER_MASTERY,masteredCount())
     : Math.pow(OBJECTIVE_PER_MASTERY,masteredCount());
   return OBJECTIVE_COST_MULT*COSTS[i]*masteryFactor
-    *((c && c.objectiveMult) ? c.objectiveMult : 1)
     *(hasNode("sig_objectif") ? 0.7 : 1);
 }
 function objectiveTarget(){
@@ -305,7 +320,7 @@ function objectiveReached(){
 // --- Contrat quotidien (v3.9) ------------------------------------------
 // Un contrat par jour, graine déterministe par date locale : même jour,
 // même contrat, aucun serveur. L'objectif suit la progression (x5 par
-// type maîtrisé, comme l'objectif de spécialisation) au moment où le
+// type maîtrisé) au moment où le
 // contrat du jour est généré ; il est ensuite figé dans la sauvegarde.
 function contractDateKey(d){
   d=d||new Date();
@@ -318,7 +333,7 @@ function dailyContractFor(dateKey, masteries){
   const types=Object.keys(TYPES);
   const type=types[Math.floor(rand()*types.length)];
   const item=Math.floor(rand()*10);
-  const target=CONTRACT_COST_MULT*COSTS[item]*Math.pow(OBJECTIVE_PER_MASTERY,masteries||0);
+  const target=CONTRACT_COST_MULT*COSTS[item]*Math.pow(CONTRACT_PER_MASTERY,masteries||0);
   return {date:dateKey, type:type, item:item, target:target, progress:0, claimed:false};
 }
 // Génère le contrat du jour s'il n'existe pas encore (ou si le jour a
