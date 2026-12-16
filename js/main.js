@@ -19,7 +19,7 @@ function applyStaticTexts(){
   $("relaunchBtn").textContent=t("relaunchBtn");
   $("specTitle").textContent=t("specTitle");
   $("masteriesTitle").textContent=t("masteriesTitle");
-  $("masteriesHint").textContent=t(goldRevealed()?"masteriesHint":"masteriesHintEarly"); // anti-spoil Or v3.12
+  $("masteriesHint").textContent=masteriesHintText(); // anti-spoil Or v3.12 + arbre v3.16.4
   $("skillTitle").textContent=t("skillTitle");
   $("contractTitle").textContent=t("contractTitle");
   $("contractHint").textContent=t("contractHint",{vibe:trim(CONTRACT_VIBE)});
@@ -31,10 +31,10 @@ function applyStaticTexts(){
   $("renameInput").placeholder=t("shopNamePlaceholder");
   $("renameInput").setAttribute("aria-label",t("shopNamePlaceholder"));
   $("renameBtn").textContent=t("renameBtn");
-  $("softResetBtn").textContent=t(goldRevealed()?"softResetBtn":"softResetBtnEarly");
-  $("hardResetBtn").textContent=t(goldRevealed()?"hardResetBtn":"hardResetBtnEarly");
+  $("softResetBtn").textContent=softResetBtnText(); // anti-spoil v3.16.4
+  $("hardResetBtn").textContent=hardResetBtnText();
   $("wipeBtn").textContent=t("wipeBtn");
-  $("settingsHint").textContent=t("settingsHint");
+  $("settingsHint").textContent=settingsHintText();
   $("languageLabel").textContent=t("language");
   $("offlineClose").setAttribute("aria-label",t("close"));
   $("footer").textContent=t("footer");
@@ -110,7 +110,7 @@ $("renameBtn").addEventListener("click",()=>{
 });
 $("softResetBtn").addEventListener("click",()=>{
   if(!S.type || S.awaitingSpecialization ||
-     !confirm(t(isChallengeRun()?"softResetConfirmChallenge":"softResetConfirm"))) return;
+     !confirm(isChallengeRun()?t("softResetConfirmChallenge"):softResetConfirmText())) return;
   // Règle stricte v3.16 : le reset doux lève la contrainte du défi
   // (point perdu) mais la franchise reste une franchise de défi
   // jusqu'à sa fin — pas de contournement par reset.
@@ -118,14 +118,14 @@ $("softResetBtn").addEventListener("click",()=>{
   resetRun(false); S.awaitingSpecialization=true; choicesSig=""; save(); render();
 });
 $("hardResetBtn").addEventListener("click",()=>{
-  if(!confirm(t("hardResetConfirm"))) return;
+  if(!confirm(hardResetConfirmText())) return;
   S.vibe=0; S.franchise=0; S.peakPps=0; S.type=null;
   S.activeChallenge=null; S.challengeStartedAt=0; S.challengeRun=false; resetRun(false);
   choicesSig=""; save(); render();
 });
 $("wipeBtn").addEventListener("click",()=>{
   if(!confirm(t("wipeConfirm1"))) return;
-  if(!confirm(t("wipeConfirm2"))) return;
+  if(!confirm(wipeConfirm2Text())) return;
   localStorage.removeItem(SAVE_KEY); const keepLang=S.lang; S=freshState(); S.lang=keepLang;
   choicesSig=""; itemsSig=""; skillSig=""; shelvesSig=""; challengesSig=""; save(); applyStaticTexts(); render();
 });

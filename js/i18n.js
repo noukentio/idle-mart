@@ -19,20 +19,22 @@ const STRINGS = {
     specTitle:"🎯 Spécialisation & Signature",
     masteriesTitle:"Maîtrises",
     masteriesHint:"Maîtriser un type = débloquer ses 10 produits Signature. Ensuite seulement, re-spécialise chaque produit pour sa version Signature Or (prix x12). Terminer le jeu = 50 Signature + 50 Or + défis + arbre complet.",
+    masteriesHintMid:"Maîtriser un type = débloquer ses 10 produits Signature. Ensuite seulement, re-spécialise chaque produit pour sa version Signature Or (prix x12). Terminer le jeu = 50 Signature + 50 Or + défis.",
     masteriesHintEarly:"Maîtriser un type = débloquer ses 10 produits Signature. Terminer le jeu = maîtriser les 5 types, soit les 50 produits Signature.",
     skillTitle:"🌳 Arbre de compétences",
     goalsTitle:"Objectifs — bonus permanents",
     goalsHint:"Conditions concrètes, bonus définitifs. Une fois débloqués, ils survivent à toutes les relances et aux resets.",
     settingsTitle:"Réglages boutique", shopNamePlaceholder:"Nom de la boutique",
     renameBtn:"Renommer la boutique",
-    softResetBtn:"Reset doux (garde franchise, vibe, signatures, Or, défis et arbre)",
-    softResetBtnEarly:"Reset doux (garde franchise, vibe, signatures, défis et arbre)",
-    hardResetBtn:"Reset dur (garde signatures, Or, défis, objectifs et arbre)",
-    hardResetBtnEarly:"Reset dur (garde signatures, défis, objectifs et arbre)",
+    softResetBtn:"Reset doux (garde {kept})",
+    hardResetBtn:"Reset dur (garde {kept})",
     wipeBtn:"Supprimer la sauvegarde",
-    settingsHint:"Le reset doux recommence la franchise sans bonus. Le reset dur recommence le magasin mais garde les signatures, les objectifs et l'arbre de compétences. Supprimer efface tout.",
+    settingsHint:"Le reset doux recommence la franchise sans bonus. Le reset dur recommence le magasin mais garde {kept}. Supprimer efface tout.",
+    keepFranchise:"franchise", keepVibe:"vibe", keepSignatures:"signatures",
+    keepGold:"Or", keepChallenges:"défis", keepGoals:"objectifs",
+    keepTree:"arbre", keepTreeFull:"arbre de compétences",
     language:"Langue",
-    footer:"Idle Mart v3.16.3 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
+    footer:"Idle Mart v3.16.4 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
     offline:"🌙 Pendant ton absence ({min} min comptées), la boutique a rapporté {gain} (50 % du rythme normal).", close:"Fermer",
     difficulty:"Difficulté",
     diff_1:"Facile", diff_2:"Douce", diff_3:"Normale", diff_4:"Exigeante", diff_5:"Expert",
@@ -41,7 +43,7 @@ const STRINGS = {
     profile_maison:"Courbe équilibrée : ni cadeau, ni mur.",
     profile_quincaillerie:"Courbe raide : début lent, gros articles très rentables.",
     profile_hypermarche:"Courbe exponentielle : démarrage rude, fin explosive.",
-    news3163:"Nouveautés v3.16.3 — petit correctif d'affichage dans les objectifs : les récompenses lointaines gardent leur part de mystère.",
+    news3164:"Nouveautés v3.16.4 — petit correctif d'affichage dans les réglages : les systèmes pas encore découverts gardent leur part de mystère.",
     tabShop:"Boutique", tabProgress:"Progression", tabSkills:"Compétences", tabSettings:"Réglages",
     chooseFirst:"Ouvrir ta première boutique",
     chooseNew:"Créer une nouvelle franchise",
@@ -88,10 +90,10 @@ const STRINGS = {
     sacrificeToast:"🌳 Boutiques sacrifiées : +3 points de compétence ({n} en réserve).",
     relaunchConfirm:"Relancer abandonne la spécialisation en cours, sans variante. Continuer ?",
     renamedToast:"Boutique renommée : {name}",
-    softResetConfirm:"Reset doux : recommencer cette franchise sans bonus ? Franchise, vibe, signatures et arbre sont gardés.",
-    hardResetConfirm:"Reset dur : perdre franchise et vibe, garder signatures, objectifs et arbre de compétences ?",
+    softResetConfirm:"Reset doux : recommencer cette franchise sans bonus ? {kept} sont gardés.",
+    hardResetConfirm:"Reset dur : perdre franchise et vibe, garder {kept} ?",
     wipeConfirm1:"Supprimer définitivement la sauvegarde Idle Mart ?",
-    wipeConfirm2:"Vraiment tout effacer, signatures et arbre de compétences compris ?",
+    wipeConfirm2:"Vraiment tout effacer, {kept} ?",
     goldProducts:"produits Signature Or", goldSuffix:" Signature Or", signatureSuffix:" Signature",
     goldRevealToast:"🏆 {type} maîtrisée (10/10 Signature) ! Ses versions Signature Or sont débloquées : re-spécialise chaque produit pour un prix x12.",
     goldObjectiveOf:"Objectif Or : {v} de revenus sur ce produit (Signature Or x{g})",
@@ -170,20 +172,22 @@ const STRINGS = {
     specTitle:"🎯 Specialization & Signature",
     masteriesTitle:"Masteries",
     masteriesHint:"Mastering a type means unlocking its 10 Signature products. Only then, re-specialize each product for its Gold Signature version (price x12). Finishing the game means 50 Signature + 50 Gold + challenges + full tree.",
+    masteriesHintMid:"Mastering a type means unlocking its 10 Signature products. Only then, re-specialize each product for its Gold Signature version (price x12). Finishing the game means 50 Signature + 50 Gold + challenges.",
     masteriesHintEarly:"Mastering a type means unlocking its 10 Signature products. Finishing the game means mastering all 5 types, i.e. all 50 Signature products.",
     skillTitle:"🌳 Skill tree",
     goalsTitle:"Goals — permanent bonuses",
     goalsHint:"Concrete conditions, permanent bonuses. Once unlocked, they survive every relaunch and reset.",
     settingsTitle:"Shop settings", shopNamePlaceholder:"Shop name",
     renameBtn:"Rename the shop",
-    softResetBtn:"Soft reset (keeps franchise, vibe, signatures, Gold, challenges and tree)",
-    softResetBtnEarly:"Soft reset (keeps franchise, vibe, signatures, challenges and tree)",
-    hardResetBtn:"Hard reset (keeps signatures, Gold, challenges, goals and tree)",
-    hardResetBtnEarly:"Hard reset (keeps signatures, challenges, goals and tree)",
+    softResetBtn:"Soft reset (keeps {kept})",
+    hardResetBtn:"Hard reset (keeps {kept})",
     wipeBtn:"Delete the save",
-    settingsHint:"A soft reset restarts the franchise with no bonus. A hard reset restarts the shop but keeps signatures, goals and the skill tree. Deleting erases everything.",
+    settingsHint:"A soft reset restarts the franchise with no bonus. A hard reset restarts the shop but keeps {kept}. Deleting erases everything.",
+    keepFranchise:"franchise", keepVibe:"vibe", keepSignatures:"signatures",
+    keepGold:"Gold", keepChallenges:"challenges", keepGoals:"goals",
+    keepTree:"tree", keepTreeFull:"skill tree",
     language:"Language",
-    footer:"Idle Mart v3.16.3 — automatic local save, offline gains at 50% (8 h cap).",
+    footer:"Idle Mart v3.16.4 — automatic local save, offline gains at 50% (8 h cap).",
     offline:"🌙 While you were away ({min} min counted), the shop earned {gain} (50% of the normal rate).", close:"Close",
     difficulty:"Difficulty",
     diff_1:"Easy", diff_2:"Gentle", diff_3:"Normal", diff_4:"Demanding", diff_5:"Expert",
@@ -192,7 +196,7 @@ const STRINGS = {
     profile_maison:"Balanced curve: no gift, no wall.",
     profile_quincaillerie:"Steep curve: slow start, top items pay off big.",
     profile_hypermarche:"Exponential curve: rough start, explosive finish.",
-    news3163:"What's new in v3.16.3 — small display fix in the goals: distant rewards keep their share of mystery.",
+    news3164:"What's new in v3.16.4 — small display fix in the settings: systems you have not discovered yet keep their share of mystery.",
     tabShop:"Shop", tabProgress:"Progress", tabSkills:"Skills", tabSettings:"Settings",
     chooseFirst:"Open your first shop",
     chooseNew:"Create a new franchise",
@@ -239,10 +243,10 @@ const STRINGS = {
     sacrificeToast:"🌳 Shops sacrificed: +3 skill points ({n} in reserve).",
     relaunchConfirm:"Relaunching abandons the current specialization, with no variant. Continue?",
     renamedToast:"Shop renamed: {name}",
-    softResetConfirm:"Soft reset: restart this franchise with no bonus? Franchise, vibe, signatures and tree are kept.",
-    hardResetConfirm:"Hard reset: lose franchise and vibe, keep signatures, goals and skill tree?",
+    softResetConfirm:"Soft reset: restart this franchise with no bonus? {kept} are kept.",
+    hardResetConfirm:"Hard reset: lose franchise and vibe, keep {kept}?",
     wipeConfirm1:"Permanently delete the Idle Mart save?",
-    wipeConfirm2:"Really erase everything, signatures and skill tree included?",
+    wipeConfirm2:"Really erase everything, {kept} included?",
     goldProducts:"Gold Signature products", goldSuffix:" Gold Signature", signatureSuffix:" Signature",
     goldRevealToast:"🏆 {type} mastered (10/10 Signature)! Its Gold Signature versions are unlocked: re-specialize each product for a x12 price.",
     goldObjectiveOf:"Gold goal: {v} of revenue on this product (Gold Signature x{g})",
@@ -352,6 +356,67 @@ function t(key, vars){
   let s = (STRINGS[lang()]||STRINGS.fr)[key] || STRINGS.fr[key] || key;
   if(vars) for(const k of Object.keys(vars)) s = s.split("{"+k+"}").join(vars[k]);
   return s;
+}
+// Anti-spoil Réglages (v3.16.4, demande d'Alexandre) : les listes
+// « gardés » des resets sont construites dynamiquement selon les
+// révélations — Or (goldRevealed, v3.12), défis (challengesVisible,
+// v3.11 : section apparue à la 1re maîtrise ou défi hérité) et arbre
+// (treeVisible) ne sont nommés qu'une fois connus du joueur. Une
+// seule liste par reset, pas de variantes multipliées par axe.
+function keptList(items){
+  const list=items.filter(Boolean);
+  if(list.length<2) return list.join("");
+  const and=lang()==="en" ? " and " : " et ";
+  return list.slice(0,-1).join(", ")+and+list[list.length-1];
+}
+function goldKnown(){ return typeof goldRevealed==="function" && goldRevealed(); }
+function challengesKnown(){
+  return typeof challengesVisible==="function" && challengesVisible();
+}
+function treeKnown(){ return typeof treeVisible==="function" && treeVisible(); }
+function softKept(){
+  return keptList([t("keepFranchise"), t("keepVibe"), t("keepSignatures"),
+    goldKnown() && t("keepGold"),
+    challengesKnown() && t("keepChallenges"),
+    treeKnown() && t("keepTree")]);
+}
+function hardKept(){
+  return keptList([t("keepSignatures"),
+    goldKnown() && t("keepGold"),
+    challengesKnown() && t("keepChallenges"),
+    t("keepGoals"),
+    treeKnown() && t("keepTree")]);
+}
+function softResetBtnText(){ return t("softResetBtn",{kept:softKept()}); }
+function hardResetBtnText(){ return t("hardResetBtn",{kept:hardKept()}); }
+function settingsHintText(){
+  return t("settingsHint",{kept:keptList([t("keepSignatures"),
+    t("keepGoals"), treeKnown() && t("keepTreeFull")])});
+}
+function softResetConfirmText(){
+  const kept=keptList([t("keepFranchise"), t("keepVibe"),
+    t("keepSignatures"), treeKnown() && t("keepTree")]);
+  return t("softResetConfirm",{kept:kept.charAt(0).toUpperCase()+kept.slice(1)});
+}
+function hardResetConfirmText(){
+  return t("hardResetConfirm",{kept:keptList([t("keepSignatures"),
+    t("keepGoals"), treeKnown() && t("keepTreeFull")])});
+}
+function wipeConfirm2Text(){
+  // Accord FR : « signatures comprises » sans l'arbre,
+  // « signatures et arbre de compétences compris » avec.
+  const kept=treeKnown()
+    ? keptList([t("keepSignatures"), t("keepTreeFull")])
+      +(lang()==="en" ? "" : " compris")
+    : t("keepSignatures")+(lang()==="en" ? "" : " comprises");
+  return t("wipeConfirm2",{kept:kept});
+}
+function masteriesHintText(){
+  // Trois états : avant l'Or (Early), Or connu mais arbre caché
+  // (Mid, v3.16.4 : l'ancien texte complet nommait l'arbre dès la
+  // 1re maîtrise), arbre révélé (texte complet).
+  if(!goldKnown()) return t("masteriesHintEarly");
+  return t(treeKnown() ? "masteriesHint" : "masteriesHintMid");
 }
 function typeLabel(type){
   if(type==="bazar") return t("bazarLabel");

@@ -560,3 +560,22 @@ le texte complet n'apparaît qu'une fois l'arbre révélé. La signature
 de cache du rendu des objectifs inclut l'état de révélation, donc la
 bascule se fait sans rechargement. Aucun autre objectif ne nomme un
 système caché (Or, défis, arbre). Sauvegarde inchangée.
+
+## Anti-spoil Réglages (v3.16.4, demande d'Alexandre 2026-12-16)
+
+Suite de la v3.16.3 : les Réglages nommaient l'arbre (et les défis)
+dès le début. Les listes « gardés » des resets doux/dur, l'aide des
+réglages et les confirmations (reset doux/dur, suppression) sont
+construites dynamiquement selon les révélations : l'Or n'est nommé
+qu'après `goldRevealed()`, les défis qu'une fois leur section
+apparue (`challengesVisible()`, 1re maîtrise ou défi hérité),
+l'arbre qu'après `treeVisible()`. Textes complets d'origine une
+fois tout révélé, FR/EN, bascule à chaque rendu sans rechargement ;
+défauts statiques d'`index.html` = état le plus tôt. Même audit :
+l'aide des maîtrises nommait « arbre complet » dès la 1re maîtrise,
+elle a désormais un état intermédiaire (Or connu, arbre caché).
+Restent assumés : l'aide et les récompenses des défis nomment le
+« point de compétence » dès l'apparition de la section (récompense
+annoncée du défi), et les titres de l'onglet/section Compétences
+vivent dans des éléments `hidden` jusqu'à la révélation.
+Sauvegarde inchangée.
