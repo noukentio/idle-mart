@@ -136,11 +136,12 @@ function applyOfflineGains(){
   const elapsed=(Date.now()-(S.lastSeen||Date.now()))/1000;
   if(elapsed>60){
     const cap=OFFLINE_CAP_HOURS*3600;
-    // v3.16.1 : pendant le choix du type / de la spécialisation, le
-    // revenu de franchise tombe aussi hors-ligne (cohérent avec le
-    // rythme affiché) ; objectif et contrat seulement boutique ouverte.
-    const activeShop=S.type && !S.awaitingSpecialization;
-    const gain=(activeShop?pps():franchisePps())*Math.min(elapsed,cap)*OFFLINE_RATE;
+    // v3.16.5 : fermé sur un écran de choix (type ou
+    // spécialisation), le jeu ne rapporte rien hors-ligne — la
+    // boutique n'est pas ouverte. pps() vaut 0 dans cet état ;
+    // objectif et contrat ne progressent que boutique ouverte.
+    const activeShop=shopOpen();
+    const gain=pps()*Math.min(elapsed,cap)*OFFLINE_RATE;
     if(gain>0){
       S.money+=gain;
       // Règle stricte v3.16 : en franchise de défi, l'argent et

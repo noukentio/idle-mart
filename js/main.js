@@ -65,6 +65,9 @@ $("tabBar").addEventListener("keydown",e=>{
 // Clic des 10 % : façade en Boutique, montant en en-tête compact
 // hors Boutique (v3.13.2). Même action, mêmes règles dans les deux cas.
 function shopClick(e){
+  // Boutique fermée pendant les choix (v3.16.5) : aucun gain, aucun
+  // floater, aucune progression d'objectif ou de contrat au clic.
+  if(!shopOpen()) return;
   if(challengeFlag("noClick")) return; // défi Sans clic, les deux zones
   const v=clickValue(); S.money+=v;
   if(!isChallengeRun()) S.stats.totalEarned+=v; // stats gelées en défi (v3.16)
@@ -140,13 +143,14 @@ function tick(now){
   requestAnimationFrame(tick);
   const dt=Math.min(1,(now-last)/1000); last=now;
   try{
-    const activeShop=S.type && !S.awaitingSpecialization;
-    // Pendant le choix du type / de la spécialisation (v3.16.1), le
-    // revenu de franchise affiché (+X/s) doit réellement tomber :
-    // avant, l'argent restait immobile sur l'écran de choix malgré
-    // le rythme affiché — impression d'écran figé après une
-    // validation de prestige.
-    const gain=(activeShop?pps():franchisePps())*dt;
+    const activeShop=shopOpen();
+    // Pendant le choix du type / de la spécialisation (v3.16.5,
+    // décision d'Alexandre), la boutique n'est pas ouverte : aucun
+    // revenu ne tombe, ni rayons ni franchise. pps() vaut alors 0
+    // et l'affichage annonce honnêtement +0/s, boutique fermée.
+    // (La v3.16.1 créditait le revenu de franchise pendant le
+    // choix ; retiré, le vrai gel était corrigé en v3.16.2.)
+    const gain=pps()*dt;
     S.money+=gain;
     if(activeShop && S.specialization!==null)
       S.specRevenue+=itemPps(S.specialization)*dt;

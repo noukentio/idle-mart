@@ -60,8 +60,12 @@ function renderFacade(){
     $("facadeWindow1").textContent=items[0][1]+" "+items[4][1];
     $("facadeWindow2").textContent=items[5][1]+" "+items[9][1];
   }
-  const caption=challengeFlag("noClick") ? t("clickDisabled")
+  // Boutique fermée pendant les choix (v3.16.5) : façade désactivée
+  // et légende honnête, aucun gain au tap.
+  const caption=!shopOpen() ? t("clickClosed")
+    : challengeFlag("noClick") ? t("clickDisabled")
     : t("clickShop",{v:eur(clickValue())});
+  btn.disabled=!shopOpen();
   $("facadeCaption").textContent=caption;
   btn.setAttribute("aria-label",caption);
 }
@@ -144,16 +148,21 @@ function renderTabs(choosing){
   // conteneur non focusable : la façade reste le seul bouton.
   const line=$("compactLine");
   if(compact){
-    const disabled=challengeFlag("noClick");
+    // Fermée pendant les choix (v3.16.5) : même 🚫 que le défi Sans
+    // clic, libellé explicite, shopClick refuse de toute façon.
+    const closed=!shopOpen(), disabled=closed || challengeFlag("noClick");
     line.setAttribute("role","button");
     line.tabIndex=0;
-    line.setAttribute("aria-label",disabled?t("clickDisabled")
+    line.setAttribute("aria-disabled",disabled?"true":"false");
+    line.setAttribute("aria-label",closed?t("clickClosed")
+      :disabled?t("clickDisabled")
       :t("clickAmount",{v:eur(clickValue())}));
     const hint=disabled?"🚫":"👆 +"+eur(clickValue());
     if($("compactHint").textContent!==hint) $("compactHint").textContent=hint;
   }else{
     line.setAttribute("role","");
     line.tabIndex=-1;
+    line.setAttribute("aria-disabled","false");
     line.setAttribute("aria-label","");
   }
 }
@@ -161,7 +170,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3164"); if(news) news.textContent=t("news3164");
+  const news=$("news3165"); if(news) news.textContent=t("news3165");
   renderTheme();
   // Textes statiques sensibles au spoil (Or v3.12, défis/arbre
   // v3.16.4) : listes « gardés » dynamiques, mises à jour à chaque
@@ -172,13 +181,19 @@ function render(){
   $("settingsHint").textContent=settingsHintText();
   renderFacade();
   $("money").textContent = eur(S.money);
+  // Rythme réellement actif : +0/s pendant les choix (v3.16.5),
+  // décomposition remplacée par la mention « boutique fermée » pour
+  // ne pas laisser croire à un revenu de franchise en cours. Le
+  // nombre de boutiques et la vibe restent affichés (état, pas flux).
   $("pps").textContent = "+"+fmt(pps())+"/s";
-  $("breakdown").textContent =
-    t("shelves")+" +"+fmt(shopPps())+"/s · "+t("franchise")+" +"+fmt(franchisePps())+"/s · "+
-    S.franchise+" "+(S.franchise>1?t("shops"):t("shop"))+" · x"+trim(1+S.vibe)+" vibe"+
-    (S.specialization!==null && S.type ? " · 🎯 "+itemName(S.type,S.specialization) : "");
+  $("breakdown").textContent = shopOpen()
+    ? t("shelves")+" +"+fmt(shopPps())+"/s · "+t("franchise")+" +"+fmt(franchisePps())+"/s · "+
+      S.franchise+" "+(S.franchise>1?t("shops"):t("shop"))+" · x"+trim(1+S.vibe)+" vibe"+
+      (S.specialization!==null && S.type ? " · 🎯 "+itemName(S.type,S.specialization) : "")
+    : t("shopClosed")+" · "+
+      S.franchise+" "+(S.franchise>1?t("shops"):t("shop"))+" · x"+trim(1+S.vibe)+" vibe";
 
-  const choosing = !S.type || S.awaitingSpecialization;
+  const choosing = !shopOpen();
   renderTabs(choosing);
   $("chooseCard").hidden = !choosing;
   $("shopSection").hidden = choosing;

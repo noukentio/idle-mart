@@ -503,10 +503,14 @@ produisaient un écran figé ou immobile, tous corrigés :
 - **Revenu de franchise pendant le choix** : après une validation,
   l'écran de choix affichait « +X/s » (revenu de franchise) mais
   l'argent ne progressait pas — le tick ne créditait que boutique
-  ouverte et spécialisation choisie. Le revenu de franchise tombe
-  désormais aussi pendant le choix du type / de la spécialisation,
-  en jeu et hors-ligne. Le titre « ⭐ X Signature débloqué ! »
-  n'est plus écrasé par le titre générique du choix.
+  ouverte et spécialisation choisie. La v3.16.1 avait alors fait
+  tomber le revenu de franchise aussi pendant le choix du type /
+  de la spécialisation, en jeu et hors-ligne. **Amendé en
+  v3.16.5** (décision d'Alexandre, voir section dédiée ci-dessous) :
+  la boutique n'étant pas ouverte pendant les choix, aucun revenu
+  ne tombe et l'affichage annonce +0/s, boutique fermée. Le titre
+  « ⭐ X Signature débloqué ! » n'est plus écrasé par le titre
+  générique du choix (conservé).
 - **Boucle increvable** : le prochain `requestAnimationFrame` est
   programmé en premier et le tick est contenu par un try/catch ;
   avant, la moindre exception (rendu, sauvegarde) tuait la boucle
@@ -579,3 +583,33 @@ Restent assumés : l'aide et les récompenses des défis nomment le
 annoncée du défi), et les titres de l'onglet/section Compétences
 vivent dans des éléments `hidden` jusqu'à la révélation.
 Sauvegarde inchangée.
+
+## Boutique fermée pendant les choix (v3.16.5, décision d'Alexandre 2026-12-16)
+
+« Pendant le choix de franchise, la boutique n'est pas ouverte,
+elle ne devrait pas pouvoir générer des revenus » — périmètre
+choisi : les deux choix, type puis spécialisation. La v3.16.1
+créditait le revenu de franchise pendant ces écrans (en jeu et
+hors-ligne) pour corriger une impression de gel ; le vrai gel
+était la collision de sélecteur corrigée en v3.16.2, ce revenu
+est donc retiré proprement :
+
+- `shopOpen()` (`js/calculations.js`) = type choisi ET
+  spécialisation choisie ou refusée. `pps()` — le rythme
+  réellement actif — vaut 0 tant que la boutique est fermée ;
+  `shopPps()`/`franchisePps()` restent les composantes théoriques.
+- Tick à gain 0 pendant les deux choix ; gains hors-ligne à 0 si
+  le jeu est fermé sur un écran de choix (pas de bandeau) ; clic
+  façade et clic montant compact sans effet (façade désactivée,
+  hint 🚫, légende « Boutique fermée », aucun floater).
+- Affichage honnête : rythme « +0/s », décomposition remplacée
+  par « ⏸ Boutique fermée — revenus en pause » (nombre de
+  boutiques et vibe toujours affichés : c'est un état, pas un
+  flux), FR/EN.
+- Contrat, objectifs permanents et stats ne progressent pas
+  pendant les choix (déjà le cas, revérifié) ; dès la
+  spécialisation choisie ou refusée, tout repart normalement.
+- Couvre tous les chemins qui mènent à un écran de choix : début
+  de partie, relance, validation du prestige, sacrifice, resets
+  doux/dur, suppression, démarrage de défi (type libre ou imposé,
+  bazar inclus). Sauvegarde inchangée.

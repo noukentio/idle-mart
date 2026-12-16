@@ -189,9 +189,16 @@ function franchisePps(){
   const rate = S.goals.franchise5 ? FRANCHISE_RATE_GOAL : FRANCHISE_RATE;
   return S.franchise * rate * S.peakPps * (hasNode("fr_revenu") ? nodeMult(2) : 1);
 }
-function pps(){ return shopPps()+franchisePps(); }
+// Boutique ouverte (v3.16.5, décision d'Alexandre) : pendant le
+// choix du type puis de la spécialisation, la boutique n'est pas
+// encore ouverte et ne génère aucun revenu — ni rayons, ni
+// franchise, ni clic, ni hors-ligne. shopPps/franchisePps restent
+// les valeurs théoriques des composantes ; pps() est le rythme
+// réellement actif, donc 0 tant que le choix n'est pas terminé.
+function shopOpen(){ return !!S.type && !S.awaitingSpecialization; }
+function pps(){ return shopOpen() ? shopPps()+franchisePps() : 0; }
 function clickValue(){
-  if(challengeFlag("noClick")) return 0;
+  if(!shopOpen() || challengeFlag("noClick")) return 0;
   const share = S.goals.relaunch1 ? 0.15 : 0.10;
   return Math.max(1, pps()*share) * (hasNode("rev_click") ? nodeMult(3) : 1);
 }
