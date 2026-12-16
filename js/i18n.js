@@ -36,7 +36,7 @@ const STRINGS = {
     keepGold:"Or", keepChallenges:"défis", keepGoals:"objectifs",
     keepTree:"arbre", keepTreeFull:"arbre de compétences",
     language:"Langue",
-    footer:"Idle Mart v3.17.4 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
+    footer:"Idle Mart v3.17.5 — sauvegarde automatique locale, gains hors-ligne à 50 % (plafond 8 h).",
     offline:"🌙 Pendant ton absence ({min} min comptées), la boutique a rapporté {gain} (50 % du rythme normal).", close:"Fermer",
     difficulty:"Difficulté",
     diff_1:"Facile", diff_2:"Douce", diff_3:"Normale", diff_4:"Exigeante", diff_5:"Expert",
@@ -45,7 +45,7 @@ const STRINGS = {
     profile_maison:"Courbe équilibrée : ni cadeau, ni mur.",
     profile_quincaillerie:"Courbe raide : début lent, gros articles très rentables.",
     profile_hypermarche:"Courbe exponentielle : démarrage rude, fin explosive.",
-    news3174:"Nouveautés v3.17.4 — le reset doux et la relance ne quittent plus un défi : la relance démarre une nouvelle franchise sous le même défi, contrainte et chrono conservés. Seuls la validation le termine et l'abandon force un reset dur.",
+    news3175:"Nouveautés v3.17.5 — les défis faciles (Sans clic, Mono-produit, Sans paliers) exigent de rester dans la même franchise : relancer ou reset doux fait perdre le défi et force un reset dur.",
     tabShop:"Boutique", tabProgress:"Progression", tabSkills:"Compétences", tabSettings:"Réglages",
     chooseFirst:"Ouvrir ta première boutique",
     chooseNew:"Créer une nouvelle franchise",
@@ -117,7 +117,7 @@ const STRINGS = {
     goldUnlocked:"produits Signature Or débloqués",
     goldTypeToast:"🏆 {type} 10/10 Signature Or : +1 point de compétence ({n} en réserve) !",
     challengesTitle:"🏅 Défis de franchise",
-    challengesHint:"Des franchises à contrainte : réussis-en une en validant un prestige sous la contrainte pour gagner +1 point de compétence (une fois par défi). <b>Un défi ne fait pas progresser</b> : pendant sa franchise, aucune Signature, aucune vibe, aucune boutique de franchise, aucun contrat ni objectif permanent — juste le point. Tes Signature déjà débloquées s'y appliquent. Un défi se choisit sur l'écran de choix de franchise, à la place d'un type de boutique. <b>Abandonner un défi force un reset dur ; le reset doux et la relance, eux, restent dans le défi</b> (contrainte et chrono conservés). D'autres défis se débloquent à 3 puis 5 types maîtrisés.",
+    challengesHint:"Des franchises à contrainte : réussis-en une en validant un prestige sous la contrainte pour gagner +1 point de compétence (une fois par défi). <b>Un défi ne fait pas progresser</b> : pendant sa franchise, aucune Signature, aucune vibe, aucune boutique de franchise, aucun contrat ni objectif permanent — juste le point. Tes Signature déjà débloquées s'y appliquent. Un défi se choisit sur l'écran de choix de franchise, à la place d'un type de boutique. <b>Abandonner un défi force un reset dur ; le reset doux et la relance, eux, restent dans le défi</b> (contrainte et chrono conservés) — <b>sauf les défis faciles, qui exigent de rester dans la même franchise : relancer ou reset doux y fait perdre le défi et force un reset dur</b>. D'autres défis se débloquent à 3 puis 5 types maîtrisés.",
     challengeReward:"+1 point de compétence",
     challengeTodo:"à faire", challengeDoing:"en cours", challengeDone:"réussi",
     challengeLocked:"Débloqué à {n} types maîtrisés",
@@ -126,6 +126,13 @@ const STRINGS = {
     challengeAbandonConfirm:"Abandonner le défi {label} ? Le point est perdu et l'abandon force un reset dur. ",
     challengeStartedToast:"🏅 Défi commencé : {label}. Valide un prestige sous contrainte pour gagner +1 point — aucun autre gain de progression pendant cette franchise.",
     challengeAbandonedToast:"Défi abandonné : {label}. Reset dur forcé : franchise, vibe et pic perdus, retour au choix du type.",
+    challengeSameFranchiseConfirm:"Ce défi ({label}) exige de rester dans la même franchise : {action} fait perdre le défi. Le point est perdu et cela force un reset dur. ",
+    challengeSameFranchiseActionRelaunch:"relancer",
+    challengeSameFranchiseActionSoftReset:"le reset doux",
+    challengeLostToast:"Défi perdu : {label} — contrainte « même franchise » violée. Reset dur forcé : franchise, vibe et pic perdus, retour au choix du type.",
+    relaunchInfoChallengeSameFranchise:"<b>Contrainte « même franchise »</b> : ce défi facile exige de rester dans cette franchise. <b>Relancer fait perdre le défi et force un reset dur</b> (franchise, vibe et pic perdus) : valide le prestige ici pour gagner le point.",
+    specNoneChallengeSameFranchise:"Franchise de défi <b>sans spécialisation</b> : pas de validation possible, le défi ne sera pas réussi, et cette franchise ne rapportera aucun gain de progression. <b>Contrainte « même franchise »</b> : reset doux ou relance fait perdre le défi et force un reset dur.",
+    specChoiceSameFranchise:" <b>Contrainte « même franchise »</b> : ce défi facile exige de rester dans cette franchise — relancer ou reset doux fera perdre le défi et forcera un reset dur.",
     challengeDoneToast:"🏅 Défi réussi : {label} ! +1 point de compétence ({n} en réserve).",
     challengeFailedToast:"⏱️ Défi {label} raté : prestige validé hors délai, pas de point.",
     challengeActiveInfo:"🏅 Défi en cours : <b>{label}</b> — {desc}{timer}",
@@ -206,7 +213,7 @@ const STRINGS = {
     keepGold:"Gold", keepChallenges:"challenges", keepGoals:"goals",
     keepTree:"tree", keepTreeFull:"skill tree",
     language:"Language",
-    footer:"Idle Mart v3.17.4 — automatic local save, offline gains at 50% (8 h cap).",
+    footer:"Idle Mart v3.17.5 — automatic local save, offline gains at 50% (8 h cap).",
     offline:"🌙 While you were away ({min} min counted), the shop earned {gain} (50% of the normal rate).", close:"Close",
     difficulty:"Difficulty",
     diff_1:"Easy", diff_2:"Gentle", diff_3:"Normal", diff_4:"Demanding", diff_5:"Expert",
@@ -215,7 +222,7 @@ const STRINGS = {
     profile_maison:"Balanced curve: no gift, no wall.",
     profile_quincaillerie:"Steep curve: slow start, top items pay off big.",
     profile_hypermarche:"Exponential curve: rough start, explosive finish.",
-    news3174:"What's new in v3.17.4 — soft reset and relaunch no longer leave a challenge: relaunching starts a new franchise under the same challenge, constraint and timer kept. Only validating ends it, and abandoning forces a hard reset.",
+    news3175:"What's new in v3.17.5 — the easy challenges (No click, Single product, No milestones) require staying in the same franchise: relaunching or soft-resetting loses the challenge and forces a hard reset.",
     tabShop:"Shop", tabProgress:"Progress", tabSkills:"Skills", tabSettings:"Settings",
     chooseFirst:"Open your first shop",
     chooseNew:"Create a new franchise",
@@ -287,7 +294,7 @@ const STRINGS = {
     goldUnlocked:"Gold Signature products unlocked",
     goldTypeToast:"🏆 {type} 10/10 Gold Signature: +1 skill point ({n} in reserve)!",
     challengesTitle:"🏅 Franchise challenges",
-    challengesHint:"Constrained franchises: complete one by validating a prestige under the constraint to earn +1 skill point (once per challenge). <b>A challenge does not advance your progression</b>: during its franchise, no Signature, no vibe, no franchise shop, no contract and no permanent goal — just the point. Your already-unlocked Signatures still apply. A challenge is chosen on the franchise choice screen, instead of a shop type. <b>Abandoning a challenge forces a hard reset; soft reset and relaunch stay in the challenge</b> (constraint and timer kept). More challenges unlock at 3 and then 5 mastered types.",
+    challengesHint:"Constrained franchises: complete one by validating a prestige under the constraint to earn +1 skill point (once per challenge). <b>A challenge does not advance your progression</b>: during its franchise, no Signature, no vibe, no franchise shop, no contract and no permanent goal — just the point. Your already-unlocked Signatures still apply. A challenge is chosen on the franchise choice screen, instead of a shop type. <b>Abandoning a challenge forces a hard reset; soft reset and relaunch stay in the challenge</b> (constraint and timer kept) — <b>except the easy challenges, which require staying in the same franchise: relaunching or soft-resetting there loses the challenge and forces a hard reset</b>. More challenges unlock at 3 and then 5 mastered types.",
     challengeReward:"+1 skill point",
     challengeTodo:"to do", challengeDoing:"in progress", challengeDone:"done",
     challengeLocked:"Unlocks at {n} mastered types",
@@ -296,6 +303,13 @@ const STRINGS = {
     challengeAbandonConfirm:"Abandon the {label} challenge? The point is lost and abandoning forces a hard reset. ",
     challengeStartedToast:"🏅 Challenge started: {label}. Validate a prestige under the constraint to earn +1 point — no other progression during this franchise.",
     challengeAbandonedToast:"Challenge abandoned: {label}. Forced hard reset: franchise, vibe and production peak lost, back to choosing your shop type.",
+    challengeSameFranchiseConfirm:"This challenge ({label}) requires staying in the same franchise: {action} loses the challenge. The point is lost and this forces a hard reset. ",
+    challengeSameFranchiseActionRelaunch:"relaunching",
+    challengeSameFranchiseActionSoftReset:"soft-resetting",
+    challengeLostToast:"Challenge lost: {label} — \"same franchise\" constraint broken. Forced hard reset: franchise, vibe and production peak lost, back to choosing your shop type.",
+    relaunchInfoChallengeSameFranchise:"<b>\"Same franchise\" constraint</b>: this easy challenge requires staying in this franchise. <b>Relaunching loses the challenge and forces a hard reset</b> (franchise, vibe and peak lost): validate prestige here to earn the point.",
+    specNoneChallengeSameFranchise:"Challenge franchise <b>without specialization</b>: no validation possible, the challenge will not be completed, and this franchise will earn no progression. <b>\"Same franchise\" constraint</b>: soft-resetting or relaunching loses the challenge and forces a hard reset.",
+    specChoiceSameFranchise:" <b>\"Same franchise\" constraint</b>: this easy challenge requires staying in this franchise — relaunching or soft-resetting will lose the challenge and force a hard reset.",
     challengeDoneToast:"🏅 Challenge complete: {label}! +1 skill point ({n} in reserve).",
     challengeFailedToast:"⏱️ Challenge {label} failed: prestige validated after the deadline, no point.",
     challengeActiveInfo:"🏅 Active challenge: <b>{label}</b> — {desc}{timer}",
@@ -454,6 +468,16 @@ function challengeAbandonConfirmText(ch){
   return t("challengeAbandonConfirm",{label:challengeText(ch)[0]})
     +hardResetConfirmText();
 }
+function challengeSameFranchiseConfirmText(ch,action){
+  // Contrainte « même franchise » (v3.17.5) : relance ou reset doux
+  // pendant un défi facile = défi perdu + reset dur forcé. Même
+  // confirmation complète que l'abandon : conséquences exactes du
+  // reset dur réutilisées (perte franchise/vibe/pic, éléments
+  // gardés, re-choix du type, perte de Signatures sous verrou).
+  return t("challengeSameFranchiseConfirm",
+    {label:challengeText(ch)[0], action:action})
+    +hardResetConfirmText();
+}
 function wipeConfirm2Text(){
   // Accord FR : « signatures comprises » sans l'arbre,
   // « signatures et arbre de compétences compris » avec.
@@ -490,13 +514,13 @@ function goalText(g){
 }
 function nodeText(n){ return lang()==="en" ? NODES_EN[n.id] : [n.branch,n.label]; }
 const CHALLENGES_EN = {
-  no_click:["No click","Neither the facade nor the amount earns anything: shelves only."],
-  mono:["Single product","Purchases limited to the specialized product."],
+  no_click:["No click","Neither the facade nor the amount earns anything: shelves only. Stay in the same franchise: relaunching or soft-resetting loses the challenge."],
+  mono:["Single product","Purchases limited to the specialized product. Stay in the same franchise: relaunching or soft-resetting loses the challenge."],
   malus_extreme:["Extreme penalty","Other products drop to x0.05 while specialized."],
   hyper_no_franchise:["Hypermarket, no franchise","Imposed type, franchise income at zero."],
   bakery_express:["Express bakery","Imposed type: validate prestige in under 10 minutes."],
   no_signature:["No Signature","Signature and Gold bonuses are disabled."],
-  no_milestones:["No milestones","The x2 milestone bonuses are disabled."],
+  no_milestones:["No milestones","The x2 milestone bonuses are disabled. Stay in the same franchise: relaunching or soft-resetting loses the challenge."],
   no_vibe:["No vibe","Accumulated vibe does not count during this run."],
   no_top:["Small items","Buying the last shelf item is forbidden."],
   double_objective:["Doubled goal","The specialization revenue goal is doubled."],

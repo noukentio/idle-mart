@@ -177,7 +177,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3174"); if(news) news.textContent=t("news3174");
+  const news=$("news3175"); if(news) news.textContent=t("news3175");
   renderTheme();
   // Textes statiques sensibles au spoil (Or v3.12, défis/arbre
   // v3.16.4) : listes « gardés » dynamiques, mises à jour à chaque
@@ -316,6 +316,10 @@ function renderChoices(){
           bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus()), mult:trim(signatureMult())});
     // Verrou de type v3.17 : expliquer pourquoi il n'y a pas de
     // choix de type, sans spoiler Or/défis/arbre.
+    // Contrainte « même franchise » (v3.17.5) : annoncée dès l'écran
+    // de spécialisation du défi facile, avant de s'engager.
+    if(challengeFlag("sameFranchise"))
+      $("chooseDesc").innerHTML+=t("specChoiceSameFranchise");
     if(isTypeLocked() && S.type===S.lockedType && !isChallengeRun())
       $("chooseDesc").innerHTML =
         t("typeLockedDesc",{type:typeLabel(S.type),n:signatureCount(S.type)})
@@ -478,7 +482,11 @@ function renderRelaunch(){
     // relance = nouvelle franchise sous le même défi (v3.17.4) ;
     // marque héritée sans défi actif : la relance termine le run.
     if(canRelaunch()){
-      info.innerHTML=t(S.activeChallenge?"relaunchInfoChallenge"
+      // Défi facile « même franchise » (v3.17.5) : relancer fait
+      // perdre le défi, l'info l'annonce avant le clic.
+      info.innerHTML=challengeFlag("sameFranchise")
+        ? t("relaunchInfoChallengeSameFranchise")
+        : t(S.activeChallenge?"relaunchInfoChallenge"
           :"relaunchInfoChallengeLegacy")+
         (S.activeChallenge && S.specialization!==null && !objectiveReached()
           ? t("relaunchAbandonChallenge") : "");
@@ -510,7 +518,8 @@ function renderSpecialization(){
   const bar=$("specBar"), btn=$("validateBtn");
   if(S.specialization===null){
     $("specInfo").innerHTML=isBazar() ? t("specNoneBazar")
-      : isChallengeRun() ? t("specNoneChallenge")
+      : isChallengeRun() ? t(challengeFlag("sameFranchise")
+          ? "specNoneChallengeSameFranchise" : "specNoneChallenge")
       : t("specNone",{type:typeLabel(S.type),n:count,
           mastered:mastered(S.type)?t("typeMastered"):""});
     bar.hidden=true; btn.hidden=true;

@@ -80,6 +80,10 @@ const GOALS = [
 // Signature/Or déjà débloquées s'y appliquent. Sorties durcies
 // (v3.17.3/v3.17.4) : abandonner force un reset dur ; reset doux et
 // relance ne quittent pas le défi (contrainte et chrono conservés).
+// Contrainte « même franchise » (v3.17.5, décision d'Alexandre) :
+// les défis faciles du palier 1 (sameFranchise) exigent de rester
+// dans la même franchise — relancer ou reset doux fait perdre le
+// défi et force un reset dur, comme l'abandon.
 // Déblocage progressif (v3.11, décision d'Alexandre) : les points de
 // compétence sont réservés au milieu/fin de jeu. unlockMasteries = nombre
 // de types maîtrisés (10/10 Signature) requis ; la liste des défis
@@ -88,9 +92,9 @@ const GOALS = [
 // re-verrouille rien.
 const CHALLENGES = [
   // Palier 1 type maîtrisé : les défis « doux », milieu de jeu.
-  {id:"no_click", label:"Sans clic", desc:"Ni la façade ni le montant ne rapportent rien : que les rayons.", noClick:true, unlockMasteries:1},
-  {id:"mono", label:"Mono-produit", desc:"Achats limités au produit spécialisé.", mono:true, unlockMasteries:1},
-  {id:"no_milestones", label:"Sans paliers", desc:"Les bonus de palier x2 sont désactivés.", noMilestones:true, unlockMasteries:1},
+  {id:"no_click", label:"Sans clic", desc:"Ni la façade ni le montant ne rapportent rien : que les rayons. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", noClick:true, sameFranchise:true, unlockMasteries:1},
+  {id:"mono", label:"Mono-produit", desc:"Achats limités au produit spécialisé. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", mono:true, sameFranchise:true, unlockMasteries:1},
+  {id:"no_milestones", label:"Sans paliers", desc:"Les bonus de palier x2 sont désactivés. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", noMilestones:true, sameFranchise:true, unlockMasteries:1},
   // Palier 3 types maîtrisés.
   {id:"malus_extreme", label:"Malus extrême", desc:"Les autres produits chutent à x0,05 en spécialisation.", malus:0.05, unlockMasteries:3},
   {id:"no_signature", label:"Sans Signature", desc:"Les bonus Signature et Or sont désactivés.", noSignature:true, unlockMasteries:3},

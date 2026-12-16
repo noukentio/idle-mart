@@ -100,10 +100,15 @@ document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",(
 }));
 $("relaunchBtn").addEventListener("click",()=>{
   if(!canRelaunch()) return;
-  // Relance en défi (v3.17.4) : nouvelle franchise sous le même
-  // défi, confirmation explicite toujours demandée (même objectif
+  // Relance en défi facile « même franchise » (v3.17.5) : elle fait
+  // perdre le défi et force un reset dur — endFranchise porte la
+  // garde et la confirmation de perte, pas de double confirmation.
+  // Autres défis (v3.17.4) : nouvelle franchise sous le même défi,
+  // confirmation explicite toujours demandée (même objectif
   // atteint : valider rapporterait le point, relancer le diffère).
-  if(S.activeChallenge){
+  if(challengeFlag("sameFranchise")){
+    // rien ici : la garde d'endFranchise confirme et tranche
+  }else if(S.activeChallenge){
     if(!confirm(t("relaunchConfirmChallenge",
       {label:challengeText(activeChallengeDef())[0]}))) return;
   }else if(S.specialization!==null && !objectiveReached() &&
@@ -117,18 +122,9 @@ $("renameBtn").addEventListener("click",()=>{
   const name=$("renameInput").value.trim();
   if(name){ S.shopName=name; save(); render(); toast(t("renamedToast",{name:name})); }
 });
-$("softResetBtn").addEventListener("click",()=>{
-  if(!S.type || S.awaitingSpecialization ||
-     !confirm(isChallengeRun()?t("softResetConfirmChallenge"):softResetConfirmText())) return;
-  // Reset doux en défi (v3.17.4, décision d'Alexandre) : il ne
-  // quitte pas le défi — stocks à zéro et re-choix de
-  // spécialisation, mais défi actif, contrainte appliquée en
-  // continu, marque de franchise de défi et chrono express
-  // conservés. Aucun contournement : l'argent repart au départ,
-  // l'objectif de spécialisation à zéro, aucun gain de progression
-  // (règle stricte v3.16).
-  resetRun(false); S.awaitingSpecialization=true; choicesSig=""; save(); render();
-});
+// Reset doux : logique et gardes dans softReset() (js/actions.js),
+// y compris la perte d'un défi facile « même franchise » (v3.17.5).
+$("softResetBtn").addEventListener("click",softReset);
 $("hardResetBtn").addEventListener("click",()=>{
   if(!confirm(hardResetConfirmText())) return;
   hardReset(); // factorisé dans js/actions.js (partagé avec l'abandon de défi v3.17.3)

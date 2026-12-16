@@ -161,6 +161,12 @@ function hardReset(){
 
 // Fin de franchise commune : relance classique ou validation du prestige.
 function endFranchise(unlockSignature){
+  // Contrainte « même franchise » (v3.17.5) : relancer pendant un
+  // défi facile fait perdre le défi et force un reset dur. Garde
+  // d'action ici même, pas seulement dans le handler du bouton :
+  // tout appel de relance passe par la confirmation de perte.
+  if(!unlockSignature && challengeFlag("sameFranchise"))
+    return loseSameFranchiseChallenge("relaunch");
   const oldType=S.type, spec=S.specialization;
   const wasMastered=mastered(oldType);
   const wasTypeLocked=isTypeLocked(); // v3.17 : pour le toast de déverrouillage
@@ -196,10 +202,12 @@ function endFranchise(unlockSignature){
   // démarre une nouvelle franchise du même type sous le même défi —
   // contrainte et chrono express conservés, aucun gain (règle
   // stricte), défi toujours validable pour le point. Audit par défi
-  // (SPEC-v3.md) : aucune contrainte n'est violée par la relance ou
-  // le reset doux ainsi conservés, donc aucun cas ne fait perdre le
-  // défi ; seule la validation le termine (réussi ou express raté),
-  // et l'abandon explicite force un reset dur (v3.17.3).
+  // (SPEC-v3.md) : aucune contrainte des paliers 3/5 n'est violée
+  // par la relance ou le reset doux ainsi conservés. Exception
+  // v3.17.5 : les défis faciles du palier 1 portent la contrainte
+  // explicite « même franchise » — relance (garde ci-dessus) ou
+  // reset doux (softReset) y fait perdre le défi et force un reset
+  // dur, comme l'abandon explicite (v3.17.3).
   const ch=activeChallengeDef();
   const relaunchInChallenge = !unlockSignature && !!ch;
   let challengeToast=null;
@@ -316,6 +324,43 @@ function startChallenge(id){
   window.scrollTo({top:0,behavior:"smooth"});
   toast(t("challengeStartedToast",{label:challengeText(ch)[0]}));
 }
+// Perte d'un défi facile « même franchise » (v3.17.5, décision
+// d'Alexandre : « Pour les défis faciles, on peut ajouter une
+// contrainte explicite demandant de rester dans la même
+// franchise » ; sanction : « Relance ou reset doux = défi perdu,
+// reset dur forcé »). Confirmation explicite annonçant la perte du
+// défi, du point et les conséquences exactes du reset dur (même
+// texte que l'abandon), annulation = défi intact, confirmation =
+// même hardReset() factorisé. Retourne true si le reset dur a eu
+// lieu.
+function loseSameFranchiseChallenge(action){
+  const ch=activeChallengeDef();
+  if(!ch || !ch.sameFranchise) return false;
+  const actionText=t(action==="relaunch"
+    ? "challengeSameFranchiseActionRelaunch"
+    : "challengeSameFranchiseActionSoftReset");
+  if(!confirm(challengeSameFranchiseConfirmText(ch,actionText)))
+    return false;
+  hardReset();
+  S.activeTab="shop"; save(); render();
+  window.scrollTo({top:0,behavior:"smooth"});
+  toast(t("challengeLostToast",{label:challengeText(ch)[0]}));
+  return true;
+}
+// Reset doux (extrait du handler v3.17.5 pour porter la garde
+// d'action) : même type, stocks à zéro, re-choix de
+// spécialisation. En défi, il ne quitte pas le défi (v3.17.4 :
+// contrainte, marque et chrono conservés) — sauf défi facile
+// « même franchise », où il fait perdre le défi (ci-dessus).
+function softReset(){
+  if(!S.type || S.awaitingSpecialization) return;
+  if(challengeFlag("sameFranchise"))
+    return loseSameFranchiseChallenge("softReset");
+  if(!confirm(isChallengeRun()?t("softResetConfirmChallenge")
+      :softResetConfirmText())) return;
+  resetRun(false); S.awaitingSpecialization=true;
+  choicesSig=""; save(); render();
+}
 function abandonChallenge(){
   const ch=activeChallengeDef();
   if(!ch) return;
@@ -329,7 +374,9 @@ function abandonChallenge(){
   // un contournement de la règle stricte : aucun gain de
   // progression, le point est perdu. Annuler la confirmation laisse
   // le défi intact. Le reset doux et la relance, eux, ne quittent
-  // pas le défi (v3.17.4) : contrainte et chrono conservés.
+  // pas le défi (v3.17.4) : contrainte et chrono conservés — sauf
+  // défi facile « même franchise » (v3.17.5), où ils font perdre le
+  // défi avec le même reset dur forcé.
   if(!confirm(challengeAbandonConfirmText(ch))) return;
   hardReset();
   // Le bouton d'abandon vit dans Progression : basculer sur Boutique

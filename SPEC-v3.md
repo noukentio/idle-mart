@@ -490,13 +490,32 @@ tous les défis et à toutes les fuites de progression.
   spécialisation, confirmation explicite toujours demandée. La
   validation sous contrainte termine le défi (réussi, ou express
   raté hors délai) ; seul l'abandon explicite en sort, au prix du
-  reset dur. **Audit par défi** : aucune contrainte n'est violée
-  par ces deux actions ainsi conservées, donc aucun cas ne fait
-  perdre le défi — Sans clic (les clics reset/relance ne sont pas
-  le clic boutique, façade/montant restent à zéro), Mono-produit
-  (garde d'achat suit la nouvelle spécialisation, stocks et argent
-  repartent à zéro), Sans paliers (multiplicateur et réclamation
-  toujours bloqués), Malus extrême et Objectif doublé (lus depuis
+  reset dur. **Contrainte « même franchise »** (v3.17.5, décision
+  d'Alexandre : « Pour les défis faciles, on peut ajouter une
+  contrainte explicite demandant de rester dans la même
+  franchise » ; sanction choisie : « Relance ou reset doux = défi
+  perdu, reset dur forcé ») : les trois défis faciles du palier 1
+  (Sans clic, Mono-produit, Sans paliers, drapeau `sameFranchise`)
+  portent cette contrainte explicite dans leur description FR/EN
+  (cartes de choix, Progression, écran de spécialisation), visible
+  avant de s'engager. Pendant ces défis, relance et reset doux
+  restent cliquables mais font **perdre le défi** : confirmation
+  explicite (défi et point perdus, conséquences exactes du reset
+  dur comme l'abandon, perte de Signatures si changement de type
+  avant maîtrise), annulation = défi intact, confirmation = même
+  `hardReset()` factorisé. Garde d'action dans `endFranchise`
+  (relance) et `softReset()` (reset doux extrait du handler), pas
+  seulement dans l'UI. Les autres défis (paliers 3 et 5, bazar)
+  gardent le comportement v3.17.4. Défi facile hérité en cours ou
+  déjà réussi : contrainte appliquée pareil (rejouabilité
+  inchangée). **Audit par défi** : hors cette contrainte explicite,
+  aucune contrainte n'est violée par ces deux actions ainsi
+  conservées — Sans clic, Mono-produit et Sans paliers sont
+  désormais perdus par relance/reset doux au titre de la contrainte
+  « même franchise » (leurs contraintes propres resteraient
+  sinon respectées : clic boutique à zéro, garde d'achat suit la
+  spécialisation, paliers toujours bloqués), Malus extrême et
+  Objectif doublé (lus depuis
   le défi actif à chaque calcul, objectif de revenus reparti à
   zéro), Sans Signature (bonus toujours désactivés), Petits
   articles (dernier article toujours interdit ; la relance, qui
