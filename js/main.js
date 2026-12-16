@@ -22,7 +22,7 @@ function applyStaticTexts(){
   $("masteriesHint").textContent=masteriesHintText(); // anti-spoil Or v3.12 + arbre v3.16.4
   $("skillTitle").textContent=t("skillTitle");
   $("contractTitle").textContent=t("contractTitle");
-  $("contractHint").textContent=t("contractHint",{vibe:trim(CONTRACT_VIBE)});
+  $("contractHint").textContent=t(hasNode("row2_contract")?"contractHintRow2":"contractHint",{vibe:trim(contractVibe())});
   $("challengesTitle").textContent=t("challengesTitle");
   $("challengesHint").textContent=t("challengesHint");
   $("goalsTitle").textContent=t("goalsTitle");
@@ -80,11 +80,13 @@ function shopClick(e){
   const moneyEl=$("money");
   moneyEl.classList.remove("pop"); void moneyEl.offsetWidth; moneyEl.classList.add("pop");
   if(S.specialization!==null && pps()>0)
-    S.specRevenue+=v*(itemPps(S.specialization)/pps());
+    S.specRevenue+=specRevenueShare(v); // objectif partagé rangée 2 inclus
   const contract=ensureContract();
   // Règle stricte v3.16 : le contrat ne progresse pas en défi.
-  if(!isChallengeRun() && S.type===contract.type && pps()>0)
-    contract.progress=(contract.progress||0)+v*(itemPps(contract.item)/pps());
+  // Contrat cadre (rangée 2) : progression quel que soit le type.
+  if(!isChallengeRun() && contractCountsCurrentType() && pps()>0)
+    contract.progress=(contract.progress||0)
+      +v*((S.type===contract.type?itemPps(contract.item):shopPps())/pps());
   render();
 }
 $("clickBtn").addEventListener("click",shopClick);
@@ -155,7 +157,7 @@ function tick(now){
     const gain=pps()*dt;
     S.money+=gain;
     if(activeShop && S.specialization!==null)
-      S.specRevenue+=itemPps(S.specialization)*dt;
+      S.specRevenue+=specRevenueRate()*dt; // objectif partagé rangée 2 inclus
     // Règle stricte v3.16 : en franchise de défi, stats, contrat,
     // pic de production et objectifs permanents sont gelés — seuls
     // l'argent et l'objectif de spécialisation progressent.
@@ -163,8 +165,9 @@ function tick(now){
       S.stats.totalEarned+=gain;
       if(activeShop){
         const contract=ensureContract();
-        if(S.type===contract.type)
-          contract.progress=(contract.progress||0)+itemPps(contract.item)*dt;
+        if(contractCountsCurrentType())
+          contract.progress=(contract.progress||0)
+            +(S.type===contract.type?itemPps(contract.item):shopPps())*dt;
         S.peakPps=Math.max(S.peakPps,shopPps());
         S.bestPeakPps=Math.max(S.bestPeakPps||0,S.peakPps); // v3.18 : référence objectif de défi
         checkGoals();

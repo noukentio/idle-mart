@@ -38,6 +38,9 @@ function openShop(type){
   // de défi (type imposé, bazar, ou type libre du défi : exception
   // temporaire, le retour au type verrouillé se fait en fin de défi).
   if(isTypeLocked() && type!==S.lockedType && !isChallengeRun()) return;
+  // Défi Or sans réserve (v3.20) : seuls les types ayant au moins un
+  // article en version Or peuvent être ouverts.
+  if(challengeFlag("goldSpec") && !typeHasGoldArticle(type)) return;
   // Fermeture d'exploit (v3.17.2, décision d'Alexandre) : après un
   // reset dur sous verrou, choisir un type différent du type
   // abandonné efface les Signatures de ce type (et ses éventuels
@@ -87,6 +90,9 @@ function chooseSpecialization(i){
     // Verrou v3.10 : pas de re-spécialisation Or avant la maîtrise du type.
     if(i!==null && signed(i) && !goldUnlocked(S.type)) return;
   }
+  // Défi Or sans réserve (v3.20) : spécialisation Or obligatoire —
+  // pas de refus de spécialisation, pas d'article non-Or.
+  if(challengeFlag("goldSpec") && (i!==9 || !goldSigned(i))) return;
   chooseTitleOverride=null; // le titre de fin de franchise a été lu
   S.specialization=i; S.specRevenue=0; S.awaitingSpecialization=false;
   S.runStartedAt=Date.now();
@@ -216,13 +222,20 @@ function endFranchise(unlockSignature){
   // dur, comme l'abandon explicite (v3.17.3).
   const ch=activeChallengeDef();
   const relaunchInChallenge = !unlockSignature && !!ch;
-  let challengeToast=null;
+  let challengeToast=null, tierRewardToast=null;
   if(ch && !relaunchInChallenge){
     if(unlockSignature && spec!==null){
       const inTime=!ch.timeLimit || (Date.now()-S.challengeStartedAt)<=ch.timeLimit*1000;
       if(inTime && !S.challengesDone[ch.id]){
         S.challengesDone[ch.id]=true; S.skillPoints+=1;
         challengeToast=t("challengeDoneToast",{label:challengeText(ch)[0],n:S.skillPoints});
+        // Récompense de palier (v3.20) : dernier défi du palier
+        // validé = récompense permanente, toast en file après celui
+        // du point (voir file de toasts plus bas).
+        if(tierRewardDone(challengeTierOf(ch)))
+          tierRewardToast=t("challengeTierRewardToast",{
+            tier:t("challengeTier_"+challengeTierOf(ch)),
+            reward:t("challengeTierReward_"+challengeTierOf(ch))});
       }else if(!inTime){
         challengeToast=t("challengeFailedToast",{label:challengeText(ch)[0]});
       }
@@ -283,6 +296,7 @@ function endFranchise(unlockSignature){
   const toasts=[];
   if(strictRun){
     if(challengeToast) toasts.push(challengeToast);
+    if(tierRewardToast) toasts.push(tierRewardToast);
   }else{
     if(goldPoint)
       toasts.push(t("goldTypeToast",{type:typeLabel(oldType),n:S.skillPoints}));
@@ -316,6 +330,9 @@ function startChallenge(id){
   // Garde-fou v3.11 : palier de maîtrises non atteint, pas de démarrage
   // (l'UI masque aussi la carte, mais l'action refuse d'elle-même).
   if(!challengeUnlocked(ch)) return;
+  // Défi Or sans réserve (v3.20) : il faut au moins un article Or
+  // quelque part, sinon aucune spécialisation n'est possible.
+  if(ch.goldSpec && !hasGoldArticle()) return;
   // Garde v3.17 : uniquement depuis un écran de choix (type ou
   // spécialisation, boutique pas encore ouverte), jamais en pleine
   // franchise ni pendant une franchise de défi.
@@ -325,7 +342,9 @@ function startChallenge(id){
   // Objectif proportionnel au pic (v3.18) figé MAINTENANT, au
   // lancement : c'est le montant affiché sur la carte du défi, il ne
   // bougera plus (reset doux, relance dans le défi, rechargement).
-  S.challengeObjective=challengeObjectiveFor(ch);
+  // Défi Or sans réserve : pas d'objectif figé au lancement, il
+  // dépend de l'article Or choisi (objectif Or, objectiveTargetFor).
+  S.challengeObjective=ch.goldSpec ? null : challengeObjectiveFor(ch);
   // Règle stricte v3.16 : la franchise qui démarre est marquée
   // franchise de défi jusqu'à sa fin, même après abandon du défi.
   S.challengeRun=true;
@@ -411,17 +430,23 @@ function claimContract(){
   // du jour est toujours valable).
   if(isChallengeRun()){ toast(t("contractBlockedChallenge")); return; }
   if(!contractReached()) return;
-  S.contract.claimed=true; S.vibe+=CONTRACT_VIBE;
+  S.contract.claimed=true; S.vibe+=contractVibe();
   save(); render();
-  toast(t("contractClaimedToast",{vibe:trim(CONTRACT_VIBE)}));
+  toast(t("contractClaimedToast",{vibe:trim(contractVibe())}));
 }
 
 // --- Arbre de compétences ----------------------------------------------
 function buySkillNode(id){
-  if(S.skillPoints<1 || S.skillTree[id]) return;
-  S.skillPoints-=1; S.skillTree[id]=true;
-  save(); render();
   const node=SKILL_TREE.find(n=>n.id===id);
+  if(!node || S.skillTree[id]) return;
+  // Deuxième rangée (v3.20) : invisible et non achetable avant le
+  // premier sacrifice (anti-spoil), coûts en dizaines/centaines de
+  // points (node.cost), première rangée toujours 1 point.
+  if(node.row===2 && !row2Visible()) return;
+  const cost=nodeCost(node);
+  if(S.skillPoints<cost) return;
+  S.skillPoints-=cost; S.skillTree[id]=true;
+  save(); render();
   toast(t("nodeUnlockedToast",{label:nodeText(node)[1],n:S.skillPoints,
         factor:trim(treeFactor())}));
 }
@@ -433,19 +458,27 @@ function buySkillNode(id){
 // Signatures et SON Or (il pourra être re-maîtrisé), débloque
 // définitivement sa version améliorée, beaucoup plus dure, et
 // rapporte +1 point d'arbre. Les autres types, la vibe, la
-// franchise, les défis et l'arbre sont conservés. Une seule fois
-// par type : une fois la version améliorée débloquée, re-maîtriser
-// l'originale ne permet pas de re-sacrifier (pas de farm de points).
-// Le point Or déjà gagné pour ce type reste gagné.
+// franchise, les défis et l'arbre sont conservés.
+// Maîtrises répétables (v3.20, décisions d'Alexandre : « les
+// maîtrises sont répétables après sacrifice », « re-maîtriser
+// redonne le point d'arbre ») : le cycle sacrifice → re-maîtrise →
+// re-sacrifice est répétable, +1 point à chaque sacrifice, la
+// version améliorée déjà débloquée reste débloquée. Le point Or de
+// type (10/10 Or) est lui aussi répétable : le sacrifice réinitialise
+// l'Or du type, le refaire entièrement redonne son point (choix de
+// cohérence documenté dans la SPEC) — goldPointAwarded du type est
+// donc effacé à chaque sacrifice.
 function sacrificeType(type){
   const upgrade=upgradeFor(type);
-  if(!upgrade || !mastered(type) || typeUnlocked(upgrade)) return;
+  if(!upgrade || !mastered(type)) return;
   if(isChallengeRun()) return; // pas de sacrifice en franchise de défi
-  if(!confirm(t("sacrificeTypeConfirm",{
+  const firstUnlock=!typeUnlocked(upgrade);
+  if(!confirm(t(firstUnlock?"sacrificeTypeConfirm":"sacrificeRepeatConfirm",{
       type:typeLabel(type), icon:TYPES[upgrade].icon,
       upgrade:typeLabel(upgrade), gold:goldCount(type)}))) return;
   S.signatures[type]=Array(10).fill(false);
   S.gold[type]=Array(10).fill(false);
+  if(S.goldPointAwarded) delete S.goldPointAwarded[type];
   if(!S.unlockedUpgrades) S.unlockedUpgrades={};
   S.unlockedUpgrades[upgrade]=true;
   S.skillPoints+=SACRIFICE_POINTS; S.sacrifices+=1;
@@ -460,6 +493,20 @@ function sacrificeType(type){
   choicesSig=""; masteriesSig=""; goalsSig="";
   checkGoals();
   save(); render();
-  toast(t("sacrificeTypeToast",{icon:TYPES[upgrade].icon,
-    upgrade:typeLabel(upgrade), n:S.skillPoints}));
+  if(firstUnlock){
+    // Premier sacrifice : la deuxième rangée et le défi Or sans
+    // réserve se révèlent (anti-spoil levé). Toasts en file, sans
+    // écraser celui du déblocage.
+    const goldCh=CHALLENGES.find(c=>c.id==="gold_no_hoard");
+    const toasts=[t("sacrificeTypeToast",{icon:TYPES[upgrade].icon,
+        upgrade:typeLabel(upgrade), n:S.skillPoints}),
+      t("row2UnlockedToast")];
+    if(goldCh && !S.challengesDone[goldCh.id])
+      toasts.push(t("challengeUnlockedToast",
+        {label:challengeText(goldCh)[0]}));
+    toastQueue(toasts);
+  }else{
+    toast(t("sacrificeRepeatToast",{type:typeLabel(type),
+      n:S.skillPoints}));
+  }
 }

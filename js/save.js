@@ -258,13 +258,13 @@ function save(){
 function applyOfflineGains(){
   const elapsed=(Date.now()-(S.lastSeen||Date.now()))/1000;
   if(elapsed>60){
-    const cap=OFFLINE_CAP_HOURS*3600;
+    const cap=offlineCapHours()*3600; // rangée 2 : 24 h hors défi
     // v3.16.5 : fermé sur un écran de choix (type ou
     // spécialisation), le jeu ne rapporte rien hors-ligne — la
     // boutique n'est pas ouverte. pps() vaut 0 dans cet état ;
     // objectif et contrat ne progressent que boutique ouverte.
     const activeShop=shopOpen();
-    const gain=pps()*Math.min(elapsed,cap)*OFFLINE_RATE;
+    const gain=pps()*Math.min(elapsed,cap)*offlineRate(); // rangée 2 : 100 % hors défi
     if(gain>0){
       S.money+=gain;
       // Règle stricte v3.16 : en franchise de défi, l'argent et
@@ -273,11 +273,12 @@ function applyOfflineGains(){
       if(!isChallengeRun()) S.stats.totalEarned+=gain;
       // La part du produit spécialisé compte pour son objectif de revenus.
       if(activeShop && S.specialization!==null && pps()>0)
-        S.specRevenue+=gain*(itemPps(S.specialization)/pps());
-      if(activeShop && !isChallengeRun() && S.contract && S.type===S.contract.type && pps()>0)
-        S.contract.progress=(S.contract.progress||0)+gain*(itemPps(S.contract.item)/pps());
+        S.specRevenue+=specRevenueShare(gain);
+      if(activeShop && !isChallengeRun() && contractCountsCurrentType() && pps()>0)
+        S.contract.progress=(S.contract.progress||0)
+          +gain*((S.type===S.contract.type?itemPps(S.contract.item):shopPps())/pps());
       const el=$("offline"); el.hidden=false;
-      $("offlineText").textContent=t("offline",{min:Math.round(Math.min(elapsed,cap)/60),gain:eur(gain)});
+      $("offlineText").textContent=t("offline",{min:Math.round(Math.min(elapsed,cap)/60),gain:eur(gain),rate:Math.round(offlineRate()*100)});
     }
   }
 }

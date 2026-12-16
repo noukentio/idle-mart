@@ -16,6 +16,11 @@ function toast(msg){
   const el=$("toast"); el.textContent=msg; el.classList.add("show");
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),3600);
 }
+// File de toasts : aucun n'écrase l'autre (3,8 s d'intervalle).
+function toastQueue(msgs){
+  msgs.forEach((msg,i)=> i===0 ? toast(msg)
+    : setTimeout(()=>toast(msg), i*3800));
+}
 
 // Thème de page (v3.14) : les accents CSS suivent la couleur du type
 // de boutique en cours (body[data-theme], palettes dans style.css —
@@ -177,7 +182,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3190"); if(news) news.textContent=t("news3190");
+  const news=$("news3200"); if(news) news.textContent=t("news3200");
   renderTheme();
   // Textes statiques sensibles au spoil (Or v3.12, défis/arbre
   // v3.16.4) : listes « gardés » dynamiques, mises à jour à chaque
@@ -229,20 +234,29 @@ let choicesSig="";
 function challengeChoiceCards(){
   if(!challengesVisible() || S.activeChallenge || isChallengeRun()) return "";
   return '<div class="choiceSectionTitle">'+t("challengeChoiceTitle")+"</div>"+
-    CHALLENGES.map(c=>{
+    // Anti-spoil v3.20 : le défi Or sans réserve n'apparaît qu'à son
+    // déblocage (premier sacrifice), pas en carte verrouillée avant.
+    CHALLENGES.filter(c=>!c.unlockUpgrade || challengeUnlocked(c)).map(c=>{
       const done=!!S.challengesDone[c.id], locked=!challengeUnlocked(c);
+      // Défi Or sans réserve : débloqué mais aucun article Or
+      // disponible (ex. seul type Or sacrifié) = pas lançable.
+      const noGold=c.goldSpec && !done && !hasGoldArticle();
       const state=done?t("challengeDone")
         :locked?"🔒 "+t("challengeLocked",{n:c.unlockMasteries})
+        :noGold?"🔒 "+t("challengeGoldNeedGold")
         :t("challengeStartHere");
       return '<button class="type challengeCard" '+
-        (done||locked?"disabled":'data-challenge="'+c.id+'"')+"><b>"+
-        (done?"✅":locked?"🔒":"🏅")+" "+challengeText(c)[0]+"</b><span>"+
+        (done||locked||noGold?"disabled":'data-challenge="'+c.id+'"')+"><b>"+
+        (done?"✅":locked||noGold?"🔒":"🏅")+" "+challengeText(c)[0]+"</b><span>"+
         challengeText(c)[1]+"</span>"+
         // Objectif proportionnel au pic (v3.18) affiché avant
         // engagement : c'est ce montant, figé au lancement, qu'il
-        // faudra atteindre en revenus du produit spécialisé.
-        (done||locked?"":"<span>"+t("challengeObjectiveOf",
-          {v:eur(challengeObjectiveFor(c))})+"</span>")+
+        // faudra atteindre en revenus du produit spécialisé. Défi Or
+        // sans réserve : l'objectif dépend de l'article Or choisi.
+        (done||locked?"":c.goldSpec
+          ?"<span>"+t("challengeObjectiveGold")+"</span>"
+          :"<span>"+t("challengeObjectiveOf",
+            {v:eur(challengeObjectiveFor(c))})+"</span>")+
         "<span>"+t("challengeReward")+
         " · "+state+"</span></button>";
     }).join("");
@@ -287,6 +301,9 @@ function renderChoices(){
     // par un sacrifice apparaissent ici, après les originales
     // (difficulté 6-10, étoiles au-delà de l'échelle 1-5).
     $("typeGrid").innerHTML = unlockedTypeKeys()
+      // Défi Or sans réserve (v3.20) : seuls les types ayant un
+      // article Or sont proposés.
+      .filter(k=>!challengeFlag("goldSpec") || typeHasGoldArticle(k))
       .map(k=>[k,TYPES[k]])
       .sort((a,b)=>a[1].difficulty-b[1].difficulty).map(([k,ty])=>
       '<button class="type" data-type="'+k+'"><b>'+ty.icon+" "+typeLabel(k)+"</b>"+
@@ -322,7 +339,10 @@ function renderChoices(){
     // Franchise de défi (règle stricte v3.16, bazar inclus) : texte
     // honnête — aucune variante à gagner, juste le point éventuel,
     // variante anti-spoil Or par principe v3.12.
-    $("chooseDesc").innerHTML = isBazar()
+    $("chooseDesc").innerHTML = challengeFlag("goldSpec")
+      ? t("specChoiceDescGoldChallenge",{
+          bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus())})
+      : isBazar()
       ? t(goldRevealed()?"specChoiceDescBazar":"specChoiceDescBazarEarly",{
           bonus:Math.round((SPEC_BONUS-1)*100), malus:trim(specMalus())})
       : isChallengeRun()
@@ -341,12 +361,17 @@ function renderChoices(){
         t("typeLockedDesc",{type:typeLabel(S.type),n:signatureCount(S.type)})
         +$("chooseDesc").innerHTML;
     $("typeGrid").innerHTML =
+      // Défi Or sans réserve (v3.20) : pas de refus de
+      // spécialisation, seuls les articles Or sont proposés.
+      (challengeFlag("goldSpec") ? "" :
       '<button class="type" data-spec="none"><b>'+t("noSpec")+'</b><span>'+
-        t(isChallengeRun()?"noSpecDescChallenge":"noSpecDesc")+'</span></button>'+
+        t(isChallengeRun()?"noSpecDescChallenge":"noSpecDesc")+'</span></button>')+
       COSTS.map((_,i)=>{
+        if(challengeFlag("goldSpec") && (i!==9 || !goldSigned(i))) return "";
         // Franchise de défi (bazar inclus) : les 10 articles sont
         // proposés, même déjà Signature/Or (bonus conservé, rien de
-        // nouveau crédité, objectif Signature normal — jamais Or).
+        // nouveau crédité, objectif Signature normal — jamais Or,
+        // sauf le défi Or sans réserve ci-dessus).
         if(!isChallengeRun() && !isBazar()){
           if(goldSigned(i)) return "";
           // Anti-spoil v3.12 : avant la maîtrise du type, un produit déjà
@@ -357,7 +382,7 @@ function renderChoices(){
         }
         return '<button class="type" data-spec="'+i+'"><b>'+slotIcon(i)+" "+itemName(S.type,i)+
           (goldSigned(i)?" 🏆":signed(i)?" ⭐":"")+'</b>'+originTag(i)+'<span>'+
-          (!isChallengeRun() && !isBazar() && signed(i)
+          ((challengeFlag("goldSpec") || (!isChallengeRun() && !isBazar() && signed(i)))
             ? t("goldObjectiveOf",{v:eur(objectiveTargetFor(i)),g:trim(goldMult())})
             : t("objectiveOf",{v:eur(objectiveTargetFor(i))}))+
           "</span></button>";
@@ -575,19 +600,21 @@ function renderMasteries(){
     +"|"+(goldRevealed()?1:0)+"|"+(isChallengeRun()?1:0);
   if(sig===masteriesSig) return;
   // Anti-spoil v3.19 : une version améliorée n'a pas de ligne tant
-  // qu'elle n'est pas débloquée. Le bouton de sacrifice n'existe
-  // que sur un type original maîtrisé dont la version améliorée
-  // n'est pas encore débloquée, et il annonce ce qu'il débloque.
+  // qu'elle n'est pas débloquée. Le bouton de sacrifice existe sur
+  // tout type original maîtrisé (v3.20 : répétable après
+  // re-maîtrise, +1 point à chaque fois) et annonce ce qu'il donne :
+  // déblocage la première fois, point répétable ensuite.
   $("masteries").innerHTML = unlockedTypeKeys().map(k=>{
     const ty=TYPES[k], upgrade=upgradeFor(k);
-    const canSacrifice=upgrade && mastered(k) && !typeUnlocked(upgrade)
-      && !isChallengeRun();
+    const canSacrifice=upgrade && mastered(k) && !isChallengeRun();
     return '<div class="row"><span>'+ty.icon+" "+typeLabel(k)+'</span><span>⭐ '+signatureCount(k)+"/10"+
     (goldVisibleFor(k)?" · 🏆 "+goldCount(k)+"/10":"")+
     (mastered(k)?' · <span class="done">'+t("mastered")+'</span>':"")+"</span></div>"+
     (canSacrifice
-      ? '<div class="row"><span><small>'+t("sacrificeTypeHint",{
-          icon:TYPES[upgrade].icon, upgrade:typeLabel(upgrade)})+
+      ? '<div class="row"><span><small>'+t(typeUnlocked(upgrade)
+          ?"sacrificeRepeatHint":"sacrificeTypeHint",{
+          icon:TYPES[upgrade].icon, upgrade:typeLabel(upgrade),
+          type:typeLabel(k)})+
         '</small></span><button class="danger" data-sacrifice-type="'+k+'">'+
         t("sacrificeTypeBtn",{type:typeLabel(k)})+"</button></div>"
       : "");
@@ -615,10 +642,15 @@ function renderChallenges(){
     return;
   }
   card.hidden=false;
+  $("challengesHint").innerHTML=t(anyUpgradeUnlocked()
+    ?"challengesHintUpgraded":"challengesHint");
   const sig=lang()+"|"+challengeMasteryLevel()+"|"+(S.activeChallenge||"")+"|"+(isChallengeRun()?1:0)+"|"+
     CHALLENGES.map(c=>S.challengesDone[c.id]?1:0).join("");
   if(sig!==challengesSig){
-    $("challengesList").innerHTML=CHALLENGES.map(c=>{
+    // Paliers de défis (v3.20) : en-tête par palier débloqué avec
+    // compteur x/y et récompense de palier (anti-spoil : un palier
+    // non débloqué n'apparaît pas, extrême inclus).
+    const challengeRow=c=>{
       const done=!!S.challengesDone[c.id], active=S.activeChallenge===c.id;
       const locked=!challengeUnlocked(c);
       const state=done?t("challengeDone"):active?t("challengeDoing")
@@ -635,7 +667,21 @@ function renderChallenges(){
           ? '<button data-abandon-challenge="1">'+t("challengeAbandon")+"</button>"
           : "")+
         "</div>";
-    }).join("");
+    };
+    $("challengesList").innerHTML=CHALLENGE_TIERS
+      .filter(tierVisible).map(tier=>{
+        const list=tierChallenges(tier.id);
+        const doneCount=list.filter(c=>S.challengesDone[c.id]).length;
+        const rewardDone=tierRewardDone(tier.id);
+        return '<div class="choiceSectionTitle">'
+          +t("challengeTier_"+tier.id)+" — "+doneCount+"/"+list.length+"</div>"
+          +'<div class="row"><span><small>'
+          +(rewardDone?"✅ ":"🎁 ")+t("challengeTierReward",{
+              reward:t("challengeTierReward_"+tier.id)})
+          +(rewardDone?" · "+t("challengeTierRewardDone"):"")
+          +"</small></span></div>"
+          +list.map(challengeRow).join("");
+      }).join("");
     document.querySelectorAll("#challengesList [data-abandon-challenge]").forEach(b=>
       b.addEventListener("click",abandonChallenge));
     challengesSig=sig;
@@ -648,7 +694,8 @@ function renderChallenges(){
       const c=CHALLENGES.find(x=>x.id===el.dataset.challengeObjective);
       const v=(S.activeChallenge===c.id && S.challengeObjective>0)
         ? S.challengeObjective : challengeObjectiveFor(c);
-      const label=t("challengeObjectiveOf",{v:eur(v)});
+      const label=c.goldSpec ? t("challengeObjectiveGold")
+        : t("challengeObjectiveOf",{v:eur(v)});
       if(el.textContent!==label) el.textContent=label;
     });
   const info=$("challengeActiveInfo"), ch=activeChallengeDef();
@@ -682,7 +729,9 @@ function renderContract(){
   const btn=$("contractBtn");
   btn.textContent=c.claimed ? t("contractClaimed")
     : isChallengeRun() ? t("contractClaimBlocked")
-    : t("contractClaim",{vibe:trim(CONTRACT_VIBE)});
+    : t("contractClaim",{vibe:trim(contractVibe())});
+  $("contractHint").textContent=t(hasNode("row2_contract")
+    ?"contractHintRow2":"contractHint",{vibe:trim(contractVibe())});
   btn.disabled=!contractReached() || isChallengeRun();
 }
 
@@ -701,6 +750,12 @@ function nodeRealDesc(id){
       : t("node_sig_prixEarly",{v:trim(nodeMult(6))});
     case "sig_malus": return t("node_sig_malus",{v:trim(SPEC_MALUS_TREE),base:trim(SPEC_MALUS)});
     case "sig_objectif": return t("node_sig_objectif");
+    case "row2_offline": return t("node_row2_offline");
+    case "row2_contract": return t("node_row2_contract");
+    case "row2_objective": return t("node_row2_objective");
+    case "row2_franchise": return t("node_row2_franchise");
+    case "row2_gold": return t("node_row2_gold");
+    case "row2_click": return t("node_row2_click");
   }
   return "";
 }
@@ -709,16 +764,37 @@ function renderSkillTree(){
   const card=$("skillCard");
   if(!treeVisible()){ card.hidden=true; return; }
   card.hidden=false;
-  const sig=lang()+"|"+S.skillPoints+"|"+Object.keys(S.skillTree).sort().join(",")+"|"+(allMastered()?1:0);
+  const sig=lang()+"|"+S.skillPoints+"|"+Object.keys(S.skillTree).sort().join(",")
+    +"|"+(allMastered()?1:0)+"|"+(row2Visible()?1:0)
+    +"|"+(challengeFlag("noHoard")?1:0)+"|"+(goldRevealed()?1:0);
   if(sig===skillSig) return;
+  // Affichage honnête de la thésaurisation décroissante (v3.20) :
+  // facteur réel et gain du prochain point.
   $("skillInfo").innerHTML=t("skillPoints",{n:S.skillPoints,
-    plural:S.skillPoints>1?"s":"", factor:trim(treeFactor())});
-  $("skillGrid").innerHTML=SKILL_TREE.map(n=>{
-    const owned=hasNode(n.id);
-    return '<button class="type" data-node="'+n.id+'" '+((owned||S.skillPoints<1)?"disabled":"")+"><b>"+
+    plural:S.skillPoints>1?"s":"", factor:trim(treeFactor()),
+    next:trim(nextHoardGain()*100)})
+    +(challengeFlag("noHoard") ? t("skillHoardDisabled") : "");
+  const nodeCard=n=>{
+    const owned=hasNode(n.id), cost=nodeCost(n);
+    return '<button class="type" data-node="'+n.id+'" '+((owned||S.skillPoints<cost)?"disabled":"")+"><b>"+
       (owned?"✅ ":"🌳 ")+nodeText(n)[1]+'</b><span>'+nodeText(n)[0]+" · "+nodeRealDesc(n.id)+
-      (owned?" · "+t("unlocked"):"")+"</span></button>";
-  }).join("");
+      (owned?" · "+t("unlocked")
+        : " · "+t("nodeCost",{cost:cost,n:S.skillPoints})
+          // Impact thésaurisation avant achat (v3.20) : dépenser sa
+          // réserve baisse le facteur, c'est dit avant de cliquer.
+          +(cost>1 && S.skillPoints>=cost && !challengeFlag("noHoard")
+            ? " · "+t("nodeCostImpact",{before:trim(treeFactor()),
+                after:trim(treeFactorFor(S.skillPoints-cost))})
+            : ""))+"</span></button>";
+  };
+  // Deuxième rangée (v3.20) : invisible avant le premier sacrifice
+  // (anti-spoil), titre + coûts lisibles après.
+  $("skillGrid").innerHTML=
+    SKILL_TREE.filter(n=>n.row!==2).map(nodeCard).join("")
+    +(row2Visible()
+      ? '<div class="choiceSectionTitle">'+t("row2Title")+"</div>"
+        +SKILL_TREE.filter(n=>n.row===2).map(nodeCard).join("")
+      : "");
   document.querySelectorAll("#skillGrid [data-node]").forEach(b=>
     b.addEventListener("click",()=>{ skillSig=""; buySkillNode(b.dataset.node); }));
   skillSig=sig;

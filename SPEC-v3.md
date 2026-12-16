@@ -962,3 +962,176 @@ originales), par ordre de difficulté des originales :
   permet). Points d'arbre : 26 au total (11 défis + 10 types Or +
   5 sacrifices) pour 9 nœuds — le surplus reste un point ouvert,
   mais le sacrifice a maintenant sa raison d'être : le déblocage.
+
+## Deuxième rangée, maîtrises répétables, thésaurisation décroissante, défi Or (v3.20.0, décisions d'Alexandre le 2026-12-16)
+
+Enchaînement des décisions : option A de la note points d'arbre
+(« deuxième rangée chère après le premier sacrifice »), puis
+« les maîtrises sont répétables après sacrifice », « re-maîtriser
+redonne le point d'arbre », « il est possible de créer des nœuds
+nécessitant des centaines de points grâce à cela », « la
+thésaurisation pourrait devenir plus faible à mesure de
+l'accumulation des points », « après 10 points (=100 % de bonus)
+les suivants doivent être plus faibles », et « un défi de fin de
+jeu qui demanderait une spécialisation Or sans bonus de
+thésaurisation ».
+
+### Thésaurisation décroissante
+
+Remplace le composé `1,1^points non dépensés` (×2,59 à 10 points,
+×5,05 à 17, ×137 à 50 — dépenser punissait, et des centaines de
+points farmés auraient explosé le facteur) :
+
+- 10 premiers points non dépensés : **+10 % chacun en additif**,
+  facteur **×2 à 10 points** (passage composé → additif annoncé
+  dans la note de version).
+- Au-delà : bonus supplémentaire asymptotique
+  `3 × (1 − exp(−(p−10)/30))`, chaque point apporte moins que le
+  précédent, facteur maximal **×5**.
+- Facteurs : 5 pts ×1,50 · 10 ×2,00 · 17 ×2,62 · 50 ×4,21 ·
+  100 ×4,85 · 300 ×5,00. Gain du prochain point affiché dans
+  Compétences avec le facteur réel ; valeurs réelles des nœuds
+  inchangées de principe.
+- Migration : points gagnés/dépensés conservés, `SAVE_KEY`
+  inchangée ; le facteur d'une partie avancée baisse (17 points :
+  ×5,05 → ×2,62), annoncé FR/EN dans la note de version.
+
+### Maîtrises répétables
+
+Le cycle sacrifice → re-maîtrise → re-sacrifice d'un type original
+est **répétable** : +1 point à chaque sacrifice, version améliorée
+déjà débloquée conservée, Signatures/Or du type réinitialisés à
+chaque fois. Le bouton d'un type déjà sacrifié annonce le point
+répétable. **Choix documenté : le point Or de type (10/10 Or) est
+aussi répétable** — le sacrifice réinitialise l'Or du type, le
+refaire entièrement redonne son point (`goldPointAwarded` du type
+effacé au sacrifice). Un cycle complet des 5 originales rapporte
+donc 10 points (5 sacrifices + 5 types Or refaits).
+
+### Deuxième rangée d'arbre
+
+Invisible avant le premier sacrifice de type (anti-spoil, comme
+les boutiques améliorées) ; après, visible dans Compétences avec
+coûts et effets, ordre de dépense libre. Effets qualitatifs qui
+changent le jeu, pas des +% perdant contre la thésaurisation :
+
+| Nœud | Coût | Effet |
+|---|---|---|
+| Objectif partagé | 10 | 25 % des autres rayons comptent pour l'objectif |
+| Franchise doublée | 20 | chaque boutique de franchise compte double |
+| Boutique autonome | 40 | gains hors-ligne 100 %, plafond 24 h |
+| Contrat cadre | 80 | contrat quotidien : vibe ×10, progression tout type |
+| Édition platine | 160 | objectif Or −75 %, malus de spécialisation supprimé (×1) |
+| Caisse enregistreuse | 320 | clic = 50 % de la production/s |
+
+Total 630 points : les nœuds actifs d'abord (objectif/franchise
+accessibles avec les points « naturels » de la route, ~26),
+hors-ligne/contrat plus chers — les mettre en premier créait un
+piège d'achat glouton mesuré par simulation (dépenser sa réserve
+dans un effet invisible en route active effondrait le facteur de
+thésaurisation) ; l'impact sur le facteur est affiché avant
+achat. Les derniers demandent le farm de maîtrises répétables.
+Audit règle stricte des défis : Boutique autonome, Contrat cadre
+et Objectif partagé sont **inactifs en franchise de défi**
+(hors-ligne/contrat/objectif y restent calibrés) ; Franchise
+doublée et Caisse enregistreuse y agissent comme les nœuds de
+première rangée équivalents (revenu/clic, aucun gain de
+progression) ; Édition platine supprime le malus en défi (sauf
+Malus extrême, qui impose son ×0,05) mais sa réduction d'objectif
+Or ne s'applique pas au défi Or sans réserve.
+
+### Défi « Or sans réserve »
+
+Défi de fin de jeu, **débloqué au premier type amélioré débloqué
+et 5 maîtrises atteintes un jour** — à ce stade le joueur connaît
+l'Or, l'arbre et la thésaurisation, et il lui reste des articles
+Or dans les autres types (sacrifier son unique type maîtrisé plus
+tôt ne laisserait aucun type éligible). Invisible avant
+(anti-spoil, pas de carte verrouillée). La simulation a montré
+que l'objectif Or librement choisi était une formalité : article
+n°1 Or bouclé en quelques secondes face au revenu de franchise
+basé sur le pic, article n°10 en 5-9 min, et de moins en moins en
+reportant le défi. Calibration retenue, esprit conservé :
+**spécialisation Or obligatoire sur l'article n°10** (seuls les
+types dont le n°10 est Or sont proposés, gardes d'action incluses,
+pas de refus de spécialisation), objectif =
+**max(10 × objectif Or du n°10, 200 × meilleur pic)** — plancher
+qui rend le défi robuste au report — **thésaurisation désactivée**
+pendant tout le défi (`treeFactor = 1`, affiché dans
+Compétences ; la coupure multiplie la durée par ~2,7 à l'article
+10). Les nœuds achetés restent actifs à leur valeur de base, sauf
+Édition platine (entièrement inactive ici) et les nœuds déjà
+exclus des défis (Objectif partagé, Boutique autonome, Contrat
+cadre). Durées simulées au déblocage (état 23,35 h, idle) :
+hypermarché 20,2 min, boulangerie 34,6 min ; ~moitié à 2 clics/s ;
+reporté en fin de partie, le plancher pic maintient ~21-38 min
+idle. Règles strictes inchangées : aucun gain hors le point,
+lancement depuis l'écran de choix, abandon = reset dur, reset
+doux/relance restent dans le défi (même type, re-choix Or). Si
+aucun article n°10 Or n'existe, la carte est affichée mais non
+lançable, raison explicite.
+
+### Simulation
+
+Joueur greedy quasi-optimal idle, scripts dans
+`~/workspace/proactivity/idle-mart-v320-sim/` (route tardive,
+défis dès déblocage, récompenses de palier incluses) :
+
+- **Courbe** : une asymptote haute à décroissance rapide
+  (×8, tau 10) restaurerait la route de référence (40,94 h) mais
+  chaque point après 10 vaudrait bien plus que +10 %, contre la
+  règle d'Alexandre. La courbe retenue (×5, tau 30, marginal
+  ≤ +10 % après 10) ralentit la phase améliorées sans farm :
+  route complète sans farm **79,56 h** (référence v3.19 :
+  41,57 h), mais la phase avant sacrifices est inchangée voire
+  plus rapide (22,45 h contre 23,35 h, récompenses de palier).
+- **Avec le farm, qui est la boucle prévue** : 1 cycle
+  (re-maîtrise + Or + sacrifice des 5 originales, 10 points)
+  après les 5 sacrifices → route **40,29 h** en thésaurisant,
+  **35,83 h** en achetant Objectif partagé en gardant 10 points
+  de réserve : dépenser (avec réserve) bat thésauriser, sans
+  effondrer la route. 3 cycles → **31,76 h**, Objectif partagé
+  et Franchise doublée achetés.
+- **Piège mesuré** : acheter gloutonnement dès le premier
+  sacrifice, surtout des nœuds invisibles en route active
+  (hors-ligne/contrat bon marché), effondre le facteur et la
+  route (jusqu'à ~299 h simulées). D'où les coûts finaux (nœuds
+  actifs d'abord, hors-ligne 40 / contrat 80) et l'impact sur le
+  facteur affiché avant achat.
+- **Coût d'un point farmé** : cycle 1 ≈ 4,3 h pour 10 points
+  (~26 min/point, dominé par la première re-maîtrise), cycle 2
+  ≈ 29 min, cycle 3 ≈ 14 min, ensuite quelques minutes par cycle
+  — la vibe et la franchise empilées rendent les re-maîtrises
+  quasi instantanées. Les 630 points de la rangée complète
+  demandent ~63 cycles : quelques heures de farm actif simulé,
+  mais des milliers d'actions réelles au téléphone (100
+  franchises par cycle) — horizon post-game en pratique, pas en
+  temps simulé. **Garde-fou proposé, non appliqué** (à valider
+  par Alexandre) : objectif de re-maîtrise croissant à chaque
+  répétition du même type (×2 par répétition ramènerait le point
+  vers quelques minutes durablement), si les centaines de points
+  doivent signifier un vrai long terme.
+- **Défi Or sans réserve** : voir calibration ci-dessus
+  (20-35 min idle au déblocage, robuste au report grâce au
+  plancher pic).
+
+### Récompenses de palier de défis
+
+Inspiration Revolution Idle partagée par Alexandre (paliers
+d'épreuves, récompense de palier complet), décision : « garder le
+point de défi, ajouter seulement la récompense de palier ».
+Chaque défi donne toujours +1 point, aucune récompense par défi.
+Terminer tous les défis d'un palier donne une récompense
+permanente, affichée dans Progression (« Récompense pour avoir
+terminé tous les défis de ce palier : … », compteur x/y, marquée
+obtenue), visible seulement une fois le palier débloqué
+(anti-spoil). Elle tombe à la validation du dernier défi du
+palier (toast en file après celui du point), règles strictes
+inchangées :
+
+| Palier | Défis | Récompense |
+|---|---|---|
+| Facile (1 maîtrise) | Sans clic, Mono-produit, Sans paliers | malus de spécialisation adouci : autres produits ×0,3 (×0,5 avec Malus adouci) |
+| Intermédiaire (3 maîtrises) | Malus extrême, Sans Signature, Petits articles, Objectif doublé, Bazar | objectif de spécialisation −15 % en plus, hors défis |
+| Difficile (5 maîtrises) | Hypermarché sans franchise, Boulangerie express, Sans vibe | gain de vibe à la relance +50 % |
+| Extrême (premier sacrifice + 5 maîtrises) | Or sans réserve | thésaurisation renforcée : facteur maximal ×7 au lieu de ×5 |

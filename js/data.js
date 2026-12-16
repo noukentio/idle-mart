@@ -164,13 +164,52 @@ const CHALLENGES = [
   // Palier 5 types maîtrisés : fin de jeu, avec la révélation de l'arbre.
   {id:"hyper_no_franchise", label:"Hypermarché sans franchise", desc:"Type imposé, revenu de franchise à zéro.", type:"hypermarche", noFranchise:true, objectiveCoeff:900, unlockMasteries:5},
   {id:"bakery_express", label:"Boulangerie express", desc:"Type imposé : valider le prestige en moins de 10 minutes.", type:"boulangerie", timeLimit:600, objectiveCoeff:1500, unlockMasteries:5},
-  {id:"no_vibe", label:"Sans vibe", desc:"La vibe accumulée ne compte pas pendant ce run.", noVibe:true, objectiveCoeff:20, unlockMasteries:5}
+  {id:"no_vibe", label:"Sans vibe", desc:"La vibe accumulée ne compte pas pendant ce run.", noVibe:true, objectiveCoeff:20, unlockMasteries:5},
+  // Défi de fin de jeu (v3.20, idée d'Alexandre : « un défi de fin de
+  // jeu qui demanderait une spécialisation Or sans bonus de
+  // thésaurisation »). Débloqué au premier type amélioré débloqué
+  // (premier sacrifice) : à ce stade le joueur connaît l'Or, l'arbre
+  // et la thésaurisation, et il lui reste des articles Or dans les
+  // autres types. Anti-spoil : invisible avant ce déblocage, comme
+  // la deuxième rangée. Spécialisation Or obligatoire, objectif =
+  // objectif Or de l'article choisi, thésaurisation désactivée
+  // (treeFactor = 1) pendant tout le défi ; les nœuds achetés
+  // restent actifs à leur valeur de base, sauf la réduction
+  // d'objectif Or de la deuxième rangée (sinon l'objectif ne serait
+  // plus l'objectif Or). Règles strictes inchangées.
+  {id:"gold_no_hoard", label:"Or sans réserve", desc:"Spécialisation Or obligatoire sur l'article n°10 : il doit déjà être en version Signature Or. Objectif : 10 x son objectif Or, au minimum 200 x ton meilleur pic de production. Le bonus de thésaurisation (points non dépensés) est désactivé pendant tout le défi ; les nœuds achetés restent actifs, sauf Édition platine. Aucun gain de progression : juste le point.", goldSpec:true, noHoard:true, unlockUpgrade:true}
 ];
 
-// Arbre de compétences : points multi-sources (sacrifice de type +1, défis +1,
-// type Or complet +1), 1 point par nœud,
-// ordre de dépense libre. Les valeurs affichées sont les bonus RÉELS,
-// majorés de +10 % par point non dépensé (voir treeFactor()).
+// Récompenses de palier de défis (v3.20, inspiration Revolution Idle
+// partagée par Alexandre, décision : « garder le point de défi,
+// ajouter seulement la récompense de palier »). Chaque défi donne
+// toujours +1 point ; terminer TOUS les défis d'un palier donne en
+// plus une récompense permanente, croissante avec le palier,
+// affichée dans Progression une fois le palier débloqué (anti-spoil
+// avant). Effets dans js/calculations.js (tierRewardDone).
+const CHALLENGE_TIERS = [
+  {id:"easy",    unlockMasteries:1},  // Sans clic, Mono-produit, Sans paliers
+  {id:"mid",     unlockMasteries:3},  // Malus extrême, Sans Signature, Petits articles, Objectif doublé, Bazar
+  {id:"hard",    unlockMasteries:5},  // Hypermarché sans franchise, Boulangerie express, Sans vibe
+  {id:"extreme", unlockUpgrade:true}  // Or sans réserve
+];
+function challengeTierOf(c){
+  if(c.unlockUpgrade) return "extreme";
+  return c.unlockMasteries>=5 ? "hard" : c.unlockMasteries>=3 ? "mid" : "easy";
+}
+
+// Arbre de compétences : points multi-sources (sacrifice de type +1
+// répétable après re-maîtrise, défis +1, type Or complet +1
+// répétable après sacrifice), ordre de dépense libre. Première
+// rangée : 1 point par nœud. Deuxième rangée (v3.20, option A
+// d'Alexandre : « deuxième rangée chère après le premier sacrifice »,
+// échelle relevée ensuite : « des nœuds nécessitant des centaines de
+// points » grâce aux maîtrises répétables) : invisible avant le
+// premier sacrifice de type (anti-spoil), effets qualitatifs qui
+// changent le jeu plutôt que des +% perdant contre la
+// thésaurisation, coûts en dizaines/centaines de points. Les valeurs
+// affichées sont les bonus RÉELS, thésaurisation décroissante incluse
+// (voir treeFactor()).
 const SKILL_TREE = [
   {id:"rev_global",  branch:"Revenus",   label:"Enseigne lumineuse", desc:"+25 % de production globale"},
   {id:"rev_click",   branch:"Revenus",   label:"Vitrine attractive", desc:"clic x3"},
@@ -180,5 +219,17 @@ const SKILL_TREE = [
   {id:"fr_depart",   branch:"Franchise", label:"Apport initial",     desc:"départ de franchise à 1 000 €"},
   {id:"sig_prix",    branch:"Signature", label:"Édition limitée",    desc:"versions Signature x6 au lieu de x4, Signature Or x18 au lieu de x12"},
   {id:"sig_malus",   branch:"Signature", label:"Malus adouci",       desc:"autres produits x0,4 au lieu de x0,2 en spécialisation"},
-  {id:"sig_objectif",branch:"Signature", label:"Clientèle fidèle",   desc:"objectif de revenus de spécialisation -30 %"}
+  {id:"sig_objectif",branch:"Signature", label:"Clientèle fidèle",   desc:"objectif de revenus de spécialisation -30 %"},
+  // Deuxième rangée (row:2) — coûts calibrés par simulation (SPEC) :
+  // nœuds actifs d'abord (objectif/franchise accessibles avec les
+  // points « naturels »), hors-ligne/contrat plus chers : les mettre
+  // en premier créait un piège d'achat glouton (dépenser sa réserve
+  // dans un effet invisible en route active effondrait le facteur).
+  // Les derniers demandent le farm de maîtrises répétables.
+  {id:"row2_objective",row:2,cost:10,  branch:"Signature",  label:"Objectif partagé",  desc:"25 % des revenus des autres rayons comptent aussi pour l'objectif de spécialisation (hors franchise de défi)"},
+  {id:"row2_franchise",row:2,cost:20,  branch:"Franchise",  label:"Franchise doublée", desc:"chaque boutique de franchise compte double dans le revenu de franchise"},
+  {id:"row2_offline", row:2, cost:40,  branch:"Hors-ligne", label:"Boutique autonome", desc:"gains hors-ligne à 100 %, plafond 24 h (hors franchise de défi)"},
+  {id:"row2_contract",row:2, cost:80,  branch:"Contrat",    label:"Contrat cadre",     desc:"contrat quotidien : récompense de vibe x10 et progression quel que soit le type de boutique en cours (hors franchise de défi)"},
+  {id:"row2_gold",    row:2, cost:160, branch:"Signature",  label:"Édition platine",   desc:"objectif Or -75 % (hors défi Or sans réserve) et malus de spécialisation supprimé (autres produits x1)"},
+  {id:"row2_click",   row:2, cost:320, branch:"Revenus",    label:"Caisse enregistreuse", desc:"le clic rapporte 50 % de la production par seconde"}
 ];

@@ -155,8 +155,34 @@ function challengeMasteryLevel(){
   return Math.max(S.maxMasteries||0, masteredCount());
 }
 function challengeUnlocked(c){
-  return !!S.challengesDone[c.id] || S.activeChallenge===c.id
-    || (c.unlockMasteries||0)<=challengeMasteryLevel();
+  if(S.challengesDone[c.id] || S.activeChallenge===c.id) return true;
+  // Défi Or sans réserve (v3.20) : débloqué au premier type amélioré
+  // débloqué (premier sacrifice), pas à un palier de maîtrises.
+  if(c.unlockUpgrade)
+    return anyUpgradeUnlocked() && challengeMasteryLevel()>=5;
+  return (c.unlockMasteries||0)<=challengeMasteryLevel();
+}
+// Articles Or disponibles (défi Or sans réserve v3.20) : il faut au
+// moins un article déjà en version Or, dans un type débloqué, pour
+// pouvoir lancer le défi et choisir un type.
+function typeHasGoldArticle(type){
+  // Article n°10 Or obligatoire (calibration v3.20 : l'article n°1
+  // Or bouclait le défi en quelques secondes).
+  return typeUnlocked(type) && goldSigned(9,type);
+}
+function hasGoldArticle(){ return Object.keys(TYPES).some(typeHasGoldArticle); }
+// Récompenses de palier (v3.20) : obtenues quand tous les défis du
+// palier sont réussis, permanentes, hors franchise de défi (elles
+// tombent à la validation du dernier défi du palier).
+function tierChallenges(tierId){
+  return CHALLENGES.filter(c=>challengeTierOf(c)===tierId);
+}
+function tierRewardDone(tierId){
+  const list=tierChallenges(tierId);
+  return list.length>0 && list.every(c=>S.challengesDone[c.id]);
+}
+function tierVisible(tier){
+  return tierChallenges(tier.id).some(challengeUnlocked);
 }
 // La section défis n'existe pour le joueur qu'au premier déblocage.
 function challengesVisible(){ return CHALLENGES.some(challengeUnlocked); }
@@ -173,9 +199,44 @@ function syncChallengeUnlocks(){
 }
 
 // --- Arbre de compétences ------------------------------------------
-// Chaque point non dépensé majore les bonus d'arbre débloqués de +10 %.
-function treeFactor(){ return Math.pow(1+UNSPENT_POINT_BONUS, S.skillPoints); }
+// Thésaurisation décroissante (v3.20, décisions d'Alexandre : « la
+// thésaurisation pourrait devenir plus faible à mesure de
+// l'accumulation des points », « après 10 points (=100 % de bonus)
+// les suivants doivent être plus faibles »). Les 10 premiers points
+// non dépensés donnent +10 % chacun en ADDITIF (facteur x2 à 10 ;
+// l'ancien composé 1,1^points donnait x2,59 à 10 et x5,05 à 17).
+// Au-delà, le bonus supplémentaire suit une asymptote : chaque point
+// apporte moins que le précédent, facteur maximal x5. Dépenser des
+// dizaines/centaines de points dans la deuxième rangée n'est donc
+// plus puni par la perte d'un énorme facteur ; thésauriser reste un
+// choix valable, plus le choix dominant éternel. Défi « Or sans
+// réserve » (v3.20) : thésaurisation désactivée, facteur = 1, les
+// nœuds achetés restent actifs à leur valeur de base.
+function treeFactorFor(points){
+  const p=Math.max(0,points||0);
+  const first=Math.min(p,HOARD_FIRST_POINTS)*UNSPENT_POINT_BONUS;
+  // Récompense du palier extrême : asymptote de thésaurisation +2
+  // (facteur maximal x7 au lieu de x5).
+  const asymptote=HOARD_EXTRA_ASYMPTOTE+(tierRewardDone("extreme")?2:0);
+  const extra=p>HOARD_FIRST_POINTS
+    ? asymptote*(1-Math.exp(-(p-HOARD_FIRST_POINTS)/HOARD_DECAY_TAU))
+    : 0;
+  return 1+first+extra;
+}
+function treeFactor(){
+  if(challengeFlag("noHoard")) return 1;
+  return treeFactorFor(S.skillPoints);
+}
+// Gain du prochain point non dépensé (affichage honnête, onglet
+// Compétences) : en points de bonus, décroissant après 10 points.
+function nextHoardGain(){
+  return treeFactorFor((S.skillPoints||0)+1)-treeFactorFor(S.skillPoints||0);
+}
 function hasNode(id){ return !!S.skillTree[id]; }
+function nodeCost(node){ return (node && node.cost) || 1; }
+// Deuxième rangée (v3.20) : révélée au premier sacrifice de type
+// (premier type amélioré débloqué), anti-spoil avant.
+function row2Visible(){ return anyUpgradeUnlocked(); }
 // Multiplicateur effectif d'un nœud « xN » : 1 + (N-1) x facteur de thésaurisation.
 function nodeMult(base){ return 1+(base-1)*treeFactor(); }
 function treeVisible(){ return allMastered() || S.skillPoints>0 || Object.keys(S.skillTree).length>0; }
@@ -209,7 +270,13 @@ function variantMult(i){
 function specMalus(){
   const c=activeChallengeDef();
   if(c && c.malus) return c.malus;
-  return hasNode("sig_malus") ? SPEC_MALUS_TREE : SPEC_MALUS;
+  // Édition platine (rangée 2) : malus supprimé. Le défi Malus
+  // extrême, lui, impose toujours son x0,05 (contrainte du défi).
+  if(hasNode("row2_gold") && !challengeFlag("goldSpec")) return 1;
+  // Récompense du palier facile : malus adouci (x0,3 de base,
+  // x0,5 avec Malus adouci, au lieu de x0,2/x0,4).
+  const soft=tierRewardDone("easy")?0.1:0;
+  return hasNode("sig_malus") ? SPEC_MALUS_TREE+soft : SPEC_MALUS+soft;
 }
 // Facteur de spécialisation de la franchise en cours.
 function specFactor(i){
@@ -242,7 +309,8 @@ function shopPps(){ return S.type ? COSTS.reduce((sum,_,i)=>sum+itemPps(i),0) : 
 function franchisePps(){
   if(challengeFlag("noFranchise")) return 0;
   const rate = S.goals.franchise5 ? FRANCHISE_RATE_GOAL : FRANCHISE_RATE;
-  return S.franchise * rate * S.peakPps * (hasNode("fr_revenu") ? nodeMult(2) : 1);
+  return S.franchise * rate * S.peakPps * (hasNode("fr_revenu") ? nodeMult(2) : 1)
+    * (hasNode("row2_franchise") ? 2 : 1);
 }
 // Boutique ouverte (v3.16.5, décision d'Alexandre) : pendant le
 // choix du type puis de la spécialisation, la boutique n'est pas
@@ -254,8 +322,46 @@ function shopOpen(){ return !!S.type && !S.awaitingSpecialization; }
 function pps(){ return shopOpen() ? shopPps()+franchisePps() : 0; }
 function clickValue(){
   if(!shopOpen() || challengeFlag("noClick")) return 0;
-  const share = S.goals.relaunch1 ? 0.15 : 0.10;
+  // Caisse enregistreuse (rangée 2) : part de base 50 % de la
+  // production/s au lieu de 10/15 % ; Vitrine attractive compose.
+  const share = hasNode("row2_click") ? ROW2_CLICK_SHARE
+    : (S.goals.relaunch1 ? 0.15 : 0.10);
   return Math.max(1, pps()*share) * (hasNode("rev_click") ? nodeMult(3) : 1);
+}
+// Objectif partagé (rangée 2) : rythme de progression de l'objectif
+// de spécialisation. Hors franchise de défi uniquement (audit règle
+// stricte : en défi, l'objectif reste celui du défi, sans aide).
+function specRevenueRate(){
+  if(S.specialization===null || !S.type) return 0;
+  const spec=itemPps(S.specialization);
+  if(!hasNode("row2_objective") || isChallengeRun()) return spec;
+  return spec+ROW2_SHARED_OBJECTIVE*Math.max(0,shopPps()-spec);
+}
+// Part d'un gain ponctuel (clic, hors-ligne) comptant pour
+// l'objectif, même règle que specRevenueRate.
+function specRevenueShare(gain){
+  if(S.specialization===null || !pps()) return 0;
+  return gain*specRevenueRate()/pps();
+}
+// Gains hors-ligne (rangée 2 Boutique autonome) : 100 % / 24 h, mais
+// jamais en franchise de défi (règle stricte : pas d'aide hors-ligne
+// supplémentaire dans un défi, l'objectif y reste calibré).
+function offlineRate(){
+  return (hasNode("row2_offline") && !isChallengeRun())
+    ? ROW2_OFFLINE_RATE : OFFLINE_RATE;
+}
+function offlineCapHours(){
+  return (hasNode("row2_offline") && !isChallengeRun())
+    ? ROW2_OFFLINE_CAP_HOURS : OFFLINE_CAP_HOURS;
+}
+// Contrat cadre (rangée 2) : récompense x10 et progression quel que
+// soit le type en cours — hors franchise de défi (contrat gelé, v3.16).
+function contractVibe(){
+  return CONTRACT_VIBE*(hasNode("row2_contract") ? ROW2_CONTRACT_MULT : 1);
+}
+function contractCountsCurrentType(){
+  return !!S.contract && (S.type===S.contract.type
+    || (hasNode("row2_contract") && !!S.type && !isBazar()));
 }
 
 // --- Prix ------------------------------------------------------------
@@ -282,7 +388,9 @@ function relaunchGain(){
   // en validant le prestige sous contrainte.
   if(isChallengeRun()) return 0;
   const tree=hasNode("fr_vibe") ? 1+0.5*treeFactor() : 1;
-  return VIBE_PER_TOP_ARTICLE*S.owned[9]*tree;
+  // Récompense du palier difficile : gain de vibe à la relance +50 %.
+  const tier=tierRewardDone("hard") ? 1.5 : 1;
+  return VIBE_PER_TOP_ARTICLE*S.owned[9]*tree*tier;
 }
 function canRelaunch(){
   if(!S.type || S.awaitingSpecialization) return false;
@@ -319,7 +427,32 @@ function challengeObjectiveFor(ch){
   return (ch.objectiveCoeff||900)*ref*(ch.objectiveMult||1)
     *(hasNode("sig_objectif") ? 0.7 : 1);
 }
+// Objectif Or de l'article i du type en cours (formule v3.10/v3.19),
+// partagée entre la course à l'Or normale et le défi Or sans réserve.
+function goldObjectiveFor(i){
+  const level=objectiveMasteryLevel();
+  let factor=GOLD_OBJECTIVE_MULT*Math.pow(GOLD_OBJECTIVE_PER_MASTERY,level);
+  const ty=TYPES[S.type];
+  if(ty && ty.objectiveMult)
+    factor*=ty.objectiveMult*UPGRADED_GOLD_OBJECTIVE_MULT;
+  return OBJECTIVE_COST_MULT*COSTS[i]*factor
+    *(hasNode("sig_objectif") ? 0.7 : 1)
+    // Récompense du palier intermédiaire : objectif -15 % en plus
+    // (hors défi Or sans réserve, qui utilise cette formule : la
+    // récompense y est exclue pour garder son objectif calibré).
+    *(tierRewardDone("mid") && !challengeFlag("goldSpec") ? 0.85 : 1);
+}
 function objectiveTargetFor(i){
+  // Défi Or sans réserve (v3.20) : objectif = objectif Or de
+  // l'article Or choisi, sans la réduction Édition platine (sinon ce
+  // ne serait plus l'objectif Or) et sans thésaurisation (treeFactor
+  // = 1 pendant le défi). Clientèle fidèle (-30 %) reste active,
+  // comme dans les autres défis.
+  if(challengeFlag("goldSpec")){
+    const ref=Math.max(S.peakPps||0, S.bestPeakPps||0, CHALLENGE_PEAK_FLOOR);
+    return Math.max(GOLD_CHALLENGE_OBJECTIVE_MULT*goldObjectiveFor(i),
+      GOLD_CHALLENGE_PEAK_MULT*ref);
+  }
   // Franchise de défi (règle stricte v3.16, bazar inclus) : objectif
   // proportionnel au pic figé au lancement (v3.18), identique pour
   // tous les articles, jamais l'objectif Or. Repli sur l'aperçu si
@@ -353,7 +486,10 @@ function objectiveTargetFor(i){
     if(goldRun) masteryFactor*=UPGRADED_GOLD_OBJECTIVE_MULT;
   }
   return OBJECTIVE_COST_MULT*COSTS[i]*masteryFactor
-    *(hasNode("sig_objectif") ? 0.7 : 1);
+    *(hasNode("sig_objectif") ? 0.7 : 1)
+    *(tierRewardDone("mid") ? 0.85 : 1)
+    // Édition platine (rangée 2) : objectif Or -75 %, hors défi.
+    *(goldRun && hasNode("row2_gold") ? ROW2_GOLD_OBJECTIVE_MULT : 1);
 }
 function objectiveTarget(){
   if(S.specialization===null) return null;
