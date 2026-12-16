@@ -182,7 +182,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3200"); if(news) news.textContent=t("news3200");
+  const news=$("news3201"); if(news) news.textContent=t("news3201");
   renderTheme();
   // Textes statiques sensibles au spoil (Or v3.12, défis/arbre
   // v3.16.4) : listes « gardés » dynamiques, mises à jour à chaque
