@@ -286,7 +286,7 @@ function endFranchise(unlockSignature){
     : t("newFranchiseAfterRelaunch");
   if(!strictRun) checkGoals();
   save(); render();
-  window.scrollTo({top:0,behavior:"smooth"});
+  scrollGameTop();
   // File de toasts (v3.12) : aucun n'écrase l'autre, ils se succèdent
   // toutes les 3,8 s — point Or / défi, défis débloqués, révélation
   // Or à la maîtrise du type, révélation de l'arbre.
@@ -352,7 +352,7 @@ function startChallenge(id){
   choicesSig=""; itemsSig=""; shelvesSig="";
   if(ch.type) openShop(ch.type);
   else { save(); render(); }
-  window.scrollTo({top:0,behavior:"smooth"});
+  scrollGameTop();
   toast(t("challengeStartedToast",{label:challengeText(ch)[0]}));
 }
 // Perte d'un défi facile « même franchise » (v3.17.5, décision
@@ -374,7 +374,7 @@ function loseSameFranchiseChallenge(action){
     return false;
   hardReset();
   S.activeTab="shop"; save(); render();
-  window.scrollTo({top:0,behavior:"smooth"});
+  scrollGameTop();
   toast(t("challengeLostToast",{label:challengeText(ch)[0]}));
   return true;
 }
@@ -413,7 +413,7 @@ function abandonChallenge(){
   // Le bouton d'abandon vit dans Progression : basculer sur Boutique
   // pour que l'écran de choix du type soit sous les yeux.
   S.activeTab="shop"; save(); render();
-  window.scrollTo({top:0,behavior:"smooth"});
+  scrollGameTop();
   toast(t("challengeAbandonedToast",{label:challengeText(ch)[0]}));
 }
 

@@ -121,10 +121,21 @@ body[data-theme="bazar"]{
   --tabbar-bg:rgba(255,248,242,.94);
 }
 *{box-sizing:border-box}
+/* v3.21.1 : le défilement vit DANS le jeu. Sur itch.io mobile, le jeu
+   tourne en plein écran dans une iframe sans scrollbars (option
+   « Enable scrollbars » décochée par défaut) : un document plus haut
+   que l'écran ne peut pas défiler du tout, Alexandre ne pouvait pas
+   scroller. Le corps fait donc exactement la hauteur du viewport,
+   <main> est le conteneur qui défile et la barre d'onglets reste
+   toujours visible en bas — identique en pleine page (GitHub Pages)
+   et dans l'iframe itch, quelle que soit sa hauteur. */
+html,body{height:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
   background:linear-gradient(160deg,var(--bg1),var(--bg2) 45%,var(--bg3));background-attachment:fixed;
-  transition:background-color .4s ease}
-main{max-width:760px;margin:0 auto;padding:16px 14px 110px}
+  transition:background-color .4s ease;
+  display:flex;flex-direction:column;height:100vh;height:100dvh}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  width:100%;max-width:760px;margin:0 auto;padding:16px 14px 24px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);padding:18px;margin-bottom:14px;transition:border-color .4s ease}
 #headerCard{position:relative;overflow:hidden;background:linear-gradient(180deg,#ffffff,var(--bg2));transition:padding .25s ease,margin-bottom .25s ease}
 /* En-tête compact hors Boutique (v3.13.1) : argent + rythme sur une
@@ -290,7 +301,7 @@ button.type:disabled{opacity:.55}
 .banner span{flex:1}
 .bannerClose{flex:none;width:32px;height:32px;padding:0;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:1.15rem;line-height:1}
 /* --- Onglets (v3.13) : barre fixe en bas, pensée pouce sur téléphone --- */
-#tabBar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:6;
+#tabBar{position:relative;flex:none;z-index:6;margin:0 auto;
   width:min(760px,100%);display:flex;gap:6px;
   padding:8px 10px calc(8px + env(safe-area-inset-bottom));
   background:var(--tabbar-bg);backdrop-filter:blur(8px);transition:background-color .4s ease,border-color .4s ease;

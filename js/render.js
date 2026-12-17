@@ -100,11 +100,16 @@ const TABS=[
   {id:"settings",btn:"tabBtnSettings",panel:"tabPanelSettings",label:"tabLabelSettings",badge:"badgeSettings",text:"tabSettings"}
 ];
 let wasChoosing=null;
-function scrollToTabTop(){
+/* v3.21.1 : le défilement vit dans <main> (iframe itch sans
+   scrollbars), plus dans la fenêtre. Tout retour en haut passe ici. */
+function scrollGameTop(){
   const reduced=window.matchMedia
     && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const scroller=document.querySelector("main");
+  if(scroller) scroller.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
   window.scrollTo({top:0,behavior:reduced?"auto":"smooth"});
 }
+function scrollToTabTop(){ scrollGameTop(); }
 function setActiveTab(tab){
   if(tab==="skills" && !treeVisible()) tab="shop";
   S.activeTab=tab;
@@ -182,7 +187,7 @@ function renderTabs(choosing){
 function render(){
   // Élément optionnel (v3.16.1) : un index.html en cache d'une autre
   // version ne doit pas faire throw chaque rendu.
-  const news=$("news3210"); if(news) news.textContent=t("news3210");
+  const news=$("news3211"); if(news) news.textContent=t("news3211");
   renderTheme();
   // Textes statiques sensibles au spoil (Or v3.12, défis/arbre
   // v3.16.4) : listes « gardés » dynamiques, mises à jour à chaque

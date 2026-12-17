@@ -1193,3 +1193,9 @@ premiers points d'arbre de la partie — et la récompense de palier
 qu'une fois la 2e maîtrise **terminée**, la fenêtre couvre aussi
 toute la 2e maîtrise ; les défis eux-mêmes sont exemptés de la
 condition. Fenêtre réelle et rentable, cohérente avec l'intention.
+
+## Défilement interne (v3.21.1, bug itch.io signalé par Alexandre le 2026-12-17)
+
+Sur mobile, itch.io lance un jeu « Mobile friendly » en plein écran dans une iframe **sans scrollbars** (option « Enable scrollbars » décochée par défaut) : un document plus haut que l'écran ne peut pas défiler du tout — Alexandre ne pouvait pas scroller. Reproduit en iframe 900×1150 `scrolling="no"` sur viewport 390×844 : document du jeu 1795 px, `scrollY` du jeu figé à 0, seuls les 1150 premiers px atteignables.
+
+Correctif côté jeu, sans dépendre du réglage itch : le corps fait exactement la hauteur du viewport (`100dvh`), `<main>` est le conteneur qui défile (`overflow-y:auto`), la barre d'onglets est un élément flex toujours visible en bas au lieu d'être `position:fixed` au bas de l'iframe. Tous les retours en haut (changement d'onglet, relance, défi) passent par `scrollGameTop()`. Comportement identique en pleine page (GitHub Pages) et dans l'iframe, quelle que soit sa hauteur ; le réglage d'embed itch (900×1150, mobile d'abord) n'a pas besoin de changer, et « Enable scrollbars » peut rester décoché.
