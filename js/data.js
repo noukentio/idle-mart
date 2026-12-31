@@ -45,7 +45,7 @@ const BASE_TYPES = {
 // Versions améliorées (v3.19, décision d'Alexandre) : sacrifier un
 // type original maîtrisé débloque définitivement sa version
 // améliorée, beaucoup plus dure (difficulté 6-10, courbe raide,
-// niveau bas, objectif de spécialisation multiplié par
+// niveau bas, objectif du produit mis en avant multiplié par
 // objectiveMult, objectif Or encore x10 — voir config.js).
 // Calibrées par simulation pour l'après-défis : en route tardive
 // (5 originales maîtrisées + Or + défis, ~23,35 h), chaque type
@@ -150,13 +150,13 @@ const GOALS = [
 const CHALLENGES = [
   // Palier 1 type maîtrisé : les défis « doux », milieu de jeu.
   {id:"no_click", label:"Sans clic", desc:"Ni la façade ni le montant ne rapportent rien : que les rayons. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", noClick:true, sameFranchise:true, objectiveCoeff:900, unlockMasteries:1},
-  {id:"mono", label:"Mono-produit", desc:"Achats limités au produit spécialisé. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", mono:true, sameFranchise:true, objectiveCoeff:900, unlockMasteries:1},
+  {id:"mono", label:"Mono-produit", desc:"Achats limités au produit mis en avant. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", mono:true, sameFranchise:true, objectiveCoeff:900, unlockMasteries:1},
   {id:"no_milestones", label:"Sans paliers", desc:"Les bonus de palier x2 sont désactivés. Rester dans la même franchise : relancer ou reset doux fait perdre le défi.", noMilestones:true, sameFranchise:true, objectiveCoeff:900, unlockMasteries:1},
   // Palier 3 types maîtrisés.
-  {id:"malus_extreme", label:"Malus extrême", desc:"Les autres produits chutent à x0,05 en spécialisation.", malus:0.05, objectiveCoeff:2400, unlockMasteries:3},
+  {id:"malus_extreme", label:"Malus extrême", desc:"Les autres produits chutent à x0,05 quand un produit est mis en avant.", malus:0.05, objectiveCoeff:2400, unlockMasteries:3},
   {id:"no_signature", label:"Sans Signature", desc:"Les bonus Signature et Or sont désactivés.", noSignature:true, objectiveCoeff:175, unlockMasteries:3},
   {id:"no_top", label:"Petits articles", desc:"Interdit d'acheter le dernier article du rayon.", noTop:true, objectiveCoeff:600, unlockMasteries:3},
-  {id:"double_objective", label:"Objectif doublé", desc:"L'objectif de revenus de spécialisation est doublé.", objectiveMult:2, objectiveCoeff:1800, unlockMasteries:3},
+  {id:"double_objective", label:"Objectif doublé", desc:"L'objectif de revenus du produit mis en avant est doublé.", objectiveMult:2, objectiveCoeff:1800, unlockMasteries:3},
   // Bazar (v3.15, idée d'Alexandre) : type imposé « bazar », les 10
   // articles les moins chers des 5 types. Règle stricte v3.16 :
   // aucun gain de progression, juste le point de défi.
@@ -177,7 +177,7 @@ const CHALLENGES = [
   // restent actifs à leur valeur de base, sauf la réduction
   // d'objectif Or de la deuxième rangée (sinon l'objectif ne serait
   // plus l'objectif Or). Règles strictes inchangées.
-  {id:"gold_no_hoard", label:"Or sans réserve", desc:"Spécialisation Or obligatoire sur l'article n°10 : il doit déjà être en version Signature Or. Objectif : 10 x son objectif Or, au minimum 200 x ton meilleur pic de production. Le bonus de thésaurisation (points non dépensés) est désactivé pendant tout le défi ; les nœuds achetés restent actifs, sauf Édition platine. Aucun gain de progression : juste le point.", goldSpec:true, noHoard:true, unlockUpgrade:true}
+  {id:"gold_no_hoard", label:"Or sans réserve", desc:"Mise en avant Or obligatoire de l'article n°10 : il doit déjà être en version Signature Or. Objectif : 10 x son objectif Or, au minimum 200 x ton meilleur pic de production. Le bonus de thésaurisation (points non dépensés) est désactivé pendant tout le défi ; les nœuds achetés restent actifs, sauf Édition platine. Aucun gain de progression : juste le point.", goldSpec:true, noHoard:true, unlockUpgrade:true}
 ];
 
 // Récompenses de palier de défis (v3.20, inspiration Revolution Idle
@@ -218,18 +218,18 @@ const SKILL_TREE = [
   {id:"fr_revenu",   branch:"Franchise", label:"Réseau dense",       desc:"revenu de franchise x2"},
   {id:"fr_depart",   branch:"Franchise", label:"Apport initial",     desc:"départ de franchise à 1 000 €"},
   {id:"sig_prix",    branch:"Signature", label:"Édition limitée",    desc:"versions Signature x6 au lieu de x4, Signature Or x18 au lieu de x12"},
-  {id:"sig_malus",   branch:"Signature", label:"Malus adouci",       desc:"autres produits x0,4 au lieu de x0,2 en spécialisation"},
-  {id:"sig_objectif",branch:"Signature", label:"Clientèle fidèle",   desc:"objectif de revenus de spécialisation -30 %"},
+  {id:"sig_malus",   branch:"Signature", label:"Malus adouci",       desc:"autres produits x0,4 au lieu de x0,2 quand un produit est mis en avant"},
+  {id:"sig_objectif",branch:"Signature", label:"Clientèle fidèle",   desc:"objectif de revenus du produit mis en avant -30 %"},
   // Deuxième rangée (row:2) — coûts calibrés par simulation (SPEC) :
   // nœuds actifs d'abord (objectif/franchise accessibles avec les
   // points « naturels »), hors-ligne/contrat plus chers : les mettre
   // en premier créait un piège d'achat glouton (dépenser sa réserve
   // dans un effet invisible en route active effondrait le facteur).
   // Les derniers demandent le farm de maîtrises répétables.
-  {id:"row2_objective",row:2,cost:10,  branch:"Signature",  label:"Objectif partagé",  desc:"25 % des revenus des autres rayons comptent aussi pour l'objectif de spécialisation (hors franchise de défi)"},
+  {id:"row2_objective",row:2,cost:10,  branch:"Signature",  label:"Objectif partagé",  desc:"25 % des revenus des autres rayons comptent aussi pour l'objectif du produit mis en avant (hors franchise de défi)"},
   {id:"row2_franchise",row:2,cost:20,  branch:"Franchise",  label:"Franchise doublée", desc:"chaque boutique de franchise compte double dans le revenu de franchise"},
   {id:"row2_offline", row:2, cost:40,  branch:"Hors-ligne", label:"Boutique autonome", desc:"gains hors-ligne à 100 %, plafond 24 h (hors franchise de défi)"},
   {id:"row2_contract",row:2, cost:80,  branch:"Contrat",    label:"Contrat cadre",     desc:"contrat quotidien : récompense de vibe x10 et progression quel que soit le type de boutique en cours (hors franchise de défi)"},
-  {id:"row2_gold",    row:2, cost:160, branch:"Signature",  label:"Édition platine",   desc:"objectif Or -75 % (hors défi Or sans réserve) et malus de spécialisation supprimé (autres produits x1)"},
+  {id:"row2_gold",    row:2, cost:160, branch:"Signature",  label:"Édition platine",   desc:"objectif Or -75 % (hors défi Or sans réserve) et malus du produit mis en avant supprimé (autres produits x1)"},
   {id:"row2_click",   row:2, cost:320, branch:"Revenus",    label:"Caisse enregistreuse", desc:"le clic rapporte 50 % de la production par seconde"}
 ];
